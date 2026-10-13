@@ -1,4 +1,4 @@
-# Agency OS
+# MegHA OS
 
 **A multi-agent workplace that runs on your machine, knows your world, and
 proves its work.**
@@ -8,14 +8,52 @@ No dependencies. No install. No server to rent. Python 3.8+ and a terminal.
 ```bash
 git clone https://github.com/<you>/agency-os
 cd agency-os
-python3 agency.py demo          # the whole workplace, offline, in 20 seconds
-python3 agency.py serve         # dashboard at http://127.0.0.1:8765
+python3 megha.py demo          # the whole workplace, offline, in 20 seconds
+python3 megha.py serve         # dashboard at http://127.0.0.1:8765
 ```
 
 Then, when you want real answers instead of the offline demo: put one API key in
 `.env`, and the same commands start writing actual work.
 
 ---
+
+## From your desktop
+
+Python 3.8 or newer, and that is the whole install list. No pip, no node, no Docker.
+
+**Windows.** Open the folder and double-click **`Start MegHA OS.bat`**. It checks
+Python, verifies the install, opens the dashboard at `http://127.0.0.1:8765`, and
+prints how to stop it.
+
+**macOS.** Double-click **`start-megha.command`** (first time only: right-click,
+Open, to get past Gatekeeper). It does the same thing.
+
+**Any terminal, any OS.**
+
+```bash
+python3 megha.py            # what it is, and how to put your key in
+python3 megha.py doctor     # is everything wired?
+python3 megha.py demo       # the whole team runs, no key needed
+```
+
+The dashboard, the command line and Telegram all drive the **same** engine and
+write to the **same** run journal, so a brief started on your phone shows up in
+the dashboard's history.
+
+### Your keys, and only your keys
+
+Nothing is bundled. There is no key in this repo, and a test fails the build if
+one ever appears in a tracked file.
+
+```bash
+cp .env.example .env      # then paste your key after the matching name
+python3 megha.py providers   # which of YOUR keys are alive, and where each came from
+```
+
+`providers` prints the source next to every lane - `from .env`, `from
+environment`, `from agency.json` - so it is always obvious whose key is paying
+for the call. With no key at all, it still runs: offline demo mode, with every
+answer labelled as such.
 
 ## What this is
 
@@ -60,40 +98,40 @@ Every command below is real and tested.
 | Command | What it does |
 |---|---|
 | `python3 agency.py` | Welcome screen and the roster at a glance |
-| `python3 agency.py demo` | The full workplace end to end, offline |
-| `python3 agency.py init` | The interview: writes your profile, goals, voice, rules |
-| `python3 agency.py doctor` | 16-point self-test: roster, sandbox, provider, memory, tests |
-| `python3 agency.py agents` | The workforce, grouped by sector |
-| `python3 agency.py hire NAME --role "..." --topics a,b` | Add an agent |
-| `python3 agency.py ask "one small task"` | One agent, one answer |
-| `python3 agency.py run "a real goal" --mode team` | Route, plan, delegate, review, deliver |
-| `python3 agency.py team "a real goal"` | Shorthand for a team run |
-| `python3 agency.py skills` | The playbooks and what triggers them |
-| `python3 agency.py memory show` | Everything currently known about you |
-| `python3 agency.py memory search "lp update"` | Ask memory a question |
-| `python3 agency.py memory remember "fact" --source "where"` | Teach it something |
-| `python3 agency.py memory correct "right version" --about "what was wrong"` | Override a fact |
-| `python3 agency.py facts` | Raw facts with sources |
-| `python3 agency.py task add "..." --priority 1` | Queue work |
-| `python3 agency.py task list` | What is queued |
-| `python3 agency.py jobs list` | Recurring work |
-| `python3 agency.py jobs due` | Run everything that is due (put this on a schedule) |
-| `python3 agency.py runs` | Run history with tokens and review scores |
-| `python3 agency.py runs <run_id>` | One run, in full |
-| `python3 agency.py stats` | Token spend, failures, busiest agents, memory size |
-| `python3 agency.py serve` | The dashboard |
-| `python3 agency.py config` | Active provider, model, budgets, tool limits |
-| `python3 agency.py test` | The test suite |
-| `python3 agency.py providers --probe` | Are my keys alive? One tiny call per lane |
-| `python3 agency.py telegram` | Answer her from her phone (long polling) |
-| `python3 agency.py approvals` | What is waiting for a yes |
-| `python3 agency.py approve <id>` | Release a staged outbound action, once |
-| `python3 agency.py deny <id>` | Kill it |
-| `python3 agency.py schedule describe` | The exact Task Scheduler / cron line, nothing touched |
-| `python3 agency.py schedule install` | Let the OS run the queue every 15 minutes |
-| `python3 agency.py schedule show` | Is the tick installed? |
-| `python3 agency.py schedule remove` | Undo it |
-| `python3 agency.py team "a goal"` | Same as `run --mode team` |
+| `python3 megha.py demo` | The full workplace end to end, offline |
+| `python3 megha.py init` | The interview: writes your profile, goals, voice, rules |
+| `python3 megha.py doctor` | 16-point self-test: roster, sandbox, provider, memory, tests |
+| `python3 megha.py agents` | The workforce, grouped by sector |
+| `python3 megha.py hire NAME --role "..." --topics a,b` | Add an agent |
+| `python3 megha.py ask "one small task"` | One agent, one answer |
+| `python3 megha.py run "a real goal" --mode team` | Route, plan, delegate, review, deliver |
+| `python3 megha.py team "a real goal"` | Shorthand for a team run |
+| `python3 megha.py skills` | The playbooks and what triggers them |
+| `python3 megha.py memory show` | Everything currently known about you |
+| `python3 megha.py memory search "lp update"` | Ask memory a question |
+| `python3 megha.py memory remember "fact" --source "where"` | Teach it something |
+| `python3 megha.py memory correct "right version" --about "what was wrong"` | Override a fact |
+| `python3 megha.py facts` | Raw facts with sources |
+| `python3 megha.py task add "..." --priority 1` | Queue work |
+| `python3 megha.py task list` | What is queued |
+| `python3 megha.py jobs list` | Recurring work |
+| `python3 megha.py jobs due` | Run everything that is due (put this on a schedule) |
+| `python3 megha.py runs` | Run history with tokens and review scores |
+| `python3 megha.py runs <run_id>` | One run, in full |
+| `python3 megha.py stats` | Token spend, failures, busiest agents, memory size |
+| `python3 megha.py serve` | The dashboard |
+| `python3 megha.py config` | Active provider, model, budgets, tool limits |
+| `python3 megha.py test` | The test suite |
+| `python3 megha.py providers --probe` | Are my keys alive? One tiny call per lane |
+| `python3 megha.py telegram` | Answer her from her phone (long polling) |
+| `python3 megha.py approvals` | What is waiting for a yes |
+| `python3 megha.py approve <id>` | Release a staged outbound action, once |
+| `python3 megha.py deny <id>` | Kill it |
+| `python3 megha.py schedule describe` | The exact Task Scheduler / cron line, nothing touched |
+| `python3 megha.py schedule install` | Let the OS run the queue every 15 minutes |
+| `python3 megha.py schedule show` | Is the tick installed? |
+| `python3 megha.py schedule remove` | Undo it |
+| `python3 megha.py team "a goal"` | Same as `run --mode team` |
 
 Every command takes `--json` where it makes sense, so the whole thing can be
 scripted or driven by another program.
@@ -119,7 +157,7 @@ with it — `profile/goals.md` is the fastest way to re-aim all 28 at once.
 ## How a run actually goes
 
 ```
-you: python3 agency.py run "Prepare Monday: decisions needed, portfolio nudges, LP draft"
+you: python3 megha.py run "Prepare Monday: decisions needed, portfolio nudges, LP draft"
 
   -> router picks portfolio-ops (topic match: portfolio, role wording match)
   -> plan:     3 subtasks, each owned by a named agent
@@ -161,7 +199,7 @@ OpenAI-compatible endpoint you point it at, and **Ollama** for fully local runs.
 
 ```bash
 cp .env.example .env      # put one key in it
-python3 agency.py config  # confirm what it picked
+python3 megha.py config  # confirm what it picked
 ```
 
 With no key at all it runs in offline demo mode, which is honest about being a
@@ -183,7 +221,7 @@ demo: it renders the shape each agent would produce and says so in the output.
 ## Tests
 
 ```bash
-python3 agency.py test
+python3 megha.py test
 ```
 
 The suite runs offline, in a throwaway copy of the workspace, and covers the
@@ -196,7 +234,7 @@ routes, and profile integrity.
 ## Layout
 
 ```
-agency.py             one entry point
+megha.py             one entry point
 kernel/               loader, router, orchestrator, memory, tools, journal, server
 agents/               28 markdown agents
 skills/               playbooks, matched by trigger
@@ -214,8 +252,8 @@ She does not need anyone's permission or anyone's account. Three steps:
 
 ```bash
 cp .env.example .env      # then paste her keys into .env
-python3 agency.py providers --probe      # which lanes answer right now
-python3 agency.py config                 # what it picked, and what it costs
+python3 megha.py providers --probe      # which lanes answer right now
+python3 megha.py config                 # what it picked, and what it costs
 ```
 
 Rules the code enforces, so nothing here depends on good behaviour:
@@ -231,7 +269,7 @@ Rules the code enforces, so nothing here depends on good behaviour:
   `kernel/approvals.py`. An agent that wants to send gets back
   `approval_id: APR-...`; the exact payload is written to
   `outbox/pending/<id>.json`; nothing goes out until she runs
-  `agency.py approve <id>` (or `/approve <id>` from her phone). Tickets are
+  `megha.py approve <id>` (or `/approve <id>` from her phone). Tickets are
   single use and bound to a digest of the exact payload, so approving "send the
   brief to X" cannot be replayed as "send anything to anyone".
 * **Read-only tools are not gated.** Reading, searching, calculating and
@@ -244,9 +282,9 @@ with a plain reason and send nothing.
 ## A day on it
 
 ```bash
-python3 agency.py run "Monday: decisions needed, portfolio nudges, LP draft" --mode team
-python3 agency.py telegram        # leave this running; her phone is the front door
-python3 agency.py schedule install --every 15
+python3 megha.py run "Monday: decisions needed, portfolio nudges, LP draft" --mode team
+python3 megha.py telegram        # leave this running; her phone is the front door
+python3 megha.py schedule install --every 15
 ```
 
 * **Parallel.** A team run now executes its agents on a thread pool
@@ -263,13 +301,13 @@ python3 agency.py schedule install --every 15
 
 ## Where the staff came from
 
-This did not start from a blank page. `agency.py import` reads agent markdown
+This did not start from a blank page. `megha.py import` reads agent markdown
 from anywhere and maps it onto the roster: `name`, `description`, `tools`,
 persona language in the body, and for skills the trigger line.
 
 ```bash
-python3 agency.py import "path/to/your/agents" --dry-run
-python3 agency.py import "path/to/your/agents"
+python3 megha.py import "path/to/your/agents" --dry-run
+python3 megha.py import "path/to/your/agents"
 ```
 
 What is on staff now, and where each member came from:
@@ -290,7 +328,7 @@ every imported member is recorded in its own frontmatter (`provenance:`).
 
 ## Contributing
 
-Issues and pull requests are welcome. Run `python3 agency.py test` first; the
+Issues and pull requests are welcome. Run `python3 megha.py test` first; the
 suite is fast and it will tell you the truth. See `CONTRIBUTING.md`.
 
 ## License

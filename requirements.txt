@@ -1,4 +1,4 @@
-# Agency OS has no dependencies by design.
+# MegHA OS has no dependencies by design.
 # Python 3.8+ standard library only. Nothing to install, nothing to break.
 #
 #   python3 agency.py doctor     # verify your environment

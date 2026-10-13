@@ -193,7 +193,7 @@ class TelegramBot(object):
         stats = journal.stats()
         llm = (self.config.get("provider") or "auto")
         approvals = Approvals(self.config.root).stats()
-        return ("*Agency OS*\n"
+        return ("*MegHA OS*\n"
                 "model: `%s`\n"
                 "agents: %s\n"
                 "runs: %s ok / %s failed\n"
@@ -204,7 +204,7 @@ class TelegramBot(object):
                     approvals.get("pending", 0)))
 
     def help_text(self):
-        return ("*Agency OS on Telegram*\n"
+        return ("*MegHA OS on Telegram*\n"
                 "/ask <task> — one agent answers\n"
                 "@agent <task> — name the owner yourself\n"
                 "/team <goal> — plan, several agents, review\n"

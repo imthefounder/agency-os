@@ -26,7 +26,7 @@ class TestCommands(AgencyTestCase):
     def test_welcome_screen(self):
         code, text = run_cli(root=self.root)
         self.assertEqual(code, 0)
-        self.assertIn("Agency OS", text)
+        self.assertIn("MegHA OS", text)
         self.assertIn("Start here", text)
 
     def test_agents_lists_the_roster(self):
@@ -175,7 +175,7 @@ class TestEntryPoint(AgencyTestCase):
         proc = subprocess.run([sys.executable, str(ROOT / "agency.py"), "--version"],
                               capture_output=True, text=True, timeout=60)
         self.assertEqual(proc.returncode, 0)
-        self.assertIn("Agency OS", proc.stdout)
+        self.assertIn("MegHA OS", proc.stdout)
 
 
 if __name__ == "__main__":

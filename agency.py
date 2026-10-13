@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
-"""Agency OS launcher.
+"""MegHA OS - kept as an alias.
 
-    python3 agency.py            # welcome + quickstart
-    python3 agency.py demo       # full workplace run, no API key needed
-    python3 agency.py doctor     # verify the install
-
-Requires nothing but Python 3.8+. No pip install, no virtualenv, no node.
+`agency.py` was the name this went out under. It still works, byte for byte,
+because scripts and habits do not like being renamed. The launcher to use is
+megha.py.
 """
 from __future__ import annotations
 

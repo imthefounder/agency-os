@@ -1,4 +1,4 @@
-"""Agency OS command line. Everything is one command away."""
+"""MegHA OS command line. Everything is one command away."""
 from __future__ import annotations
 
 import argparse
@@ -98,7 +98,7 @@ def cmd_doctor(args):
         _print_json({"root": str(root), "version": VERSION, "checks": checks,
                      "status": config.describe()})
         return 0 if all(c["ok"] for c in checks) else 1
-    ui.header("Agency OS doctor", "root: %s" % root)
+    ui.header("MegHA OS doctor", "root: %s" % root)
     for row in checks:
         line = "%-34s %s" % (row["check"], row["detail"])
         if row["ok"]:
@@ -342,7 +342,7 @@ def cmd_serve(args):
 def cmd_demo(args):
     root = root_of(args)
     agency = Agency(Config(root), verbose=True)
-    ui.header("Agency OS demo",
+    ui.header("MegHA OS demo",
               "provider: %s | roster: %d agents | skills: %d"
               % (agency.llm.provider, len(agency.roster.agents),
                  len(agency.skills.skills)))
@@ -501,7 +501,9 @@ def cmd_providers(args):
     offline = config.offline_requested()
     rows = []
     for lane in lanes:
-        row = {"provider": lane["name"], "model": lane["model"], "key_present": True}
+        row = {"provider": lane["name"], "model": lane["model"],
+               "key_present": True,
+               "key_source": lane.get("key_source", "?")}
         if args.probe and not offline:
             client = LLM(config)
             client.use_lane(lane)
@@ -523,7 +525,8 @@ def cmd_providers(args):
     if offline:
         print("  offline mode is on - probes skipped (unset AGENCY_OFFLINE to test)")
     if not rows:
-        print("  no keys found. Add one to .env, e.g. DEEPSEEK_API_KEY=...")
+        print("  no keys found. Yours go in .env - the names are spelled out in"
+              " .env.example.")
         return 1
     for row in rows:
         if row.get("ok") is True:
@@ -532,7 +535,10 @@ def cmd_providers(args):
             mark, tail = "dead", str(row.get("error"))[:110]
         else:
             mark, tail = "key", "(not probed)"
-        print("  %-12s %-26s %-5s %s" % (row["provider"], row["model"], mark, tail))
+        print("  %-12s %-22s %-5s %-12s %s" % (row["provider"], row["model"],
+                                                  mark,
+                                                  "from " + row.get("key_source", "?"),
+                                                  tail))
     bad = [r["provider"] for r in rows if r.get("ok") is False]
     if bad:
         print("\n  %d lane(s) failing: %s" % (len(bad), ", ".join(bad)))
@@ -591,7 +597,7 @@ def cmd_telegram(args):
         print("allowed chats:", sorted(bot.allowed) or "none - bot answers nobody")
         return 0
     runner = Runner(config, keep=24)
-    ui.header("Agency OS on Telegram",
+    ui.header("MegHA OS on Telegram",
               "polling as a long-running client; Ctrl+C to stop")
     try:
         bot.run_forever(runner, once=args.once)
@@ -623,9 +629,9 @@ def cmd_schedule(args):
 def build_parser():
     parser = argparse.ArgumentParser(
         prog="agency.py",
-        description="Agency OS — a zero-dependency multi-agent workplace you own.")
+        description="MegHA OS — a zero-dependency multi-agent workplace you own.")
     parser.add_argument("--root", help="agency folder (default: current directory)")
-    parser.add_argument("--version", action="version", version="Agency OS " + VERSION)
+    parser.add_argument("--version", action="version", version="MegHA OS " + VERSION)
     sub = parser.add_subparsers(dest="command")
 
     p = sub.add_parser("init", help="interview + write her profile")
@@ -831,24 +837,35 @@ def cmd_welcome(args):
     root = root_of(args)
     config = Config(root)
     roster = Roster(config.agents_dir)
-    ui.header("Agency OS " + VERSION,
+    ui.header("MegHA OS " + VERSION,
               "a multi-agent workplace that runs on plain Python — no pip install")
+    lanes = config.lanes()
     print(ui.dim("  root:      %s" % root))
     print(ui.dim("  agents:    %d" % len(roster.agents)))
     print(ui.dim("  skills:    %d" % len(SkillLibrary(config.skills_dir).skills)))
-    print(ui.dim("  provider:  %s" % config.describe()["provider"]))
+    print(ui.dim("  keys:      %s" % (", ".join(l["name"] for l in lanes) if lanes
+                                      else "none yet — offline demo mode")))
+    print()
+    print(ui.bold("  Your keys, your machine:"))
+    print("    Nothing is bundled with this copy. Every model call is billed to a")
+    print("    key YOU put in .env, and nothing leaves this computer except that call.")
+    print("      1.  copy .env.example  ->  .env")
+    print("      2.  paste your key after the matching name (DEEPSEEK_API_KEY=...)")
+    print("      3.  python3 megha.py providers      # which of your keys are live")
+    print("    Without a key it still runs: offline demo mode, every answer labelled.")
     print()
     print(ui.bold("  Start here:"))
-    print("    python3 agency.py demo            # watch the team run (no keys needed)")
-    print("    python3 agency.py doctor          # is everything wired?")
-    print("    python3 agency.py agents          # who works here")
-    print("    python3 agency.py ask \"draft a note to a founder\"")
-    print("    python3 agency.py run \"prep Monday\" --mode team --write")
-    print("    python3 agency.py serve           # dashboard at 127.0.0.1:8765")
+    print("    python3 megha.py demo             # watch the team run (no keys needed)")
+    print("    python3 megha.py doctor           # is everything wired?")
+    print("    python3 megha.py agents           # who works here")
+    print('    python3 megha.py ask "draft a note to a founder"')
+    print('    python3 megha.py run "prep Monday" --mode team --write')
+    print("    python3 megha.py serve            # dashboard at 127.0.0.1:8765")
     print()
     print(ui.bold("  Make it yours:"))
-    print("    python3 agency.py init            # 10 questions, then every agent knows you")
-    print("    python3 agency.py hire newsletter-writer --role 'writes the weekly LP note'")
+    print("    python3 megha.py init             # 10 questions, then every agent knows you")
+    print("    python3 megha.py hire newsletter-writer --role 'writes the weekly LP note'")
+    print("    python3 megha.py telegram         # answer it from your phone instead")
     return 0
 
 

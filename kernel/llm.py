@@ -261,7 +261,7 @@ class LLM:
         """Point the client at one provider lane."""
         self.provider = lane["name"]
         self.base_url = lane["base_url"]
-        self.api_key = lane["key"]
+        self.api_key = self.config.lane_secret(lane["name"]) or lane.get("key")
         self.style = lane["style"]
         self.model = lane.get("model") or self.model
 

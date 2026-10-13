@@ -23,7 +23,7 @@ from .runner import Runner
 def make_handler(config, runner, web_dir):
 
     class Handler(BaseHTTPRequestHandler):
-        server_version = "AgencyOS/1.0"
+        server_version = "MegHAOS/1.0"
 
         def log_message(self, fmt, *args):
             if config.get("http_logs"):
@@ -203,7 +203,7 @@ def serve(root, port=8765, host="127.0.0.1", open_browser=False):
     handler = make_handler(config, runner, web_dir)
     httpd = ThreadingHTTPServer((host, port), handler)
     url = "http://%s:%d" % (host, port)
-    print("Agency OS dashboard: %s  (ctrl-c to stop)" % url)
+    print("MegHA OS dashboard: %s  (ctrl-c to stop)" % url)
     if open_browser:
         import webbrowser
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()

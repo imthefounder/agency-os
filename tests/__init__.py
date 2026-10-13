@@ -1,1 +1,1 @@
-"""Agency OS test package."""
+"""MegHA OS test package."""

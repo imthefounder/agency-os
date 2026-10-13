@@ -1,6 +1,6 @@
 {
   "_comment": "Optional config. Every value can also come from the environment (AGENCY_*). Nothing here is required.",
-  "workplace_name": "Agency OS",
+  "workplace_name": "MegHA OS",
   "provider": null,
   "model": null,
   "offline": false,

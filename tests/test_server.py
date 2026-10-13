@@ -112,7 +112,7 @@ class TestDashboard(AgencyTestCase):
     def test_index_page_renders(self):
         code, body = self.get("/")
         self.assertEqual(code, 200)
-        self.assertIn("Agency OS", body)
+        self.assertIn("MegHA OS", body)
 
 
 if __name__ == "__main__":

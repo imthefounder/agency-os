@@ -62,6 +62,15 @@ def _parse_env_file(path):
     return out
 
 
+def mask_secret(value):
+    """`sk-1234...cdef` - enough to tell two keys apart, useless to anyone else."""
+    value = str(value or "")
+    if not value:
+        return ""
+    if len(value) <= 10:
+        return value[:2] + "*" * 4
+    return value[:6] + "..." + value[-4:]
+
 class Config:
     """Runtime configuration: file -> env -> defaults."""
 
@@ -87,6 +96,15 @@ class Config:
         if env not in (None, ""):
             return env
         return default
+
+    def key_source(self, name):
+        """Where a key came from: the repo .env, the machine environment, or
+        agency.json. A key you did not put in .env is then visible as such."""
+        if os.environ.get(name):
+            return "environment"
+        if self._env_file.get(name):
+            return ".env"
+        return "agency.json"
 
     def env(self, name, default=None):
         """Secret lookup: real environment wins, then .env file."""
@@ -182,9 +200,24 @@ class Config:
                 key = self.env(key_env) if key_env else None
             if not key:
                 continue
-            out.append({"name": name, "base_url": base, "style": style, "key": key,
+            out.append({"name": name, "base_url": base, "style": style,
+                        "key": mask_secret(key), "key_env": key_env or "",
+                        "key_present": True,
+                        "key_source": self.key_source(key_env) if key_env
+                        else "agency.json",
                         "model": self.get("model") or DEFAULT_MODELS.get(name, "")})
         return out
+
+    def lane_secret(self, name):
+        """The real key for one lane. Only the LLM asks, and the value never goes
+        into a lane description, a log line or a journal row."""
+        base, key_env, style = PROVIDER_PRESETS.get(name, (None, None, None))
+        if name == "custom":
+            return self.env("AGENCY_API_KEY") or self.get("api_key")
+        if name == "ollama":
+            local = self.get("provider") == "ollama" or self.get("use_local")
+            return "ollama" if local else None
+        return self.env(key_env) if key_env else None
 
     def describe(self):
         p, base, key, style, model = self.detect_provider()

@@ -128,7 +128,9 @@ class TestContentHygiene(unittest.TestCase):
         subcommands = [a for a in parser._subparsers._group_actions[0].choices]
         for command in subcommands:
             with self.subTest(command=command):
-                self.assertIn("agency.py %s" % command, text)
+                self.assertTrue(("megha.py %s" % command) in text
+                                or ("agency.py %s" % command) in text,
+                                "%s is not documented in the README" % command)
 
 
 if __name__ == "__main__":

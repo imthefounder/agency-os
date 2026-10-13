@@ -362,7 +362,7 @@ class ToolBox(object):
             raise ToolError("network is off (set \"allow_network\": true in agency.json)")
         if not str(url).lower().startswith(("http://", "https://")):
             raise ToolError("only http(s) URLs")
-        req = urllib.request.Request(str(url), headers={"user-agent": "agency-os/1.0"})
+        req = urllib.request.Request(str(url), headers={"user-agent": "megha-os/1.0"})
         with urllib.request.urlopen(req, timeout=30) as resp:
             body = resp.read().decode("utf-8", "replace")
         body = re.sub(r"<script.*?</script>|<style.*?</style>", " ", body, flags=re.S)
@@ -538,7 +538,7 @@ class ToolBox(object):
         body = data if isinstance(data, str) else json.dumps(data)
         req = _u.Request(str(url), data=body.encode("utf-8"),
                          headers={"content-type": "application/json",
-                                  "user-agent": "agency-os/1.0"})
+                                  "user-agent": "megha-os/1.0"})
         with _u.urlopen(req, timeout=30) as resp:
             return "post: %s %s" % (resp.status, resp.read().decode("utf-8", "replace")[:300])
 

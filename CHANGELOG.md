@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.1.1 - renamed to MegHA OS, and her keys only
+
+* **The product is MegHA OS.** `megha.py` is the launcher; `agency.py` stays as a
+  working alias so nothing anyone scripted against breaks.
+* **Nothing of ours ships with it.** The key value was stripped out of the local
+  `.env` (the file and its variable names remain), `.env` is ignored and not
+  tracked, and `tests/test_keys.py` fails the build if a credential ever appears
+  in a tracked file or if `.env.example` gains a value.
+* **`lanes()` no longer hands out secrets.** It returns a masked key plus
+  `key_source`; the real value is resolved per call by `Config.lane_secret()`. A
+  JSON dump of a lane can no longer leak a key.
+* **`providers` now says whose key is paying**: `from .env`, `from environment`,
+  `from agency.json`. On this machine it correctly reports `environment`.
+* **Desktop launchers**: `Start MegHA OS.bat` (Windows) and `start-megha.command`
+  (macOS) - check Python, run `doctor`, open the dashboard. A README section
+  covers the three steps.
+* Playbooks that had been imported as staff were re-filed under `skills/`; a
+  playbook word now beats an `agent` word when the importer classifies a file.
+* **304 tests pass** (up from 297).
+
 ## 1.1.0 - verified
 
 * **297 tests pass** (`AGENCY_OFFLINE=1 python -m unittest discover -s tests -t .`).

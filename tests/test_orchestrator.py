@@ -64,7 +64,7 @@ class TestTeamRun(AgencyTestCase):
 
     def test_deliverable_is_self_describing(self):
         out = self.agency.run("Draft the LP update opening.", mode="single")
-        self.assertIn("Produced by Agency OS", out["deliverable"])
+        self.assertIn("Produced by MegHA OS", out["deliverable"])
         self.assertIn("raw transcript", out["deliverable"])
 
 
@@ -90,7 +90,7 @@ class TestBudgetAndReview(AgencyTestCase):
         out = self.agency.run("Write the weekly note.", mode="single", write=True)
         path = self.root / "outbox" / ("%s.md" % out["run_id"])
         self.assertTrue(path.exists())
-        self.assertIn("Produced by Agency OS", path.read_text(encoding="utf-8"))
+        self.assertIn("Produced by MegHA OS", path.read_text(encoding="utf-8"))
 
 
 class TestLearning(AgencyTestCase):

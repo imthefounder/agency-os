@@ -343,7 +343,7 @@ class Agency(object):
         bundle = "\n\n".join(
             "### FROM %s\n%s" % (t["agent"], t["text"]) for t in outputs)
         if lead is None or self.llm.offline:
-            return ("# %s\n\n_Agency OS assembled this from %d agent contributions._\n\n%s"
+            return ("# %s\n\n_MegHA OS assembled this from %d agent contributions._\n\n%s"
                     % (goal, len(outputs), bundle))
         prompt = ("GOAL: %s\n\nYour teammates produced the sections below. "
                   "Merge them into ONE deliverable that stands alone: no "
@@ -358,7 +358,7 @@ class Agency(object):
 
     def finalize(self, goal, deliverable, verdict, run):
         header = (
-            "> Produced by Agency OS — run `%s`\n"
+            "> Produced by MegHA OS — run `%s`\n"
             "> goal: %s\n"
             "> review: %s (score %s/10)\n"
             "> raw transcript: journal/runs/%s/transcript.jsonl\n\n"

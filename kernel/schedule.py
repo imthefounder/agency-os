@@ -1,6 +1,6 @@
 """The tick.
 
-Agency OS does not run a daemon in the background pretending to be busy. It
+MegHA OS does not run a daemon in the background pretending to be busy. It
 exposes one idempotent command - `agency.py jobs due` - and this module wires
 that command to the operating system's own scheduler, which is the thing that
 is actually good at running on a clock.
@@ -15,7 +15,7 @@ import shutil
 import subprocess
 import sys
 
-TASK_NAME = "AgencyOS-tick"
+TASK_NAME = "MegHAOS-tick"
 
 
 def tick_command(root, every=15):
