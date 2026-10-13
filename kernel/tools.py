@@ -20,6 +20,9 @@ import shlex
 import subprocess
 import time
 import urllib.request
+import threading
+
+from .approvals import Approvals
 
 MAX_READ = 200_000
 MAX_OUTPUT = 20_000
@@ -42,6 +45,10 @@ class ToolBox(object):
         self.write_scope = str(config.get("write_scope", "repo")).lower()
         self.protected = ("journal", ".git") if self.write_scope == "repo" else ()
         self.calls = []
+        self._lock = threading.Lock()          # parallel agents share one toolbox
+        self.approvals = Approvals(self.root)
+        self.max_concurrent = 0
+        self._inflight = 0
 
     # --- sandbox ----------------------------------------------------
     def resolve(self, path):
@@ -57,6 +64,9 @@ class ToolBox(object):
         return resolved
 
     # --- registry ---------------------------------------------------
+    # Anything in here leaves the machine and must carry an approved ticket.
+    EXTERNAL = ("mail.send", "slack.post", "telegram.send", "http.post")
+
     def registry(self):
         return {
             "fs.read": (self.fs_read, "Read a UTF-8 text file from the agency folder.",
@@ -76,6 +86,15 @@ class ToolBox(object):
                            {"text": "text or path"}),
             "time.now": (self.time_now, "Current local date/time.", {}),
             "calc": (self.calc, "Evaluate a pure arithmetic expression.", {"expr": "2*(3+4)"}),
+            "mail.send": (self.mail_send, "Send an email. Needs an approved ticket.",
+                          {"to": "address", "subject": "line", "body": "text",
+                           "ticket": "APR-... from agency.py approvals"}),
+            "slack.post": (self.slack_post, "Post to Slack. Needs an approved ticket.",
+                           {"text": "message", "ticket": "APR-..."}),
+            "telegram.send": (self.telegram_send, "Send Telegram. Needs an approved ticket.",
+                              {"text": "message", "ticket": "APR-..."}),
+            "http.post": (self.http_post, "POST to a URL. Needs an approved ticket.",
+                          {"url": "https://...", "data": "body", "ticket": "APR-..."}),
             "http.get": (self.http_get, "Fetch a URL as text (needs allow_network).",
                          {"url": "https://..."}),
             "shell.run": (self.shell_run, "Run a shell command (needs allow_shell).",
@@ -137,16 +156,49 @@ class ToolBox(object):
 
     # --- dispatch ---------------------------------------------------
     def call(self, name, args=None, agent=None):
+        with self._lock:
+            self._inflight += 1
+            self.max_concurrent = max(self.max_concurrent, self._inflight)
+        try:
+            return self._call(name, args, agent)
+        finally:
+            with self._lock:
+                self._inflight -= 1
+
+    def _call(self, name, args=None, agent=None):
         found = self.registry().get(name)
         if not found:
             result = {"ok": False, "error": "unknown tool: %s. Available: %s"
                       % (name, ", ".join(sorted(self.registry())))}
-            self.calls.append({"ts": time.strftime("%H:%M:%S"), "tool": name,
-                               "args": args, "ok": False,
-                               "error": result["error"]})
+            with self._lock:
+                self.calls.append({"ts": time.strftime("%H:%M:%S"), "tool": name,
+                                   "args": args, "ok": False,
+                                   "error": result["error"]})
             return result
         args = self.normalize_args(name, args)
         fn, _desc, shape = found
+
+        if name in self.EXTERNAL:
+            who = getattr(agent, "name", "") or "agent"
+            ticket = args.pop("ticket", None) or args.pop("approval", None)
+            allowed, why = self.approvals.check(name, args, ticket)
+            if not allowed:
+                row = self.approvals.request(name, args, agent=who,
+                                             reason=str(args.get("reason") or ""),
+                                             tool=name)
+                result = {"ok": False,
+                          "error": "blocked: this leaves the machine (%s)" % why,
+                          "approval_id": row["id"],
+                          "staged": "outbox/pending/%s.json" % row["id"],
+                          "to_send": "she runs: agency.py approve %s" % row["id"]}
+                with self._lock:
+                    self.calls.append({"ts": time.strftime("%H:%M:%S"),
+                                       "tool": name, "args": args, "ok": False,
+                                       "error": result["error"],
+                                       "approval_id": row["id"]})
+                return result
+            self.approvals.consume(ticket)
+
         if agent is not None and agent.tools and name not in agent.tools:
             result = {"ok": False,
                       "error": "%s is not on %s's tool list. %s may use: %s"
@@ -307,6 +359,78 @@ class ToolBox(object):
         body = re.sub(r"<[^>]+>", " ", body)
         body = re.sub(r"\s+", " ", body).strip()
         return body[:int(max_chars)]
+
+    # --- outbound (every one of these is behind the approval gate) --------
+    def _need_network(self):
+        if not self.allow_network:
+            raise ToolError("network is off (set \"allow_network\": true in agency.json)")
+
+    def mail_send(self, to, subject, body, reason=""):
+        """SMTP send. Credentials come from the environment, never from a prompt."""
+        self._need_network()
+        import smtplib
+        from email.message import EmailMessage
+
+        host = os.environ.get("AGENCY_SMTP_HOST") or os.environ.get("SMTP_HOST")
+        port = int(os.environ.get("AGENCY_SMTP_PORT") or os.environ.get("SMTP_PORT") or 587)
+        user = os.environ.get("AGENCY_SMTP_USER") or os.environ.get("SMTP_USER")
+        password = os.environ.get("AGENCY_SMTP_PASS") or os.environ.get("SMTP_PASS")
+        sender = (os.environ.get("AGENCY_SMTP_FROM") or os.environ.get("SMTP_FROM")
+                  or user)
+        if not (host and user and password):
+            raise ToolError("no SMTP credentials in the environment "
+                            "(AGENCY_SMTP_HOST/USER/PASS). Nothing was sent.")
+        msg = EmailMessage()
+        msg["From"] = sender
+        msg["To"] = str(to)
+        msg["Subject"] = str(subject)
+        msg.set_content(str(body))
+        with smtplib.SMTP(host, port, timeout=30) as smtp:
+            smtp.starttls()
+            smtp.login(user, password)
+            smtp.send_message(msg)
+        return "sent to %s (%d chars)" % (to, len(str(body)))
+
+    def slack_post(self, text, webhook=""):
+        self._need_network()
+        import urllib.request as _u
+        url = (webhook or os.environ.get("AGENCY_SLACK_WEBHOOK")
+               or os.environ.get("SLACK_WEBHOOK_URL") or "")
+        if not url:
+            raise ToolError("no Slack webhook in the environment "
+                            "(AGENCY_SLACK_WEBHOOK). Nothing was posted.")
+        data = json.dumps({"text": str(text)}).encode("utf-8")
+        req = _u.Request(url, data=data,
+                         headers={"content-type": "application/json"})
+        with _u.urlopen(req, timeout=30) as resp:
+            return "slack: %s" % resp.status
+
+    def telegram_send(self, text, chat_id=""):
+        self._need_network()
+        import urllib.request as _u
+        token = os.environ.get("AGENCY_TELEGRAM_BOT_TOKEN") or ""
+        chat = (chat_id or os.environ.get("AGENCY_TELEGRAM_CHAT_ID") or "")
+        if not (token and chat):
+            raise ToolError("no Telegram bot token / chat id in the environment. "
+                            "Nothing was sent.")
+        url = "https://api.telegram.org/bot%s/sendMessage" % token
+        data = json.dumps({"chat_id": chat, "text": str(text)[:4000],
+                           "parse_mode": "Markdown"}).encode("utf-8")
+        req = _u.Request(url, data=data, headers={"content-type": "application/json"})
+        with _u.urlopen(req, timeout=30) as resp:
+            return "telegram: %s" % resp.status
+
+    def http_post(self, url, data="", reason=""):
+        self._need_network()
+        import urllib.request as _u
+        if not str(url).lower().startswith(("http://", "https://")):
+            raise ToolError("only http(s) URLs")
+        body = data if isinstance(data, str) else json.dumps(data)
+        req = _u.Request(str(url), data=body.encode("utf-8"),
+                         headers={"content-type": "application/json",
+                                  "user-agent": "agency-os/1.0"})
+        with _u.urlopen(req, timeout=30) as resp:
+            return "post: %s %s" % (resp.status, resp.read().decode("utf-8", "replace")[:300])
 
     def shell_run(self, command, timeout=60):
         if not self.allow_shell:

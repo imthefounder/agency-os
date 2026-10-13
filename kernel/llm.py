@@ -10,6 +10,7 @@ import urllib.error
 import urllib.request
 
 from .config import Config
+import threading
 
 
 class LLMError(RuntimeError):
@@ -199,23 +200,70 @@ class LLM:
         self.completion_tokens = 0
         self.offline = self.provider == "offline"
         self._offline = OfflineModel()
+        self._lock = threading.Lock()          # token counters, N agents at once
+        self.max_concurrent = 0                # observed, for stats and tests
+        self._inflight = 0
+        self.lanes = self.config.lanes() if hasattr(self.config, "lanes") else []
+        if not self.lanes and self.provider != "offline":
+            self.lanes = [{"name": self.provider, "base_url": self.base_url,
+                           "style": self.style, "key": self.api_key,
+                           "model": self.model}]
+        self.lane = self.provider
+        self.lane_failures = []                # honest record of what died
 
     # ---------------------------------------------------------------
-    def complete(self, messages, model=None, temperature=0.4, max_tokens=1600,
+    def complete(self, messages, *a, **kw):
+        """Public entry point for every provider call. The wrapper exists so we
+        can observe how many agents are talking at the same moment."""
+        with self._lock:
+            self._inflight += 1
+            self.max_concurrent = max(self.max_concurrent, self._inflight)
+        try:
+            return self._complete(messages, *a, **kw)
+        finally:
+            with self._lock:
+                self._inflight -= 1
+
+    def _complete(self, messages, model=None, temperature=0.4, max_tokens=1600,
                  json_mode=False, timeout=120, retries=2):
         if self.offline:
             return self._offline.complete(messages)
-        model = model or self.model
+        lanes = self.lanes or [{"name": self.provider, "base_url": self.base_url,
+                                "style": self.style, "key": self.api_key,
+                                "model": self.model}]
         last = None
-        for attempt in range(retries + 1):
-            try:
-                return self._request(messages, model, temperature,
-                                     max_tokens, json_mode, timeout)
-            except Exception as exc:  # network/rate/HTTP
-                last = exc
-                if attempt < retries:
-                    time.sleep(1.5 * (attempt + 1))
-        raise LLMError("LLM call failed after %d attempts: %s" % (retries + 1, last))
+        for index, lane in enumerate(lanes):
+            self.use_lane(lane)
+            # each lane carries its own model name: gpt-4o-mini means nothing
+            # to Cerebras, so never send one provider's model to another
+            wanted = model or lane.get("model") or self.model
+            # with a spare lane waiting we do not sit on retries: try, then move
+            tries = retries if len(lanes) == 1 else 0
+            for attempt in range(tries + 1):
+                try:
+                    answer = self._request(messages, wanted, temperature,
+                                           max_tokens, json_mode, timeout)
+                    self.lane = lane["name"]
+                    return answer
+                except Exception as exc:  # network, rate limit, dead key, retired model
+                    last = exc
+                    if attempt < tries:
+                        time.sleep(1.5 * (attempt + 1))
+            if index < len(lanes) - 1:
+                note = "%s: %s" % (lane["name"], str(last)[:120])
+                with self._lock:
+                    self.lane_failures.append(note)
+                time.sleep(0.5)
+        raise LLMError("every lane failed (%d tried): %s"
+                       % (len(lanes), str(last)[:200]))
+
+    def use_lane(self, lane):
+        """Point the client at one provider lane."""
+        self.provider = lane["name"]
+        self.base_url = lane["base_url"]
+        self.api_key = lane["key"]
+        self.style = lane["style"]
+        self.model = lane.get("model") or self.model
 
     # ---------------------------------------------------------------
     def _request(self, messages, model, temperature, max_tokens, json_mode, timeout):
@@ -252,9 +300,10 @@ class LLM:
             raise LLMError("HTTP %s from %s: %s" % (exc.code, self.provider, detail))
         data = json.loads(raw)
         text, usage = self._read_response(data)
-        self.calls += 1
-        self.prompt_tokens += int(usage.get("prompt_tokens") or 0)
-        self.completion_tokens += int(usage.get("completion_tokens") or 0)
+        with self._lock:
+            self.calls += 1
+            self.prompt_tokens += int(usage.get("prompt_tokens") or 0)
+            self.completion_tokens += int(usage.get("completion_tokens") or 0)
         return text
 
     @staticmethod
@@ -303,6 +352,10 @@ class LLM:
             "provider": self.provider,
             "model": self.model,
             "calls": self.calls,
+            "max_concurrent": self.max_concurrent,
+            "lane": self.lane,
+            "lanes": [l["name"] for l in self.lanes],
+            "lane_failures": list(self.lane_failures),
             "prompt_tokens": self.prompt_tokens,
             "completion_tokens": self.completion_tokens,
             "total_tokens": total,

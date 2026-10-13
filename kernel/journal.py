@@ -3,8 +3,13 @@ from __future__ import annotations
 
 import json
 import pathlib
+import threading
 import re
 import time
+
+
+# One transcript file, many writer threads.
+_LOCK = threading.Lock()
 
 
 def slugify(text, limit=34):
@@ -29,9 +34,10 @@ class Run(object):
     def log(self, kind, **fields):
         row = {"ts": time.strftime("%H:%M:%S"), "kind": kind}
         row.update(fields)
-        with self.transcript.open("a", encoding="utf-8", newline="\n") as fh:
-            fh.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
-        self.events += 1
+        with _LOCK:                    # parallel agents write to one transcript
+            with self.transcript.open("a", encoding="utf-8", newline="\n") as fh:
+                fh.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
+            self.events += 1
         return row
 
     def artifact(self, name, content):

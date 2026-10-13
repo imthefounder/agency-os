@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import json
 import pathlib
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from .agents import Roster
 from .config import Config
@@ -46,6 +48,7 @@ class Agency(object):
             "max_agent_calls": int(self.config.get("max_agent_calls_per_run", 24)),
         }
         self._agent_calls = 0
+        self._budget_lock = threading.Lock()
 
     # --- console ----------------------------------------------------
     def say(self, text, kind="info"):
@@ -95,8 +98,10 @@ class Agency(object):
 
     # --- one agent turn --------------------------------------------
     def agent_turn(self, agent, task, extra="", allow_tools=True, max_tokens=1800):
-        self._agent_calls += 1
-        if self._agent_calls > self.budget["max_agent_calls"]:
+        with self._budget_lock:                 # several agents may claim at once
+            self._agent_calls += 1
+            claimed = self._agent_calls
+        if claimed > self.budget["max_agent_calls"]:
             raise RuntimeError("run budget exceeded: max_agent_calls=%s"
                                % self.budget["max_agent_calls"])
         messages = self.build_messages(agent, task, extra=extra)
@@ -210,17 +215,7 @@ class Agency(object):
                 plan = self.plan(goal, team_size=team_size)
                 self.say("plan: %d subtask(s)" % len(plan))
                 run.log("plan", plan=plan)
-                for row in plan:
-                    agent = self.roster.get(row["agent"])
-                    if agent is None:
-                        continue
-                    self.say("  %s %s <- %s" % (agent.emoji, agent.name,
-                                                row["task"][:70]))
-                    turn = self.agent_turn(agent, row["task"], extra=goal)
-                    run.agents_used.append(agent.name)
-                    run.log("agent", agent=agent.name, task=row["task"],
-                            chars=len(turn["text"]), tools=turn["tools"])
-                    outputs.append(turn)
+                outputs.extend(self.execute_plan(plan, goal, run))
 
             deliverable = self.synthesize(goal, outputs, run)
             verdict = self.review(goal, deliverable)
@@ -275,6 +270,70 @@ class Agency(object):
                 "folder": str(run.dir)}
 
     # --- steps ------------------------------------------------------
+    def execute_plan(self, plan, goal, run, max_workers=None):
+        """Run the plan. Independent rows go out in parallel; the result is
+        merged back in plan order so a team run is still deterministic.
+
+        Each worker gets its own thread. Shared state (transcript, facts,
+        token counters, tool log) is lock-guarded, and a row that blows up is
+        recorded as a failed turn instead of taking the run down with it.
+        """
+        rows = []
+        for row in plan:
+            agent = self.roster.get(row.get("agent"))
+            if agent is not None:
+                rows.append((row, agent))
+        if not rows:
+            return []
+
+        self._aborted = None
+        workers = int(max_workers or self.config.get("max_parallel", 3) or 1)
+        workers = max(1, min(workers, len(rows)))
+        results = [None] * len(rows)
+
+        def do(index, row, agent):
+            self.say("  %s %s <- %s" % (agent.emoji, agent.name,
+                                        str(row.get("task"))[:70]))
+            try:
+                turn = self.agent_turn(agent, row["task"], extra=goal)
+            except Exception as exc:                        # one row, not the run
+                detail = "%s: %s" % (type(exc).__name__, exc)
+                results[index] = {"agent": agent.name, "text": "",
+                                  "tools": [], "error": detail}
+                run.log("agent_failed", agent=agent.name, task=row.get("task"),
+                        error=detail)
+                self.say("  %s %s failed: %s" % (agent.emoji, agent.name,
+                                                 detail), "warn")
+                if "budget exceeded" in str(exc):
+                    self._aborted = detail       # stop the run, not just the row
+                return
+            run.agents_used.append(agent.name)
+            run.log("agent", agent=agent.name, task=row.get("task"),
+                    chars=len(turn["text"]), tools=turn["tools"])
+            results[index] = turn
+
+        if workers == 1 or len(rows) == 1:
+            for index, (row, agent) in enumerate(rows):
+                do(index, row, agent)
+        else:
+            self.say("  %d agents in parallel (pool of %d)" % (len(rows), workers),
+                     "quiet")
+            with ThreadPoolExecutor(max_workers=workers,
+                                    thread_name_prefix="agent") as pool:
+                futures = [pool.submit(do, i, row, agent)
+                           for i, (row, agent) in enumerate(rows)]
+                for fut in as_completed(futures):
+                    fut.result()                            # re-raises only bugs
+
+        if self._aborted:
+            raise RuntimeError(self._aborted)
+
+        turns = [t for t in results if t]
+        run.log("parallel", rows=len(rows), workers=workers,
+                ok=sum(1 for t in turns if not t.get("error")),
+                failed=sum(1 for t in turns if t.get("error")))
+        return turns
+
     def synthesize(self, goal, outputs, run):
         if not outputs:
             return "No agent produced output."

@@ -3,12 +3,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import time
 import pathlib
 import sys
 
 from . import ui
 from .config import Config
 from .inbox import Inbox
+from .approvals import Approvals
 from .journal import Journal
 from .jobs import Jobs
 from .memory import Memory
@@ -453,6 +455,168 @@ def cmd_test(args):
 
 
 # ----------------------------------------------------------------- parser
+def cmd_import(args):
+    """Turn an existing pile of agent markdown into staff."""
+    from .importer import Importer
+    config = Config(root_of(args))
+    importer = Importer(config)
+    stats = importer.import_path(args.path, kind=args.kind, limit=args.limit,
+                                 dry_run=args.dry_run)
+    if args.json:
+        _print_json({"agents": [n for n, _ in stats["agents"]],
+                     "skills": [n for n, _ in stats["skills"]],
+                     "skipped": [[n, r] for n, r in stats["skipped"]],
+                     "rejected": [[n, r] for n, r in stats["rejected"]],
+                     "scanned": stats["scanned"]})
+        return 0
+    ui.header("Import", "%s%s" % (args.path, " (dry run)" if args.dry_run else ""))
+    print("  scanned %d markdown file(s)" % stats["scanned"])
+    if stats["agents"]:
+        print("\n  agents imported (%d):" % len(stats["agents"]))
+        for name, src in stats["agents"][:40]:
+            print("    + %-34s <- %s" % (name, pathlib.Path(src).name))
+    if stats["skills"]:
+        print("\n  playbooks imported (%d):" % len(stats["skills"]))
+        for name, src in stats["skills"][:40]:
+            print("    + %-34s <- %s" % (name, pathlib.Path(src).name))
+    if stats["skipped"]:
+        print("\n  skipped %d (already on staff - nothing overwritten)" % len(stats["skipped"]))
+    if stats["rejected"]:
+        print("\n  not usable (%d):" % len(stats["rejected"]))
+        for name, why in stats["rejected"][:12]:
+            print("    - %-30s %s" % (name, why[:60]))
+    total = len(stats["agents"]) + len(stats["skills"])
+    ui.ok("%d new %s" % (total, "member" if total == 1 else "members")) if total else ui.warn("nothing new")
+    return 0
+
+
+def cmd_providers(args):
+    """Which keys are alive, in the order the workforce would try them."""
+    from .llm import LLM
+    config = Config(root_of(args))
+    lanes = config.lanes()
+    offline = config.offline_requested()
+    rows = []
+    for lane in lanes:
+        row = {"provider": lane["name"], "model": lane["model"], "key_present": True}
+        if args.probe and not offline:
+            client = LLM(config)
+            client.use_lane(lane)
+            started = time.time()
+            try:
+                reply = client._request(
+                    [{"role": "user", "content": "Reply with one word: pong"}],
+                    lane["model"], 0.0, 8, False, 30)
+                row.update(ok=True, ms=int((time.time() - started) * 1000),
+                           reply=str(reply)[:40])
+            except Exception as exc:                      # noqa: BLE001
+                row.update(ok=False, error="%s" % str(exc)[:180])
+        rows.append(row)
+    if args.json:
+        _print_json({"lanes": rows, "offline": offline,
+                     "chain": [r["provider"] for r in rows]})
+        return 0
+    ui.header("Provider lanes", "%d with a key" % len(rows))
+    if offline:
+        print("  offline mode is on - probes skipped (unset AGENCY_OFFLINE to test)")
+    if not rows:
+        print("  no keys found. Add one to .env, e.g. DEEPSEEK_API_KEY=...")
+        return 1
+    for row in rows:
+        if row.get("ok") is True:
+            mark, tail = "ok", "%s ms | %s" % (row.get("ms"), row.get("reply"))
+        elif row.get("ok") is False:
+            mark, tail = "dead", str(row.get("error"))[:110]
+        else:
+            mark, tail = "key", "(not probed)"
+        print("  %-12s %-26s %-5s %s" % (row["provider"], row["model"], mark, tail))
+    bad = [r["provider"] for r in rows if r.get("ok") is False]
+    if bad:
+        print("\n  %d lane(s) failing: %s" % (len(bad), ", ".join(bad)))
+        print("  the workforce walks to the next live lane on its own.")
+    return 0
+
+
+def cmd_approvals(args):
+    apr = Approvals(root_of(args))
+    rows = apr.all() if args.all else apr.pending()
+    if args.json:
+        _print_json({"pending": apr.pending(), "stats": apr.stats()})
+        return 0
+    ui.header("Approvals", "%s" % apr.stats())
+    if not rows:
+        print("  nothing waiting on you" if not args.all else "  no history")
+        return 0
+    for row in rows:
+        print("  %-18s %-9s %-12s %s" % (row["id"], row["status"], row["action"],
+                                         str(row["agent"])[:16]))
+        print("      %s" % json.dumps(row["payload"], ensure_ascii=False)[:150])
+    if not args.all:
+        print("\n  approve with: agency.py approve <%s>" % rows[0]["id"])
+    return 0
+
+
+def cmd_approve(args):
+    try:
+        row = Approvals(root_of(args)).approve(args.id, note=args.note)
+    except (KeyError, ValueError) as exc:
+        ui.fail(str(exc))
+        return 1
+    ui.ok("approved %s (%s)" % (row["id"], row["action"]))
+    print("  payload staged at outbox/pending/%s.json" % row["id"])
+    print("  an agent can now send it once by passing ticket=%s" % row["id"])
+    return 0
+
+
+def cmd_deny(args):
+    try:
+        row = Approvals(root_of(args)).deny(args.id, note=args.note)
+    except (KeyError, ValueError) as exc:
+        ui.fail(str(exc))
+        return 1
+    ui.ok("denied %s (%s)" % (row["id"], row["action"]))
+    return 0
+
+
+def cmd_telegram(args):
+    from .telegram import TelegramBot, TelegramError
+    from .runner import Runner
+    config = Config(root_of(args))
+    bot = TelegramBot(config)
+    if args.whoami:
+        print("token set:", bool(bot.token))
+        print("allowed chats:", sorted(bot.allowed) or "none - bot answers nobody")
+        return 0
+    runner = Runner(config, keep=24)
+    ui.header("Agency OS on Telegram",
+              "polling as a long-running client; Ctrl+C to stop")
+    try:
+        bot.run_forever(runner, once=args.once)
+    except TelegramError as exc:
+        ui.fail(str(exc))
+        return 1
+    if args.once:
+        ui.ok("polled once, %d update(s) seen" % bot.seen)
+    return 0
+
+
+def cmd_schedule(args):
+    from .schedule import install, remove, show, describe
+    root = str(root_of(args).resolve())
+    if args.action == "show":
+        print(show(root))
+        return 0
+    if args.action == "describe":
+        print(describe(root, args.every))
+        return 0
+    if args.action == "install":
+        return install(root, args.every, verbose=True)
+    if args.action == "remove":
+        return remove(root, verbose=True)
+    ui.fail("unknown action")
+    return 1
+
+
 def build_parser():
     parser = argparse.ArgumentParser(
         prog="agency.py",
@@ -573,6 +737,46 @@ def build_parser():
     p = sub.add_parser("stats", help="token spend and usage at a glance")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_stats)
+
+    p = sub.add_parser("import", help="bring existing agent markdown onto staff")
+    p.add_argument("path")
+    p.add_argument("--as", dest="kind", default="auto",
+                   choices=["auto", "agent", "skill"])
+    p.add_argument("--limit", type=int, default=200)
+    p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_import)
+
+    p = sub.add_parser("providers", help="which keys are alive")
+    p.add_argument("--probe", action="store_true", help="make one tiny call per lane")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_providers)
+
+    p = sub.add_parser("approvals", help="what is waiting for your yes")
+    p.add_argument("--all", action="store_true")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_approvals)
+
+    p = sub.add_parser("approve", help="release a staged outbound action")
+    p.add_argument("id")
+    p.add_argument("--note", default="")
+    p.set_defaults(func=cmd_approve)
+
+    p = sub.add_parser("deny", help="kill a staged outbound action")
+    p.add_argument("id")
+    p.add_argument("--note", default="")
+    p.set_defaults(func=cmd_deny)
+
+    p = sub.add_parser("telegram", help="answer her from Telegram")
+    p.add_argument("--once", action="store_true", help="poll once and exit")
+    p.add_argument("--whoami", action="store_true", help="show config, no network")
+    p.set_defaults(func=cmd_telegram)
+
+    p = sub.add_parser("schedule", help="let Windows Task Scheduler run the queue")
+    p.add_argument("action", nargs="?", default="show",
+                   choices=["show", "describe", "install", "remove"])
+    p.add_argument("--every", type=int, default=15, help="minutes between ticks")
+    p.set_defaults(func=cmd_schedule)
 
     p = sub.add_parser("config", help="show what provider/model is in use")
     p.add_argument("--json", action="store_true")

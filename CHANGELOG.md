@@ -40,3 +40,32 @@
 - `doctor` wrote its sandbox probe into the audit trail it is supposed to
   protect. It now probes `outbox/` and separately asserts that `journal/` writes
   are blocked.
+
+## 1.1.0 - the platform release
+
+Everything 1.0.0 claimed was true, and everything it admitted was missing.
+
+* **Parallel execution.** A team run now dispatches its agents on a thread pool
+  (`max_parallel`, default 3) and merges in plan order. Measured, not asserted:
+  tests watch two agents in the model at the same moment, prove the merge is in
+  plan order even when completion order differs, and prove one failing agent
+  does not take the run down. Observed concurrency rides along in
+  `stats["max_concurrent"]`.
+* **The approval gate is code, not a prompt.** `mail.send`, `slack.post`,
+  `telegram.send` and `http.post` cannot leave the machine without an approved
+  ticket. The exact payload is staged to `outbox/pending/<id>.json`, tickets are
+  single use, and they are bound to a digest of the payload, so approving one
+  send cannot be replayed as another. 17 tests hold that line.
+* **Telegram.** A real long-polling adapter: allowlisted chat ids only, no open
+  port, `/ask`, `/team`, `/agents`, `/status`, `/approvals`, `/approve`,
+  `/deny`. Every message becomes a journalled run; a failed run is reported as
+  failed.
+* **Provider failover.** Every lane with a key is tried in order, each lane
+  keeps its own model name, and failures are recorded rather than hidden in
+  `stats["lane_failures"]`. `agency.py providers --probe` answers "which of my
+  keys are alive" in one command.
+* **The tick.** `agency.py schedule describe|install|show|remove` wires the
+  idempotent `jobs due` command to Task Scheduler or cron. Nothing schedules
+  itself, and `remove` undoes it.
+* **The importer.** 63 new members of staff came from the agent libraries in
+  Documents, add-only and idempotent, with provenance recorded per member.

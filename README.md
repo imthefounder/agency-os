@@ -83,6 +83,16 @@ Every command below is real and tested.
 | `python3 agency.py serve` | The dashboard |
 | `python3 agency.py config` | Active provider, model, budgets, tool limits |
 | `python3 agency.py test` | The test suite |
+| `python3 agency.py providers --probe` | Are my keys alive? One tiny call per lane |
+| `python3 agency.py telegram` | Answer her from her phone (long polling) |
+| `python3 agency.py approvals` | What is waiting for a yes |
+| `python3 agency.py approve <id>` | Release a staged outbound action, once |
+| `python3 agency.py deny <id>` | Kill it |
+| `python3 agency.py schedule describe` | The exact Task Scheduler / cron line, nothing touched |
+| `python3 agency.py schedule install` | Let the OS run the queue every 15 minutes |
+| `python3 agency.py schedule show` | Is the tick installed? |
+| `python3 agency.py schedule remove` | Undo it |
+| `python3 agency.py team "a goal"` | Same as `run --mode team` |
 
 Every command takes `--json` where it makes sense, so the whole thing can be
 scripted or driven by another program.
@@ -196,6 +206,83 @@ journal/runs/         transcripts, artifacts, verdicts
 outbox/               finished deliverables
 memory/agents/        what each agent has learned
 ```
+
+## Give it your own keys
+
+She does not need anyone's permission or anyone's account. Three steps:
+
+```bash
+cp .env.example .env      # then paste her keys into .env
+python3 agency.py providers --probe      # which lanes answer right now
+python3 agency.py config                 # what it picked, and what it costs
+```
+
+Rules the code enforces, so nothing here depends on good behaviour:
+
+* **Keys live in `.env` or the real environment, never in a prompt.**
+  `.env` is gitignored, and `doctor` fails if a key ever shows up in a tracked file.
+* **One dead key never stops the work.** Every lane that has a key is tried in
+  order; the run reports which lanes failed, in `stats["lane_failures"]`.
+  Today that list is short and honest: DeepSeek is the only live lane on this
+  machine, which is why failover is not a nicety.
+* **Nothing leaves the machine without her yes.** `mail.send`, `slack.post`,
+  `telegram.send` and `http.post` are behind an approval gate implemented in
+  `kernel/approvals.py`. An agent that wants to send gets back
+  `approval_id: APR-...`; the exact payload is written to
+  `outbox/pending/<id>.json`; nothing goes out until she runs
+  `agency.py approve <id>` (or `/approve <id>` from her phone). Tickets are
+  single use and bound to a digest of the exact payload, so approving "send the
+  brief to X" cannot be replayed as "send anything to anyone".
+* **Read-only tools are not gated.** Reading, searching, calculating and
+  writing inside the repo need no ticket.
+
+To turn on sending, add SMTP or webhook credentials and set
+`"allow_network": true` in `agency.json`. Until then the outbound tools refuse
+with a plain reason and send nothing.
+
+## A day on it
+
+```bash
+python3 agency.py run "Monday: decisions needed, portfolio nudges, LP draft" --mode team
+python3 agency.py telegram        # leave this running; her phone is the front door
+python3 agency.py schedule install --every 15
+```
+
+* **Parallel.** A team run now executes its agents on a thread pool
+  (`max_parallel`, default 3) and merges results in plan order, so slow agents
+  do not delay the others and the deliverable is still deterministic. One agent
+  failing does not take the run down - it is recorded as `agent_failed` and the
+  rest carry on. Observed concurrency is reported in `stats["max_concurrent"]`.
+* **Telegram.** Long polling, no open port, allowlisted chat ids only. `/ask`,
+  `/team`, `/agents`, `/status`, `/approvals`, `/approve`, `/deny`. Every
+  message becomes a real journalled run, and a failed run is reported as failed
+  rather than dressed up.
+* **The tick.** `jobs due` is idempotent; the scheduler runs it. Nothing in this
+  repo schedules itself, and `schedule remove` undoes it.
+
+## Where the staff came from
+
+This did not start from a blank page. `agency.py import` reads agent markdown
+from anywhere and maps it onto the roster: `name`, `description`, `tools`,
+persona language in the body, and for skills the trigger line.
+
+```bash
+python3 agency.py import "path/to/your/agents" --dry-run
+python3 agency.py import "path/to/your/agents"
+```
+
+What is on staff now, and where each member came from:
+
+* **13 agents** imported from `My Agents_github/.github/agents` - the CTO, CFO,
+* **47 playbooks** imported from `My Agents_github/.github/Skills`.
+* **3 playbooks** imported from the `Fortune 100 AI Prompt Library`.
+* Reference files sitting next to a `SKILL.md` (its `references/`, notes,
+  decision trees) are recognised as that skill's material, not as staff.
+
+The importer is **add-only**: an existing agent or skill file is never
+overwritten. Run it twice and the second run imports nothing and says so.
+Every file it declines to use is listed with the reason, and the provenance of
+every imported member is recorded in its own frontmatter (`provenance:`).
 
 ## Contributing
 

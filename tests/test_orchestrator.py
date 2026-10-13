@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import threading
+import time
 import pathlib
 import unittest
 
@@ -193,3 +195,117 @@ class TestReviewIsRecorded(AgencyTestCase):
         out = self.agency.run("anything", mode="single")
         self.assertEqual(out["status"], "failed")
         self.assertIsInstance(out["meta"]["review"], dict)
+
+
+class TestParallelExecution(AgencyTestCase):
+    """The claim is that several agents work at the same moment. These tests
+    measure it instead of asserting it."""
+
+    def _instrument(self, delay=0.25):
+        """Wrap the model so we can watch simultaneous agent turns."""
+        gauge = {"now": 0, "peak": 0, "calls": 0}
+        lock = threading.Lock()
+        real = self.agency.llm.complete
+
+        def slow(messages, *a, **kw):
+            with lock:
+                gauge["now"] += 1
+                gauge["calls"] += 1
+                gauge["peak"] = max(gauge["peak"], gauge["now"])
+            try:
+                time.sleep(delay)
+                return real(messages, *a, **kw)
+            finally:
+                with lock:
+                    gauge["now"] -= 1
+
+        self.agency.llm.complete = slow
+        return gauge
+
+    def test_agents_really_overlap(self):
+        gauge = self._instrument()
+        out = self.agency.run("Prepare the Monday brief: portfolio, pipeline, LP.",
+                              mode="team", team_size=3)
+        self.assertEqual(out["status"], "ok")
+        self.assertGreaterEqual(gauge["peak"], 2,
+                                "agents did not overlap - the pool is not working")
+
+    def test_observed_concurrency_is_reported(self):
+        """stats.max_concurrent measures provider calls that overlap in time,
+        so the stub has to sit inside the wrapper, not outside it."""
+        llm = self.agency.llm
+        real_inner = llm._complete
+        lock = threading.Lock()
+        state = {"now": 0}
+
+        def slow_inner(messages, *a, **kw):
+            with lock:
+                state["now"] += 1
+            try:
+                time.sleep(0.25)
+                return real_inner(messages, *a, **kw)
+            finally:
+                with lock:
+                    state["now"] -= 1
+
+        llm._complete = slow_inner
+        self.agency.run("Prepare the Monday brief.", mode="team", team_size=3)
+        self.assertGreaterEqual(self.agency.llm.stats()["max_concurrent"], 2)
+
+    def test_max_parallel_of_one_stays_serial(self):
+        self.config.data["max_parallel"] = 1
+        self.agency.config.data["max_parallel"] = 1
+        gauge = self._instrument(delay=0.05)
+        out = self.agency.run("Prepare the Monday brief.", mode="team", team_size=3)
+        self.assertEqual(out["status"], "ok")
+        self.assertEqual(gauge["peak"], 1)
+
+    def test_merge_is_in_plan_order_not_completion_order(self):
+        """Slowest row first: the merged output must still follow the plan."""
+        agency = self.agency
+        plan = [
+            {"agent": "researcher", "task": "slow one"},
+            {"agent": "data-ops", "task": "fast one"},
+            {"agent": "writer-editor", "task": "middle one"},
+        ]
+        delays = {"researcher": 0.30, "data-ops": 0.02, "writer-editor": 0.15}
+        seen = []
+
+        def fake_turn(agent, task, extra="", **kw):
+            time.sleep(delays[agent.name])
+            seen.append(agent.name)
+            return {"agent": agent.name, "text": "note from " + agent.name,
+                    "tools": []}
+
+        agency.agent_turn = fake_turn
+        run = agency.journal.new_run("merge order", "team")
+        turns = agency.execute_plan(plan, "goal", run)
+
+        self.assertEqual([t["agent"] for t in turns],
+                         ["researcher", "data-ops", "writer-editor"])
+        self.assertNotEqual(seen, [t["agent"] for t in turns],
+                            "completion order should differ from plan order here")
+
+    def test_one_failing_row_does_not_take_down_the_run(self):
+        agency = self.agency
+        plan = [{"agent": "researcher", "task": "ok"},
+                {"agent": "data-ops", "task": "explodes"},
+                {"agent": "writer-editor", "task": "ok"}]
+
+        def fake_turn(agent, task, extra="", **kw):
+            if task == "explodes":
+                raise ValueError("tool exploded")
+            return {"agent": agent.name, "text": "fine", "tools": []}
+
+        agency.agent_turn = fake_turn
+        run = agency.journal.new_run("isolation", "team")
+        turns = agency.execute_plan(plan, "goal", run)
+
+        self.assertEqual(len(turns), 3)
+        failed = [t for t in turns if t.get("error")]
+        self.assertEqual(len(failed), 1)
+        self.assertIn("tool exploded", failed[0]["error"])
+        events = [json.loads(l) for l in
+                  (pathlib.Path(run.dir) / "transcript.jsonl")
+                  .read_text(encoding="utf-8").splitlines()]
+        self.assertIn("agent_failed", [e["kind"] for e in events])

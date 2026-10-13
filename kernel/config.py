@@ -156,6 +156,36 @@ class Config:
         # No credentials anywhere -> offline demo mode (never a crash).
         return ("offline", None, None, "offline", "agency-demo")
 
+    def lanes(self):
+        """Every provider this machine could actually use, in try order.
+
+        One dead key must never stop the work, so the LLM keeps this list and
+        walks it. Only lanes with a key present are returned.
+        """
+        out = []
+        explicit = self.get("provider")
+        order = ([explicit] if explicit else []) + [p for p in DETECT_ORDER
+                                                    if p != explicit]
+        seen = set()
+        for name in order:
+            if name in seen or name not in PROVIDER_PRESETS:
+                continue
+            seen.add(name)
+            base, key_env, style = PROVIDER_PRESETS[name]
+            if name == "custom":
+                base = self.get("base_url") or base
+                key = self.env("AGENCY_API_KEY") or self.get("api_key")
+            elif name == "ollama":
+                local = self.get("provider") == "ollama" or self.get("use_local")
+                key = "ollama" if local else None
+            else:
+                key = self.env(key_env) if key_env else None
+            if not key:
+                continue
+            out.append({"name": name, "base_url": base, "style": style, "key": key,
+                        "model": self.get("model") or DEFAULT_MODELS.get(name, "")})
+        return out
+
     def describe(self):
         p, base, key, style, model = self.detect_provider()
         return {

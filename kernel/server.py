@@ -14,56 +14,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .config import Config
 from .jobs import TEMPLATES as TEMPLATE_NAMES
+
+
 from .orchestrator import Agency
-
-
-class Runner(object):
-    """Keeps long runs off the HTTP thread so the UI stays responsive."""
-
-    def __init__(self, config):
-        self.config = config
-        self.lock = threading.Lock()
-        self.runs = {}
-
-    def start(self, goal, mode="team", team_size=3, agent=None):
-        job_id = "ui-%s" % time.strftime("%H%M%S")
-        with self.lock:
-            self.runs[job_id] = {"id": job_id, "goal": goal, "status": "running",
-                                 "log": [], "result": None,
-                                 "started": time.strftime("%H:%M:%S")}
-            for key in list(self.runs):
-                if (len(self.runs) > 12 and key != job_id
-                        and self.runs[key]["status"] != "running"):
-                    self.runs.pop(key, None)
-
-        def worker():
-            agency = Agency(self.config)
-            agency.verbose = False
-            try:
-                if agent or mode == "single":
-                    if agent:
-                        out = agency.ask(goal, agent_name=agent)
-                    else:
-                        out = agency.ask(goal)
-                    entry = {"status": "ok", "deliverable": out["text"],
-                             "agent": out["agent"], "stats": out["stats"]}
-                else:
-                    entry = agency.run(goal, mode=mode, team_size=team_size)
-                with self.lock:
-                    self.runs[job_id]["status"] = "done"
-                    self.runs[job_id]["log"] = [line for _k, line in agency.out]
-                    self.runs[job_id]["result"] = entry
-            except Exception as exc:  # noqa: BLE001
-                with self.lock:
-                    self.runs[job_id]["status"] = "failed"
-                    self.runs[job_id]["error"] = "%s: %s" % (type(exc).__name__, exc)
-
-        threading.Thread(target=worker, daemon=True).start()
-        return job_id
-
-    def get(self, job_id):
-        with self.lock:
-            return self.runs.get(job_id)
+from .runner import Runner
 
 
 def make_handler(config, runner, web_dir):

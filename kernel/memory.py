@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+import threading
 import re
 import time
 
@@ -24,6 +25,10 @@ PROFILE_ORDER = ["self", "world", "voice", "goals", "network", "rules", "correct
 def _tokens(text):
     return [t for t in re.findall(r"[a-z0-9][a-z0-9\-']+", (text or "").lower())
             if t not in STOPWORDS and len(t) > 2]
+
+
+# Facts and notes are appended from several threads.
+_LOCK = threading.RLock()
 
 
 def _now():
@@ -84,14 +89,15 @@ class Memory(object):
         fact = (fact or "").strip()
         if not fact:
             raise ValueError("empty fact")
-        for row in self.facts():
-            if row.get("fact", "").strip().lower() == fact.lower():
-                return row  # idempotent: never duplicate the same fact
-        self.profile_dir.mkdir(parents=True, exist_ok=True)
-        row = {"ts": _now(), "fact": fact, "source": source,
-               "tags": list(tags or []), "agent": agent}
-        with self.facts_file.open("a", encoding="utf-8", newline="\n") as fh:
-            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+        with _LOCK:                    # check-then-append must be atomic
+            for row in self.facts():
+                if row.get("fact", "").strip().lower() == fact.lower():
+                    return row  # idempotent: never duplicate the same fact
+            self.profile_dir.mkdir(parents=True, exist_ok=True)
+            row = {"ts": _now(), "fact": fact, "source": source,
+                   "tags": list(tags or []), "agent": agent}
+            with self.facts_file.open("a", encoding="utf-8", newline="\n") as fh:
+                fh.write(json.dumps(row, ensure_ascii=False) + "\n")
         return row
 
     def correct(self, correction, about="", source="she"):
@@ -147,8 +153,9 @@ class Memory(object):
         self.agent_dir.mkdir(parents=True, exist_ok=True)
         path = self.agent_dir / ("%s.jsonl" % agent)
         row = {"ts": _now(), "agent": agent, "kind": kind, "note": text.strip()}
-        with path.open("a", encoding="utf-8", newline="\n") as fh:
-            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+        with _LOCK:
+            with path.open("a", encoding="utf-8", newline="\n") as fh:
+                fh.write(json.dumps(row, ensure_ascii=False) + "\n")
         return row
 
     # --- context assembly ------------------------------------------
