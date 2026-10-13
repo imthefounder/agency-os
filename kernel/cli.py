@@ -1,0 +1,632 @@
+"""Agency OS command line. Everything is one command away."""
+from __future__ import annotations
+
+import argparse
+import json
+import pathlib
+import sys
+
+from . import ui
+from .config import Config
+from .inbox import Inbox
+from .journal import Journal
+from .jobs import Jobs
+from .memory import Memory
+from .orchestrator import Agency
+from .agents import Roster, hire as hire_agent
+from .skills import SkillLibrary
+from .tools import ToolBox
+
+VERSION = "1.0.0"
+
+
+def root_of(args):
+    return pathlib.Path(getattr(args, "root", None) or pathlib.Path.cwd()).resolve()
+
+
+def _print_json(payload):
+    print(json.dumps(payload, indent=2, default=str, ensure_ascii=False))
+
+
+# ----------------------------------------------------------------- commands
+def cmd_init(args):
+    from .onboarding import run_init
+    answers = None
+    if args.answers:
+        answers = json.loads(pathlib.Path(args.answers).read_text(encoding="utf-8"))
+    result = run_init(root_of(args), interactive=not args.yes, answers=answers,
+                      force=args.force)
+    ui.ok("onboarding complete: %s profile file(s), %s fact(s) recorded"
+          % (len(result["profile_files"]), result["facts_added"]))
+    for path in result["profile_files"]:
+        ui.bullet(path)
+    return 0
+
+
+def cmd_doctor(args):
+    root = root_of(args)
+    config = Config(root)
+    checks = []
+
+    def add(name, ok, detail=""):
+        checks.append({"check": name, "ok": bool(ok), "detail": detail})
+
+    add("python >= 3.8", sys.version_info >= (3, 8), sys.version.split()[0])
+    for rel in ("agents", "profile", "kernel", "skills", "web/index.html"):
+        add("layout: %s" % rel, (root / rel).exists())
+    roster = Roster(config.agents_dir)
+    add("roster loads", not roster.errors,
+        "%d agents%s" % (len(roster.agents),
+                         "" if not roster.errors else " | " + "; ".join(roster.errors[:3])))
+    library = SkillLibrary(config.skills_dir)
+    add("skills load", len(library.skills) > 0, "%d skills" % len(library.skills))
+    memory = Memory(root)
+    stats = memory.stats()
+    add("memory wired", True, "%d facts, %d profile docs" % (stats["facts"],
+                                                             stats["profile_files"]))
+    desc = config.describe()
+    add("model provider", not desc["offline"],
+        "%s / %s%s" % (desc["provider"], desc["model"],
+                       "" if not desc["offline"] else " (offline demo mode — add a key to .env)"))
+    box = ToolBox(config, memory=memory)
+    try:
+        box.fs_write("outbox/.doctor", "ok")
+        read = box.fs_read("outbox/.doctor")
+        add("tool sandbox write/read", read.strip() == "ok")
+    except Exception as exc:  # noqa: BLE001
+        add("tool sandbox write/read", False, str(exc))
+    try:
+        box.fs_read("../../etc/passwd")
+        add("tool sandbox blocks escapes", False, "escape was allowed!")
+    except Exception:
+        add("tool sandbox blocks escapes", True)
+    try:
+        box.fs_write("journal/.doctor-probe", "should not land")
+        add("audit trail protected", False, "agents can write the journal!")
+    except Exception:
+        add("audit trail protected", True, "write_scope=%s" % box.write_scope)
+    journal = Journal(root)
+    add("journal writable", journal.runs_dir is not None)
+    add("tests present", (root / "tests").exists(),
+        "%d test files" % len(list((root / "tests").glob("test_*.py")))
+        if (root / "tests").exists() else "0")
+    add("README present", (root / "README.md").exists())
+
+    if args.json:
+        _print_json({"root": str(root), "version": VERSION, "checks": checks,
+                     "status": config.describe()})
+        return 0 if all(c["ok"] for c in checks) else 1
+    ui.header("Agency OS doctor", "root: %s" % root)
+    for row in checks:
+        line = "%-34s %s" % (row["check"], row["detail"])
+        if row["ok"]:
+            ui.ok(line)
+        else:
+            ui.fail(line)
+    failed = [c for c in checks if not c["ok"]]
+    print()
+    if failed:
+        ui.warn("%d check(s) need attention" % len(failed))
+        return 1
+    ui.ok("all %d checks passed" % len(checks))
+    return 0
+
+
+def cmd_agents(args):
+    roster = Roster(Config(root_of(args)).agents_dir)
+    if args.json:
+        _print_json(roster.summary())
+        return 0
+    ui.header("The team", "%d agents on the roster" % len(roster.agents))
+    by_sector = roster.sectors()
+    for sector in sorted(by_sector):
+        print()
+        print(ui.bold(sector.upper()))
+        for agent in roster.agents:
+            if agent.sector == sector:
+                topics = ", ".join(agent.topics[:5])
+                print("   %-2s %-22s %s" % (agent.emoji, agent.name,
+                                            ui.dim(agent.role)))
+                print("      %s" % ui.dim(topics))
+    if roster.errors:
+        print()
+        for err in roster.errors:
+            ui.warn(err)
+    return 0
+
+
+def cmd_hire(args):
+    root = root_of(args)
+    path = hire_agent(root / "agents", args.name, role=args.role,
+                      sector=args.sector, tier=args.tier, emoji=args.emoji,
+                      topics=[t.strip() for t in (args.topics or "").split(",") if t.strip()],
+                      kpis=[k.strip() for k in (args.kpis or "").split(",") if k.strip()],
+                      body=(pathlib.Path(args.body_file).read_text(encoding="utf-8")
+                            if args.body_file else ""),
+                      overwrite=args.force)
+    ui.ok("hired: %s" % path.relative_to(root))
+    ui.bullet("edit that file to change what they do — no code involved")
+    return 0
+
+
+def cmd_ask(args):
+    agency = Agency(Config(root_of(args)), verbose=not args.quiet)
+    result = agency.ask(args.task, agent_name=args.agent)
+    if args.json:
+        _print_json(result)
+        return 0
+    print()
+    ui.header("%s -> %s" % (args.task[:60], result["agent"]))
+    print(result["text"])
+    return 0
+
+
+def cmd_run(args):
+    agency = Agency(Config(root_of(args)), verbose=not args.quiet)
+    out = agency.run(args.goal, mode=args.mode, team_size=args.team,
+                     max_revisions=args.revisions, write=args.write)
+    if args.json:
+        _print_json(out)
+        return 0 if out["status"] == "ok" else 1
+    print()
+    ui.header("Deliverable", "run %s | %s | %s" % (
+        out["run_id"], out["status"],
+        "offline demo model" if agency.llm.offline else agency.llm.model))
+    print(out["deliverable"])
+    print()
+    ui.bullet("transcript: %s" % out["transcript"])
+    ui.bullet("artifacts:  %s" % (pathlib.Path(out["folder"]) / "artifacts"))
+    stats = out["meta"].get("stats") or {}
+    ui.bullet("tokens: %s | duration: %ss | agents: %s"
+              % (stats.get("total_tokens", 0), stats.get("duration_s"),
+                 ", ".join(stats.get("agents_used") or [])))
+    return 0 if out["status"] == "ok" else 1
+
+
+def cmd_skills(args):
+    library = SkillLibrary(Config(root_of(args)).skills_dir)
+    if args.json:
+        _print_json(library.summary())
+        return 0
+    ui.header("Playbooks", "%d skill(s)" % len(library.skills))
+    for skill in library.skills:
+        print("\n  %s" % ui.bold(skill.name))
+        print("    %s" % ui.dim(skill.description))
+        print("    %s" % ui.dim("triggers: " + ", ".join(skill.triggers)))
+    return 0
+
+
+def cmd_memory(args):
+    memory = Memory(root_of(args))
+    if args.action == "show":
+        for name, text in memory.profile_docs():
+            print(ui.bold("== profile/%s ==" % name))
+            print(text.strip()[:2000] + "\n")
+        return 0
+    if args.action == "search":
+        rows = memory.search(args.query or "", limit=args.limit)
+        for row in rows:
+            print("- %s  %s" % (row.get("fact"), ui.dim("(%s)" % row.get("source"))))
+        if not rows:
+            ui.warn("nothing matched")
+        return 0
+    if args.action == "remember":
+        row = memory.remember(args.query, source=args.source or "cli")
+        ui.ok("remembered: %s" % row.get("fact")[:100])
+        return 0
+    if args.action == "correct":
+        memory.correct(args.query, about=args.about or "", source=args.source or "she")
+        ui.ok("correction recorded — it now outranks older facts")
+        return 0
+    if args.action == "note":
+        memory.note(args.agent or "chief-of-staff", args.query)
+        ui.ok("note added")
+        return 0
+    _print_json(memory.stats())
+    return 0
+
+
+def cmd_facts(args):
+    memory = Memory(root_of(args))
+    rows = memory.facts()
+    if args.json:
+        _print_json(rows)
+        return 0
+    ui.header("Facts", "%d recorded" % len(rows))
+    for row in rows[-args.limit:]:
+        print("- %s  %s" % (row.get("fact"), ui.dim("(%s)" % row.get("source"))))
+    return 0
+
+
+def cmd_task(args):
+    inbox = Inbox(Config(root_of(args)).inbox_file)
+    if args.action == "add":
+        row = inbox.add(args.text, agent=args.agent, mode=args.mode,
+                        priority=args.priority)
+        ui.ok("queued %s: %s" % (row["id"], row["task"][:70]))
+        return 0
+    if args.action == "done":
+        row = inbox.complete(args.text)
+        (ui.ok if row else ui.fail)("task %s %s" % (args.text,
+                                                    "done" if row else "not found"))
+        return 0 if row else 1
+    rows = inbox.all()
+    if args.json:
+        _print_json(rows)
+        return 0
+    ui.header("Inbox", "%s" % inbox.stats())
+    for row in rows:
+        mark = "x" if row.get("status") == "done" else " "
+        print("[%s] %-5s p%s %s" % (mark, row.get("id"), row.get("priority"),
+                                    row.get("task")[:80]))
+    return 0
+
+
+def cmd_jobs(args):
+    root = root_of(args)
+    jobs = Jobs(root)
+    if args.action == "add":
+        job = jobs.add(args.name, args.goal, agent=args.agent, mode=args.mode,
+                       every_hours=args.every, template=args.template)
+        ui.ok("job added: %s" % job.get("name"))
+        return 0
+    if args.action == "remove":
+        ui.ok("removed %d job(s)" % jobs.remove(args.name))
+        return 0
+    if args.action in ("run", "due"):
+        todo = jobs.due() if args.action == "due" else [
+            j for j in jobs.all() if not args.name or j.get("name") == args.name]
+        if not todo:
+            ui.warn("nothing due")
+            return 0
+        agency = Agency(Config(root), verbose=not args.quiet)
+        for job in todo:
+            ui.step("job: %s" % job.get("name"))
+            out = agency.run(job.get("goal"), mode=job.get("mode") or "single")
+            jobs.mark_run(job.get("name"), run_id=out.get("run_id"))
+            ui.ok("%s -> %s" % (job.get("name"), out.get("run_id")))
+        return 0
+    rows = jobs.all()
+    due = {j.get("name") for j in jobs.due()}
+    if args.json:
+        _print_json(rows)
+        return 0
+    ui.header("Recurring work", "%d job(s)" % len(rows))
+    for job in rows:
+        flag = "DUE" if job.get("name") in due else "   "
+        print("[%s] %-18s every %sh  last: %s" % (flag, job.get("name"),
+                                                  job.get("every_hours"),
+                                                  job.get("last_run") or "never"))
+    return 0
+
+
+def cmd_runs(args):
+    journal = Journal(root_of(args))
+    if args.show:
+        data = journal.load(args.show)
+        if not data["meta"]:
+            ui.fail("no run matching %s" % args.show)
+            return 1
+        ui.header("Run %s" % data["meta"].get("id"),
+                  "%s | %s" % (data["meta"].get("status"),
+                               data["meta"].get("started")))
+        print(ui.bold("goal: ") + str(data["meta"].get("goal")))
+        print(ui.bold("agents: ") + ", ".join(data["meta"].get("agents_used") or []))
+        print()
+        for event in data["transcript"]:
+            print("  %-8s %-14s %s" % (event.get("ts"), event.get("kind"),
+                                       str(event.get("agent") or event.get("name") or "")[:60]))
+        print()
+        print(data["deliverable"][:3000])
+        return 0
+    rows = journal.list_runs(limit=args.limit)
+    if args.json:
+        _print_json(rows)
+        return 0
+    ui.header("Runs", "%s" % journal.stats())
+    for row in rows:
+        print("%-34s %-6s %-12s %s" % (row.get("id"), row.get("status"),
+                                       row.get("started", "")[-8:],
+                                       str(row.get("goal"))[:48]))
+    return 0
+
+
+def cmd_serve(args):
+    from .server import serve
+    serve(root_of(args), port=args.port, host=args.host, open_browser=args.open)
+    return 0
+
+
+def cmd_demo(args):
+    root = root_of(args)
+    agency = Agency(Config(root), verbose=True)
+    ui.header("Agency OS demo",
+              "provider: %s | roster: %d agents | skills: %d"
+              % (agency.llm.provider, len(agency.roster.agents),
+                 len(agency.skills.skills)))
+    goal = ("Prepare Megan's Monday: the three things that need her this week, "
+            "the portfolio companies that need a nudge, and a first draft of the "
+            "LP update opening.")
+    agent, score, reasons = agency.router.route(goal)
+    ui.step("router picked %s (%s)" % (agent.name, ", ".join(reasons[:3]) or "default"))
+    out = agency.run(goal, mode="team", team_size=3, write=True)
+    for kind, line in getattr(agency, "out", []):
+        pass
+    plan_events = [e for e in _read_events(out["transcript"]) if e.get("kind") == "plan"]
+    if plan_events:
+        ui.step("plan executed")
+        for row in plan_events[0].get("plan") or []:
+            ui.bullet("%s <- %s" % (row.get("agent"), str(row.get("task"))[:66]))
+    print()
+    ui.header("Deliverable", out["run_id"])
+    print(out["deliverable"][:1500])
+    print()
+    ui.ok("demo complete — transcript: %s" % out["transcript"])
+    return 0
+
+
+def _read_events(path):
+    import json as _json
+    rows = []
+    try:
+        for line in pathlib.Path(path).read_text(encoding="utf-8").splitlines():
+            try:
+                rows.append(_json.loads(line))
+            except ValueError:
+                continue
+    except OSError:
+        pass
+    return rows
+
+
+def cmd_stats(args):
+    """Where the tokens went, and what the team has actually done."""
+    agency = Agency(Config(root_of(args)), verbose=False)
+    runs = agency.journal.list_runs(limit=10000)
+    stats = agency.journal.stats()
+    per_agent = {}
+    tokens = 0
+    failures = 0
+    for run in runs:
+        # list_runs() hands back the meta documents themselves, already flat.
+        st = (run or {}).get("stats", {}) or {}
+        tokens += int(st.get("tokens_total", 0) or 0)
+        if (run or {}).get("status") != "ok":
+            failures += 1
+        for name in st.get("agents_used", []) or []:
+            per_agent[name] = per_agent.get(name, 0) + 1
+    payload = {
+        "runs": stats.get("runs", len(runs)),
+        "failed_runs": failures,
+        "tokens_total": tokens,
+        "avg_tokens_per_run": int(tokens / len(runs)) if runs else 0,
+        "busiest_agents": sorted(per_agent.items(), key=lambda kv: -kv[1])[:8],
+        "memory": agency.memory.stats(),
+        "roster": len(agency.roster.agents),
+        "skills": len(agency.skills.skills),
+        "provider": agency.llm.stats(),
+    }
+    if getattr(args, "json", False):
+        _print_json(payload)
+        return 0
+    ui.header("usage")
+    ui.kv("runs", payload["runs"])
+    ui.kv("failed", payload["failed_runs"])
+    ui.kv("tokens", payload["tokens_total"])
+    ui.kv("avg/run", payload["avg_tokens_per_run"])
+    ui.kv("provider", "%s%s" % (payload["provider"].get("model"),
+                                " (offline)" if payload["provider"].get("offline") else ""))
+    ui.kv("memory", "%s facts, %s corrections, %s profile docs"
+          % (payload["memory"].get("facts"), payload["memory"].get("corrections"),
+             payload["memory"].get("profile_files")))
+    if payload["busiest_agents"]:
+        ui.header("busiest agents")
+        for name, count in payload["busiest_agents"]:
+            ui.kv(name, "%d run(s)" % count)
+    return 0
+
+
+def cmd_config(args):
+    config = Config(root_of(args))
+    desc = config.describe()
+    if args.json:
+        _print_json(desc)
+        return 0
+    ui.header("Configuration", "root: %s" % config.root)
+    for key, val in desc.items():
+        print("  %-14s %s" % (key, val))
+    print()
+    print(ui.dim("  set keys in .env (OPENAI_API_KEY, ANTHROPIC_API_KEY, ...)"))
+    print(ui.dim("  or switch provider in agency.json"))
+    return 0
+
+
+def cmd_test(args):
+    import unittest
+    root = root_of(args)
+    sys.path.insert(0, str(root))
+    suite = unittest.defaultTestLoader.discover(str(root / "tests"),
+                                                pattern="test_*.py",
+                                                top_level_dir=str(root))
+    result = unittest.TextTestRunner(verbosity=2 if args.verbose else 1).run(suite)
+    return 0 if result.wasSuccessful() else 1
+
+
+# ----------------------------------------------------------------- parser
+def build_parser():
+    parser = argparse.ArgumentParser(
+        prog="agency.py",
+        description="Agency OS — a zero-dependency multi-agent workplace you own.")
+    parser.add_argument("--root", help="agency folder (default: current directory)")
+    parser.add_argument("--version", action="version", version="Agency OS " + VERSION)
+    sub = parser.add_subparsers(dest="command")
+
+    p = sub.add_parser("init", help="interview + write her profile")
+    p.add_argument("--yes", action="store_true", help="accept every default")
+    p.add_argument("--answers", help="JSON file of answers")
+    p.add_argument("--force", action="store_true")
+    p.set_defaults(func=cmd_init)
+
+    p = sub.add_parser("doctor", help="self-check the whole install")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_doctor)
+
+    p = sub.add_parser("agents", help="list the roster")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_agents)
+
+    p = sub.add_parser("hire", help="add a new agent (writes a markdown file)")
+    p.add_argument("name")
+    p.add_argument("--role", default="")
+    p.add_argument("--sector", default="general")
+    p.add_argument("--tier", default="tactical", choices=["strategic", "tactical"])
+    p.add_argument("--emoji", default="*")
+    p.add_argument("--topics", default="")
+    p.add_argument("--kpis", default="")
+    p.add_argument("--body-file")
+    p.add_argument("--force", action="store_true")
+    p.set_defaults(func=cmd_hire)
+
+    p = sub.add_parser("ask", help="one agent answers one task")
+    p.add_argument("task")
+    p.add_argument("--agent")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--quiet", action="store_true")
+    p.set_defaults(func=cmd_ask)
+
+    p = sub.add_parser("run", help="route + plan + delegate + review")
+    p.add_argument("goal")
+    p.add_argument("--mode", default="team", choices=["single", "team"])
+    p.add_argument("--team", type=int, default=3)
+    p.add_argument("--revisions", type=int, default=1)
+    p.add_argument("--write", action="store_true", help="save deliverable to outbox/")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--quiet", action="store_true")
+    p.set_defaults(func=cmd_run)
+
+    p = sub.add_parser("team", help="alias for run --mode team")
+    p.add_argument("goal")
+    p.add_argument("--team", type=int, default=3)
+    p.add_argument("--write", action="store_true")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--quiet", action="store_true")
+    p.set_defaults(func=lambda a: cmd_run(argparse.Namespace(
+        goal=a.goal, mode="team", team=a.team, revisions=1, write=a.write,
+        json=a.json, quiet=a.quiet, root=a.root)))
+
+    p = sub.add_parser("skills", help="list playbooks")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_skills)
+
+    p = sub.add_parser("memory", help="inspect and teach the memory")
+    p.add_argument("action", nargs="?", default="stats",
+                   choices=["show", "search", "remember", "correct", "note", "stats"])
+    p.add_argument("query", nargs="?", default="")
+    p.add_argument("--source")
+    p.add_argument("--about")
+    p.add_argument("--agent")
+    p.add_argument("--limit", type=int, default=10)
+    p.set_defaults(func=cmd_memory)
+
+    p = sub.add_parser("facts", help="list recorded facts")
+    p.add_argument("--limit", type=int, default=25)
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_facts)
+
+    p = sub.add_parser("task", help="the inbox queue")
+    p.add_argument("action", nargs="?", default="list", choices=["add", "list", "done"])
+    p.add_argument("text", nargs="?", default="")
+    p.add_argument("--agent")
+    p.add_argument("--mode", default="single")
+    p.add_argument("--priority", type=int, default=3)
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_task)
+
+    p = sub.add_parser("jobs", help="recurring work")
+    p.add_argument("action", nargs="?", default="list",
+                   choices=["list", "add", "due", "run", "remove"])
+    p.add_argument("name", nargs="?", default="")
+    p.add_argument("--goal", default="")
+    p.add_argument("--agent")
+    p.add_argument("--mode", default="single")
+    p.add_argument("--every", type=float, default=24, help="hours between runs")
+    p.add_argument("--template")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--quiet", action="store_true")
+    p.set_defaults(func=cmd_jobs)
+
+    p = sub.add_parser("runs", help="run history")
+    p.add_argument("show", nargs="?", default="")
+    p.add_argument("--limit", type=int, default=20)
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_runs)
+
+    p = sub.add_parser("serve", help="local dashboard")
+    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--open", action="store_true")
+    p.set_defaults(func=cmd_serve)
+
+    p = sub.add_parser("demo", help="run the whole workplace, no keys needed")
+    p.set_defaults(func=cmd_demo)
+
+    p = sub.add_parser("stats", help="token spend and usage at a glance")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_stats)
+
+    p = sub.add_parser("config", help="show what provider/model is in use")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_config)
+
+    p = sub.add_parser("test", help="run the test suite")
+    p.add_argument("--verbose", action="store_true")
+    p.set_defaults(func=cmd_test)
+
+    return parser
+
+
+def main(argv=None):
+    parser = build_parser()
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit as exc:  # argparse signals usage errors with SystemExit
+        return exc.code if isinstance(exc.code, int) else 2
+    if not getattr(args, "command", None):
+        return cmd_welcome(args)
+    try:
+        return args.func(args)
+    except KeyboardInterrupt:
+        ui.warn("interrupted")
+        return 130
+    except Exception as exc:  # noqa: BLE001
+        ui.fail("%s: %s" % (type(exc).__name__, exc))
+        return 1
+
+
+def cmd_welcome(args):
+    root = root_of(args)
+    config = Config(root)
+    roster = Roster(config.agents_dir)
+    ui.header("Agency OS " + VERSION,
+              "a multi-agent workplace that runs on plain Python — no pip install")
+    print(ui.dim("  root:      %s" % root))
+    print(ui.dim("  agents:    %d" % len(roster.agents)))
+    print(ui.dim("  skills:    %d" % len(SkillLibrary(config.skills_dir).skills)))
+    print(ui.dim("  provider:  %s" % config.describe()["provider"]))
+    print()
+    print(ui.bold("  Start here:"))
+    print("    python3 agency.py demo            # watch the team run (no keys needed)")
+    print("    python3 agency.py doctor          # is everything wired?")
+    print("    python3 agency.py agents          # who works here")
+    print("    python3 agency.py ask \"draft a note to a founder\"")
+    print("    python3 agency.py run \"prep Monday\" --mode team --write")
+    print("    python3 agency.py serve           # dashboard at 127.0.0.1:8765")
+    print()
+    print(ui.bold("  Make it yours:"))
+    print("    python3 agency.py init            # 10 questions, then every agent knows you")
+    print("    python3 agency.py hire newsletter-writer --role 'writes the weekly LP note'")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,18 @@
+{
+  "_comment": "Optional config. Every value can also come from the environment (AGENCY_*). Nothing here is required.",
+  "workplace_name": "Agency OS",
+  "provider": null,
+  "model": null,
+  "offline": false,
+  "autonomy": "propose",
+  "max_agent_calls": 40,
+  "max_tokens_per_run": 200000,
+  "max_revisions": 1,
+  "team_size": 3,
+  "temperature": 0.4,
+  "timeout": 90,
+  "allow_network": false,
+  "allow_shell": false,
+  "memory_chars": 9000,
+  "context_facts": 12
+}

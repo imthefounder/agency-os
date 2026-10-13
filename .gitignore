@@ -1,0 +1,34 @@
+# --- nothing secret, ever ---
+.env
+*.key
+*.pem
+secrets*
+credentials*
+
+# --- generated at runtime ---
+journal/runs/
+outbox/*
+!outbox/.gitkeep
+memory/agents/
+inbox/tasks.jsonl
+jobs.json
+profile/*.local.md
+
+# --- python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# --- os / editor ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp

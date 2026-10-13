@@ -1,0 +1,12 @@
+# Keep a forkeable repo byte-stable for everyone.
+* text=auto eol=lf
+
+# These must never be normalised.
+*.png binary
+*.jpg binary
+*.pdf binary
+
+# Editor and diff niceties.
+*.md text diff=markdown
+agents/*.md text
+skills/*.md text

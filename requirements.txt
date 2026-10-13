@@ -1,0 +1,8 @@
+# Agency OS has no dependencies by design.
+# Python 3.8+ standard library only. Nothing to install, nothing to break.
+#
+#   python3 agency.py doctor     # verify your environment
+#   python3 agency.py test       # run the offline test suite
+#
+# If you want to add an optional dependency for your own extension, keep it
+# behind a try/except import so the core keeps running without it.

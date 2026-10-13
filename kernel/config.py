@@ -1,0 +1,168 @@
+"""Configuration + provider auto-detection. Zero dependencies (stdlib only)."""
+from __future__ import annotations
+
+import json
+import os
+import pathlib
+
+PROVIDER_PRESETS = {
+    # name: (base_url, key_env, style)
+    "openai": ("https://api.openai.com/v1", "OPENAI_API_KEY", "openai"),
+    "anthropic": ("https://api.anthropic.com/v1", "ANTHROPIC_API_KEY", "anthropic"),
+    "deepseek": ("https://api.deepseek.com/v1", "DEEPSEEK_API_KEY", "openai"),
+    "nvidia": ("https://integrate.api.nvidia.com/v1", "NVIDIA_API_KEY", "openai"),
+    "groq": ("https://api.groq.com/openai/v1", "GROQ_API_KEY", "openai"),
+    "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY", "openai"),
+    "cerebras": ("https://api.cerebras.ai/v1", "CEREBRAS_API_KEY", "openai"),
+    "moonshot": ("https://api.moonshot.ai/v1", "KIMI_API_KEY", "openai"),
+    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY", "openai"),
+    "ollama": ("http://127.0.0.1:11434/v1", None, "openai"),
+    "custom": (None, "AGENCY_API_KEY", "openai"),
+}
+
+# Order matters: first provider with a key present wins.
+DETECT_ORDER = [
+    "anthropic", "openai", "openrouter", "deepseek", "nvidia",
+    "groq", "cerebras", "moonshot", "gemini", "ollama",
+]
+
+DEFAULT_MODELS = {
+    "openai": "gpt-4o-mini",
+    "anthropic": "claude-sonnet-4-5",
+    "deepseek": "deepseek-chat",
+    "nvidia": "meta/llama-3.3-70b-instruct",
+    "groq": "llama-3.3-70b-versatile",
+    "openrouter": "anthropic/claude-sonnet-4.5",
+    "cerebras": "llama-3.3-70b",
+    "moonshot": "kimi-k2-0905-preview",
+    "gemini": "gemini-2.5-flash",
+    "ollama": "llama3.2",
+    "custom": "local-model",
+}
+
+CONFIG_NAME = "agency.json"
+
+
+def _parse_env_file(path):
+    """Tiny .env parser (no python-dotenv needed)."""
+    out = {}
+    try:
+        raw = pathlib.Path(path).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return out
+    for line in raw.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        if line.lower().startswith("export "):
+            line = line[7:]
+        key, _, val = line.partition("=")
+        val = val.strip().strip('"').strip("'")
+        out[key.strip()] = val
+    return out
+
+
+class Config:
+    """Runtime configuration: file -> env -> defaults."""
+
+    def __init__(self, root=None, data=None):
+        self.root = pathlib.Path(root or pathlib.Path.cwd()).resolve()
+        self._file = {}
+        cfg_path = self.root / CONFIG_NAME
+        if cfg_path.exists():
+            try:
+                self._file = json.loads(cfg_path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                self._file = {}
+        self._env_file = _parse_env_file(self.root / ".env")
+        self.data = dict(self._file)
+        if data:
+            self.data.update(data)
+
+    # --- primitives -------------------------------------------------
+    def get(self, key, default=None):
+        if key in self.data and self.data[key] not in (None, ""):
+            return self.data[key]
+        env = os.environ.get("AGENCY_" + key.upper())
+        if env not in (None, ""):
+            return env
+        return default
+
+    def env(self, name, default=None):
+        """Secret lookup: real environment wins, then .env file."""
+        val = os.environ.get(name)
+        if val in (None, ""):
+            val = self._env_file.get(name)
+        return val if val not in (None, "") else default
+
+    # --- paths ------------------------------------------------------
+    def path(self, *parts):
+        return self.root.joinpath(*parts)
+
+    @property
+    def agents_dir(self):
+        return self.path("agents")
+
+    @property
+    def skills_dir(self):
+        return self.path("skills")
+
+    @property
+    def profile_dir(self):
+        return self.path("profile")
+
+    @property
+    def journal_dir(self):
+        return self.path("journal")
+
+    @property
+    def outbox_dir(self):
+        return self.path("outbox")
+
+    @property
+    def inbox_file(self):
+        return self.path("inbox", "tasks.jsonl")
+
+    # --- provider ---------------------------------------------------
+    def offline_requested(self):
+        val = str(self.get("offline", "")).lower()
+        env = str(os.environ.get("AGENCY_OFFLINE", "")).lower()
+        return val in ("1", "true", "yes", "on") or env in ("1", "true", "yes", "on")
+
+    def detect_provider(self):
+        """Return (provider, base_url, api_key, style, model) using first match."""
+        if self.offline_requested():
+            return ("offline", None, None, "offline", "agency-demo")
+        explicit = self.get("provider")
+        order = DETECT_ORDER
+        if explicit:
+            order = [explicit] + [p for p in DETECT_ORDER if p != explicit]
+        for name in order:
+            if name not in PROVIDER_PRESETS:
+                continue
+            base, key_env, style = PROVIDER_PRESETS[name]
+            key = self.env(key_env) if key_env else None
+            if name == "custom":
+                base = self.get("base_url") or base
+                key = self.env("AGENCY_API_KEY") or self.get("api_key")
+            if name == "ollama":
+                if self.get("provider") == "ollama" or self.get("use_local"):
+                    return (name, base, key or "ollama", style,
+                            self.get("model") or DEFAULT_MODELS[name])
+                continue
+            if key or (explicit == name and name == "custom"):
+                model = self.get("model") or DEFAULT_MODELS.get(name, "gpt-4o-mini")
+                return (name, base, key or "", style, model)
+        # No credentials anywhere -> offline demo mode (never a crash).
+        return ("offline", None, None, "offline", "agency-demo")
+
+    def describe(self):
+        p, base, key, style, model = self.detect_provider()
+        return {
+            "provider": p,
+            "base_url": base,
+            "model": model,
+            "key_present": bool(key) and p != "offline",
+            "style": style,
+            "offline": p == "offline",
+        }
