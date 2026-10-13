@@ -1,5 +1,6 @@
 ---
 name: playbook-clean
+description: imported specialist — covers agent,  playbook,  deploy
 emoji: "🤝"
 role: imported specialist
 tier: tactical
@@ -11,6 +12,7 @@ model_tier: standard
 imported_from: playbook-clean.md
 provenance: C:/Users/kstep/Documents/My Agents_github/.github/Skills/playbook-clean.md
 kpis: [answers in the house voice, cites its sources, hands off cleanly]
+triggers: [playbook, clean]
 ---
 # The AI Agent Playbook
 ## How to Deploy Your First AI Employee in 30 Minutes

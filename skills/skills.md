@@ -2,225 +2,220 @@
 name: skills
 description: imported playbook
 triggers: [imported, playbook]
-imported_from: small-business-ai-prompts.md
+imported_from: Vibe Marketing.md
 ---
-# 🏪 25 AI Prompts That Run Your Small Business
-### Save 10+ Hours Per Week With ChatGPT
+# Vibe Marketing Skill
 
-**By Shelly 🦞 | Version 1.0**
+End-to-end marketing system builder using the Vibe Marketing methodology.
 
----
+## Philosophy
 
-## How to Use These Prompts
+**Process over prompts. Systems over shortcuts.**
 
-1. Copy the prompt into ChatGPT (GPT-4 recommended) or Claude
-2. Replace everything in [BRACKETS] with your info
-3. Review and edit the output — AI drafts, you finalize
-4. Save your customized prompts for reuse
-
-**Pro tip:** Start each chat session with: *"You are a business consultant specializing in [your industry]. My business is [name], we sell [product/service] to [target customer]. Keep all responses practical and concise."*
-
----
-
-## 📣 MARKETING & SOCIAL MEDIA
-
-### 1. Write a Month of Social Media Posts
+The problem isn't prompts — it's methodology. Everyone has the same tools, same prompting guides, same generic output. Vibe Marketing is different because it stacks three layers:
 
 ```
-I run [BUSINESS TYPE] called [NAME] serving [TARGET CUSTOMERS] in [LOCATION/MARKET].
-
-Write 20 social media posts for [PLATFORM]. Mix these types:
-- 5 educational (tips related to our product/service)
-- 5 promotional (highlighting offers, products, or services)
-- 5 engagement (questions, polls, "this or that")
-- 5 behind-the-scenes (team, process, story)
-
-Keep each under [CHARACTER LIMIT]. Use a [casual/professional/fun] tone. Include emoji sparingly. No hashtags on Twitter; 3-5 hashtags on Instagram.
+┌─────────────────────────────────────────────────────┐
+│ LAYER 3: PROCESS                                    │
+│ Research → Foundation → Structure → Assets → Iterate │
+├─────────────────────────────────────────────────────┤
+│ LAYER 2: METHODOLOGY                                │
+│ Skills = actual marketing frameworks                 │
+│ Schwartz, Hopkins, Ogilvy, Halbert — not prompts    │
+├─────────────────────────────────────────────────────┤
+│ LAYER 1: RESEARCH                                   │
+│ Real-time information: web search, scraping, tools   │
+└─────────────────────────────────────────────────────┘
 ```
 
-### 2. Google Business Profile Posts
+**Core insights:**
+1. The mistake is not spending enough time in research. Cast a wide net, gather deep context.
+2. AI generates options. Your taste picks winners. That's your advantage.
+3. With the right frameworks, you can go from zero to shipped in hours.
+4. Everyone's selling hype. Confidently boring compound growth wins.
+
+## The 5-Stage Build Sequence
+
+Every build follows this exact sequence. **Do not skip steps.**
 
 ```
-Write 4 Google Business Profile posts for my [BUSINESS TYPE] in [CITY]. One per week for the next month.
-
-Each post should:
-- Be 150-300 words
-- Include a call-to-action (call us, visit, book online)
-- Mention [CURRENT PROMOTION OR SEASONAL ANGLE]
-- Use local keywords naturally (don't stuff them)
-
-My business: [BRIEF DESCRIPTION]
-Our best-selling [product/service]: [DETAILS]
+RESEARCH → FOUNDATION → STRUCTURE → ASSETS → ITERATION
 ```
 
-**Why this matters:** Google Business posts are free visibility that most small businesses ignore. These prompts turn 5 minutes into local SEO gold.
+### Stage 1: RESEARCH (30-60 min minimum)
+Before writing a single word, understand the landscape.
 
-### 3. Email Newsletter That People Actually Open
+**Actions:**
+- Market research — competitors, what they're saying, gaps
+- Competitor analysis — screenshot pages, analyze positioning
+- Customer language — what words do they actually use?
+- Save everything as `.md` files in project folder
 
+**Research Prompt Template:**
 ```
-Write a monthly email newsletter for my [BUSINESS TYPE] customers.
+We are creating a [TYPE OF BUSINESS]
+Targeting: [AUDIENCE + REVENUE RANGE + INDUSTRY]
+What makes us different: [UNIQUE APPROACH/METHODOLOGY]
+Current state: [Starting point]
 
-Subject line options (give me 5 to choose from):
-- Use curiosity, urgency, or personal tone
-- Keep under 50 characters
-
-Newsletter structure:
-1. Personal greeting + one sentence about what's new
-2. One valuable tip related to [INDUSTRY]
-3. Featured [product/service/offer] with clear CTA
-4. Quick FAQ or myth-busting
-5. Sign-off with personality
-
-Tone: [DESCRIBE]. Length: under 400 words. We want readers to feel like they're hearing from a trusted friend, not a corporation.
-```
-
-### 4. Respond to a Negative Review
-
-```
-A customer left this review for my [BUSINESS TYPE]:
-
-"[PASTE THE REVIEW]"
-
-Write a professional, empathetic response that:
-1. Acknowledges their frustration without being defensive
-2. Apologizes for the specific issue (not a generic "sorry")
-3. Briefly explains what happened or what we're doing to fix it
-4. Offers to make it right (specific action, not just "contact us")
-5. Keeps it under 100 words
-6. Ends on a warm, inviting note
-
-Do NOT sound corporate or scripted. Sound like a real business owner who cares.
+Research Goals:
+• Market landscape & key competitors
+• Customer pain points & positioning gaps
+• Pricing models & service packaging
+• Best practices to repackage for our target
 ```
 
-### 5. Local SEO Blog Post
+**Tools:** web_search (market research), web_fetch/browser (competitor scraping)
 
+**Rule:** 30-60 minutes of boring research = exceptional output for everything downstream.
+
+### Stage 2: FOUNDATION
+Define who you are and how you're different. Everything else builds on this.
+
+**Actions:**
+- Brand voice extraction — analyze existing content, codify the voice
+- Positioning angles — find 3-5 distinct ways to frame the offer
+- Anti-positioning — define what you're NOT
+
+**Brand Voice Output should include:**
+- Core personality traits
+- Vocabulary guide (words to USE vs words to AVOID)
+- Tone calibration per context
+
+**Positioning Angles Output should include:**
+- 3-5 angles with psychology and headline directions
+- Each angle: name, tagline, supporting headlines
+
+### Stage 3: STRUCTURE
+Map the territory. What to create, what to target.
+
+**Actions:**
+- Keyword opportunities — find gaps competitors miss
+- Content pillars — organize keywords into themes
+- Quick wins — low-hanging fruit for 60-90 days
+
+### Stage 4: ASSETS
+Build the actual marketing materials. This is where methodology makes the difference.
+
+**Actions:**
+- Landing page copy — using positioning + voice + direct response frameworks
+- Email sequences — welcome, nurture, conversion flows
+- Lead magnets — opt-in offers that bridge to paid
+
+**Use other skills for asset creation:**
+- `copywriting` or `page-cro` for landing pages
+- `email-sequence` for email flows
+- `free-tool-strategy` for lead magnets
+- `frontend-design` for production-grade design
+
+### Stage 5: ITERATION
+First drafts are starting points. This step is critical.
+
+**Actions:**
+- Rejection cycles — "This is too generic. Make it more specific."
+- Voice enforcement — "This doesn't sound like our brand voice."
+- Quality gates — Would you actually send this?
+
+**Expert Review Framework:**
+Spin up 3-5 specialized agents for independent review:
+1. Growth Expert
+2. SEO Specialist
+3. Conversion Expert
+4. Industry-specific expert
+
+Where they agree = signal. Where they disagree = investigate.
+
+**When to checkpoint:**
+- After copy — before design
+- After design — before launch
+- After strategy — before execution
+- Before any high-stakes decision
+
+## Stacks (Skill Chains)
+
+Different outcomes require different skill chains:
+
+### Foundation Stack — "Know who you are"
 ```
-Write a 600-word blog post for my [BUSINESS TYPE] website targeting the keyword "[KEYWORD — e.g., best plumber in Austin]".
-
-Requirements:
-- Use the keyword naturally 3-4 times (title, first paragraph, one subheading, conclusion)
-- Include references to [CITY/NEIGHBORHOOD] landmarks or context
-- Add practical value — don't just sell, teach something
-- End with a clear CTA to [call/book/visit]
-- Suggest a meta description (under 155 characters)
-- Conversational tone — we're local experts, not Wikipedia
-
-Our specialties: [LIST 2-3 THINGS YOU'RE KNOWN FOR]
+Research (web_search/web_fetch)
+  → Brand Voice (this skill)
+    → Positioning Angles (this skill)
 ```
+**Output:** Voice profile, 3-5 positioning angles, clear differentiation.
 
----
-
-## 💰 SALES & CUSTOMER COMMUNICATION
-
-### 6. Follow-Up Email After a Quote
-
+### Conversion Stack — "Turn visitors into customers"
 ```
-A potential customer asked for a quote for [SERVICE/PRODUCT]. I sent it [X DAYS] ago and haven't heard back.
-
-Write a follow-up email that:
-- Is under 75 words
-- Doesn't sound pushy or desperate
-- Adds one new piece of value (tip, testimonial, or limited offer)
-- Has a clear, easy-to-answer question as the CTA
-- Subject line that gets opened (not "Following up")
-
-The quote was for: [BRIEF DESCRIPTION]
-Price: $[AMOUNT]
-```
-
-### 7. Upsell Existing Customers
-
-```
-I want to email my existing customers about [NEW PRODUCT/SERVICE/ADD-ON].
-
-They already bought [WHAT THEY PREVIOUSLY PURCHASED] from us.
-
-Write a short email (under 150 words) that:
-- Thanks them for being a customer
-- Introduces the new offering as a natural next step
-- Explains one specific benefit in their language
-- Includes a special "existing customer" incentive
-- Feels like a recommendation, not a sales pitch
-```
-
-### 8. Create a Referral Request
-
-```
-Write a message I can send to happy customers asking for referrals.
-
-Context: I run [BUSINESS TYPE]. The customer recently [completed purchase/finished project/had a positive experience].
-
-Make it:
-- Personal and genuine (not templated-feeling)
-- Under 100 words
-- Mention a specific referral incentive: [INCENTIVE — e.g., $25 credit, 10% off next service]
-- Easy to act on (give them exact language they can forward)
-- Available in 2 versions: email and text message
-```
-
-### 9. Handle a Price Objection
-
-```
-A potential customer said: "[THEIR OBJECTION — e.g., 'That's more than I expected' or 'Your competitor charges less']"
-
-My [product/service]: [DESCRIPTION]
-My price: $[AMOUNT]
-Competitor price they mentioned: $[AMOUNT] (if known)
-
-Write 3 response options:
-1. Value-focused (explain what they get for the price)
-2. Flexibility-focused (offer a modified scope or payment plan)
-3. Social proof-focused (reference results from similar customers)
-
-Keep each under 100 words. Conversational, not salesy.
-```
-
-### 10. Write a Proposal/Pitch
-
-```
-I need to write a proposal for a potential [CLIENT TYPE] who needs [SERVICE].
-
-Details:
-- Their problem: [WHAT THEY TOLD YOU]
-- My proposed solution: [YOUR APPROACH]
-- Timeline: [ESTIMATED DURATION]
-- Price: $[AMOUNT]
-
-Write a one-page proposal with these sections:
-1. Understanding Your Needs (show I listened)
-2. My Approach (what I'll do, in plain language)
-3. What You Get (specific deliverables, bulleted)
-4. Timeline & Investment
-5. Why Me (2-3 sentences of differentiation)
-6. Next Steps (clear CTA)
-
-Tone: confident but not arrogant. Under 500 words.
+copywriting skill → Landing page copy, headlines
+  → frontend-design skill → Production-ready design
+    → free-tool-strategy skill → Opt-in offer, bridge to paid
 ```
 
----
-
-## 📋 OPERATIONS & ADMIN
-
-### 11. Write Job Posting That Attracts Good People
-
+### Traffic Stack — "Get discovered"
 ```
-I need to hire a [POSITION] for my [BUSINESS TYPE] in [LOCATION/REMOTE].
-
-Write a job posting that stands out from generic ones:
-- Open with what makes this role exciting (not company history)
-- List 5-7 responsibilities (start each with an action verb)
-- List requirements: split into "must have" (3-4) and "nice to have" (2-3)
-- Include pay range: $[RANGE]
-- Mention 3 real benefits/perks: [LIST THEM]
-- End with how to apply and what to include
-
-Tone: [casual/professional]. We're a [SIZE] team that values [CULTURE TRAITS].
-Don't use: "rockstar," "ninja," "fast-paced environment," "wear many hats."
+seo-audit / content-strategy skill → Keyword strategy, gaps
+  → copywriting skill → Ranking content
+    → social-content skill → 15+ assets per piece
 ```
 
-### 12. Create Standard Operating Procedure (SOP)
+### Nurture Stack — "Build relationship over time"
+```
+email-sequence skill → Welcome series, automation
+  → social-content skill → Ongoing engagement
+    → Content atomization → Email → social bridge
+```
+
+### Stack Combinations by Business Type
+
+| Business | Primary Stack | Secondary Stack |
+|----------|--------------|-----------------|
+| Info/Education | Foundation → Conversion | Traffic → Nurture |
+| Consulting/Agency | Foundation → Traffic | Nurture → Conversion |
+| E-commerce | Conversion → Traffic | Nurture (email focus) |
+| SaaS | Conversion → Nurture | Traffic (SEO) |
+
+## Content Atomizer Workflow
+
+Turn 1 piece into 15+ assets:
 
 ```
-Write an SOP for [SPECIFIC PROCESS — e.g., "handling a customer return," "onboarding a new client,
+INPUT: 1 Core Piece (blog, podcast, video, client work)
+  ↓
+OUTPUT: 15+ Pieces
+├── LinkedIn: Long-form post, carousel, poll
+├── Twitter/X: Thread, single tweet, quote angle
+├── Instagram: Carousel, Reel script, story series
+├── Email: Newsletter section, nurture content
+└── Video: YouTube script, Shorts script
+```
 
-[imported: body truncated from 14473 chars]
+## The Traffic Flywheel
+
+```
+CREATE (one piece of core content)
+  → ATOMIZE (15+ pieces)
+    → VISUALIZE (social graphics + product photo/video)
+      → DISTRIBUTE (organic + paid + email)
+        → CAPTURE (lead magnets + email sequences)
+          → CONVERT (direct response copy + design)
+            → LEARN (what worked → inform next creation)
+              → REPEAT
+```
+
+## Use Case: SaaS (Primary for YEARS)
+
+**Unique Challenges:**
+- Feature parity (everyone has similar features)
+- Free/freemium competitors
+- Trial → paid conversion
+- Churn and retention
+
+**Positioning Angles That Work:**
+- **The Simplicity Angle:** "The [category] that just works"
+- **The Speed Angle:** "Get started in 5 minutes, not 5 weeks"
+- **The Integration Angle:** "Built for teams already using [popular tool]"
+- **The Anti-Enterprise:** "No implementation fees. No sales calls. Just sign up."
+
+**Primary Stack:** Conversion → Nurture
+**Second
+
+[imported: body truncated from 10212 chars]

@@ -17,7 +17,21 @@ if str(ROOT) not in sys.path:
 
 from kernel.config import Config  # noqa: E402
 
-EXPECTED_ROSTER = 29  # agents/*.md shipped with the workplace
+# The roster is expected to GROW (she imports her own libraries into it), so the
+# count is derived from what is on disk rather than frozen at the founding 29.
+# That still catches the real failure modes - a file that failed to parse, two
+# files claiming the same name - without breaking every time staff are added.
+CURATED_CORE = 29  # the hand-written founding roster
+AGENTS_DIR = ROOT / "agents"
+
+
+def expected_roster():
+    """Every agent file on disk, minus the folder's own README."""
+    return len([f for f in AGENTS_DIR.glob("*.md")
+                if f.stem.lower() not in ("readme", "index")])
+
+
+EXPECTED_ROSTER = expected_roster()
 from kernel.orchestrator import Agency  # noqa: E402
 
 

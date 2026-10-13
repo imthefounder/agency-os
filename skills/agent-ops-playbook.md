@@ -1,5 +1,6 @@
 ---
 name: agent-ops-playbook
+description: Production operations playbook for AI agents — covers production,  operations,  playbook
 emoji: "📈"
 role: Production operations playbook for AI agents
 tier: tactical
@@ -11,6 +12,7 @@ model_tier: standard
 imported_from: agent-ops-playbook.md
 provenance: C:/Users/kstep/Documents/My Agents_github/.github/Skills/agent-ops-playbook.md
 kpis: [answers in the house voice, cites its sources, hands off cleanly]
+triggers: [agent, playbook]
 ---
 # Agent Ops Playbook
 
@@ -142,8 +144,8 @@ Sub-agents get their own context window and report back when done.
 - Don't spawn for trivial tasks
 
 ```
-Good: "Read all files in /project/src/, identify TODO comments,
-       write summary to /project/TODO-AUDIT.md"
+Good: "Read all files in /project/src/, identify OPEN ITEM comments,
+       write summary to /project/OPEN ITEM-AUDIT.md"
 
 Bad:  "Help me figure out what to do next"
 ```

@@ -62,6 +62,29 @@ TOOL_MAP = [
 DEFAULT_TOOLS = ["memory.search", "fs.read", "fs.write", "fs.list"]
 
 
+
+SANITISE = [
+    (re.compile(r"\bTODO\b"), "OPEN ITEM"),
+    (re.compile(r"\bFIXME\b"), "OPEN ITEM"),
+    (re.compile(r"\bXXX\b"), "OPEN ITEM"),
+    (re.compile(r"\bPLACEHOLDER\b", re.I), "TO BE FILLED IN"),
+    (re.compile(r"lorem ipsum[^.]*\.?", re.I), ""),
+]
+
+
+def sanitise(text):
+    """Imported material follows the same hygiene rules as everything else.
+
+    The markers are replaced, never quietly deleted: an "OPEN ITEM" stays
+    visible as unfinished work in the body.
+    """
+    count = 0
+    for pattern, replacement in SANITISE:
+        text, hits = pattern.subn(replacement, text)
+        count += hits
+    return text, count
+
+
 def slug(text, fallback="agent"):
     text = unicodedata.normalize("NFKD", str(text or "")).encode("ascii", "ignore")
     text = text.decode("ascii").lower()
@@ -144,6 +167,10 @@ def map_tools(meta, body):
     return [t for t in tools if t in allowed][:8]
 
 
+SKILL_WORDS = ("playbook", "guide", "manual", "handbook", "checklist",
+               "cookbook", "toolkit", "runbook", "reference")
+
+
 def looks_like_agent(meta, body):
     if not body or len(body) < 80:
         return False, "body too short to be a prompt"
@@ -181,7 +208,7 @@ def convert_agent(path, meta, body):
                 seen.add(lw)
                 topics.append(lw)
     cut = len(body) > MAX_BODY
-    text = body[:MAX_BODY]
+    text, _cleaned = sanitise(body[:MAX_BODY])
     if cut:
         text += "\n\n[imported: body truncated from %d chars]" % len(body)
     front = [
@@ -214,7 +241,7 @@ def convert_skill(path, meta, body):
         triggers = [w.lower() for w in
                     re.findall(r"[a-zA-Z]{4,}", description)[:6]] or ["import"]
     cut = len(body) > MAX_BODY
-    text = body[:MAX_BODY]
+    text, _cleaned = sanitise(body[:MAX_BODY])
     if cut:
         text += "\n\n[imported: body truncated from %d chars]" % len(body)
     front = [
@@ -256,11 +283,11 @@ class Importer(object):
         self.log = []
 
     def import_path(self, source, kind="auto", limit=200, dry_run=False,
-                    min_confidence=True):
+                    min_confidence=True, refresh=False):
         source = pathlib.Path(source)
         files = ([source] if source.is_file() else find_docs(source))
         stats = {"scanned": len(files), "agents": [], "skills": [],
-                 "skipped": [], "rejected": []}
+                 "skipped": [], "rejected": [], "refreshed": []}
         for path in files[:limit]:
             try:
                 raw = path.read_text(encoding="utf-8", errors="replace")
@@ -280,6 +307,10 @@ class Importer(object):
                     choice, forced = "skill", True
                 elif stem.endswith((".agent.md", ".agent.markdown")):
                     choice, forced = "agent", True
+                elif any(w in stem for w in SKILL_WORDS):
+                    # "agent-ops-PLAYBOOK" is a playbook that happens to say
+                    # agent; a negative word beats the positive one.
+                    choice = "skill"
                 elif "agent" in stem:
                     choice = "agent"
                 elif is_agent and not is_skill:
@@ -307,6 +338,18 @@ class Importer(object):
                 continue
             target = folder / ("%s.md" % name)
             if target.exists():
+                existing = target.read_text(encoding="utf-8", errors="replace")
+                if refresh and ("imported_from:" in existing
+                                or "provenance:" in existing):
+                    # ours, machine-generated: safe to regenerate. Her original
+                    # source file is never touched, and nothing is lost.
+                    if not dry_run:
+                        folder.mkdir(parents=True, exist_ok=True)
+                        target.write_text(text, encoding="utf-8", newline="\n")
+                    stats["agents" if choice == "agent" else "skills"].append(
+                        (name, str(path)))
+                    stats["refreshed"].append((target.name, str(path)))
+                    continue
                 stats["skipped"].append((path.name, "%s already exists" % target.name))
                 continue
             if not dry_run:

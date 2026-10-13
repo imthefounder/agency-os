@@ -461,7 +461,7 @@ def cmd_import(args):
     config = Config(root_of(args))
     importer = Importer(config)
     stats = importer.import_path(args.path, kind=args.kind, limit=args.limit,
-                                 dry_run=args.dry_run)
+                                 dry_run=args.dry_run, refresh=args.refresh)
     if args.json:
         _print_json({"agents": [n for n, _ in stats["agents"]],
                      "skills": [n for n, _ in stats["skills"]],
@@ -479,6 +479,9 @@ def cmd_import(args):
         print("\n  playbooks imported (%d):" % len(stats["skills"]))
         for name, src in stats["skills"][:40]:
             print("    + %-34s <- %s" % (name, pathlib.Path(src).name))
+    if stats.get("refreshed"):
+        print("\n  regenerated %d imported file(s) from source "
+              "(your originals were not touched)" % len(stats["refreshed"]))
     if stats["skipped"]:
         print("\n  skipped %d (already on staff - nothing overwritten)" % len(stats["skipped"]))
     if stats["rejected"]:
@@ -744,6 +747,8 @@ def build_parser():
                    choices=["auto", "agent", "skill"])
     p.add_argument("--limit", type=int, default=200)
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--refresh", action="store_true",
+                   help="regenerate files this importer made (never your sources)")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_import)
 
@@ -789,7 +794,22 @@ def build_parser():
     return parser
 
 
+def make_streams_utf8():
+    """Windows hands a bare environment (Task Scheduler, a service, a pipe) a
+    cp1252 console, where printing an emoji raises UnicodeEncodeError and takes
+    the whole command down. Pin the streams to UTF-8 and never die on output."""
+    for stream in (sys.stdout, sys.stderr):
+        if not hasattr(stream, "reconfigure"):
+            continue        # already redirected to something plain (pytest, StringIO)
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:   # noqa: BLE001 - a stream we cannot retune is fine
+            pass
+    return True
+
+
 def main(argv=None):
+    make_streams_utf8()
     parser = build_parser()
     try:
         args = parser.parse_args(argv)

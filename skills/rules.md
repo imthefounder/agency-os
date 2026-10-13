@@ -2,63 +2,43 @@
 name: rules
 description: imported playbook
 triggers: [imported, playbook]
-imported_from: animation-gpu-properties.md
+imported_from: ui-scrollview-content-inset.md
 ---
-## Animate Transform and Opacity Instead of Layout Properties
+## Use contentInset for Dynamic ScrollView Spacing
 
-Avoid animating `width`, `height`, `top`, `left`, `margin`, or `padding`. These trigger layout recalculation on every frame. Instead, use `transform` (scale, translate) and `opacity` which run on the GPU without triggering layout.
+When adding space to the top or bottom of a ScrollView that may change
+(keyboard, toolbars, dynamic content), use `contentInset` instead of padding.
+Changing `contentInset` doesn't trigger layout recalculation—it adjusts the
+scroll area without re-rendering content.
 
-**Incorrect (animates height, triggers layout every frame):**
-
-```tsx
-import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated'
-
-function CollapsiblePanel({ expanded }: { expanded: boolean }) {
-  const animatedStyle = useAnimatedStyle(() => ({
-    height: withTiming(expanded ? 200 : 0), // triggers layout on every frame
-    overflow: 'hidden',
-  }))
-
-  return <Animated.View style={animatedStyle}>{children}</Animated.View>
-}
-```
-
-**Correct (animates scaleY, GPU-accelerated):**
+**Incorrect (padding causes layout recalculation):**
 
 ```tsx
-import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated'
-
-function CollapsiblePanel({ expanded }: { expanded: boolean }) {
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [
-      { scaleY: withTiming(expanded ? 1 : 0) },
-    ],
-    opacity: withTiming(expanded ? 1 : 0),
-  }))
-
+function Feed({ bottomOffset }: { bottomOffset: number }) {
   return (
-    <Animated.View style={[{ height: 200, transformOrigin: 'top' }, animatedStyle]}>
+    <ScrollView contentContainerStyle={{ paddingBottom: bottomOffset }}>
       {children}
-    </Animated.View>
+    </ScrollView>
   )
 }
+// Changing bottomOffset triggers full layout recalculation
 ```
 
-**Correct (animates translateY for slide animations):**
+**Correct (contentInset for dynamic spacing):**
 
 ```tsx
-import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated'
-
-function SlideIn({ visible }: { visible: boolean }) {
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateY: withTiming(visible ? 0 : 100) },
-    ],
-    opacity: withTiming(visible ? 1 : 0),
-  }))
-
-  return <Animated.View style={animatedStyle}>{children}</Animated.View>
+function Feed({ bottomOffset }: { bottomOffset: number }) {
+  return (
+    <ScrollView
+      contentInset={{ bottom: bottomOffset }}
+      scrollIndicatorInsets={{ bottom: bottomOffset }}
+    >
+      {children}
+    </ScrollView>
+  )
 }
+// Changing bottomOffset only adjusts scroll bounds
 ```
 
-GPU-accelerated properties: `transform` (translate, scale, rotate), `opacity`. Everything else triggers layout.
+Use `scrollIndicatorInsets` alongside `contentInset` to keep the scroll
+indicator aligned. For static spacing that never changes, padding is fine.

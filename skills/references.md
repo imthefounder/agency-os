@@ -2,228 +2,33 @@
 name: references
 description: imported playbook
 triggers: [imported, playbook]
-imported_from: hooks-setup.md
+imported_from: workflows.md
 ---
-# Hook Setup Guide
+# Workflow Patterns
 
-Configure automatic self-improvement triggers for AI coding agents.
+## Sequential Workflows
 
-## Overview
-
-Hooks enable proactive learning capture by injecting reminders at key moments:
-- **UserPromptSubmit**: Reminder after each prompt to evaluate learnings
-- **PostToolUse (Bash)**: Error detection when commands fail
-
-## Copilot Setup
-
-### Option 1: Project-Level Configuration
-
-Create `.Copilot/settings.json` in your project root:
-
-```json
-{
-  "hooks": {
-    "UserPromptSubmit": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "./skills/self-improvement/scripts/activator.sh"
-          }
-        ]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "./skills/self-improvement/scripts/error-detector.sh"
-          }
-        ]
-      }
-    ]
-  }
-}
-```
-
-### Option 2: User-Level Configuration
-
-Add to `~/.Copilot/settings.json` for global activation:
-
-```json
-{
-  "hooks": {
-    "UserPromptSubmit": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/.Copilot/skills/self-improvement/scripts/activator.sh"
-          }
-        ]
-      }
-    ]
-  }
-}
-```
-
-### Minimal Setup (Activator Only)
-
-For lower overhead, use only the UserPromptSubmit hook:
-
-```json
-{
-  "hooks": {
-    "UserPromptSubmit": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "./skills/self-improvement/scripts/activator.sh"
-          }
-        ]
-      }
-    ]
-  }
-}
-```
-
-## Codex CLI Setup
-
-Codex uses the same hook system as Copilot. Create `.codex/settings.json`:
-
-```json
-{
-  "hooks": {
-    "UserPromptSubmit": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "./skills/self-improvement/scripts/activator.sh"
-          }
-        ]
-      }
-    ]
-  }
-}
-```
-
-## GitHub Copilot Setup
-
-Copilot doesn't support hooks directly. Instead, add guidance to `.github/copilot-instructions.md`:
+For complex tasks, break operations into clear, sequential steps. It is often helpful to give Copilot an overview of the process towards the beginning of SKILL.md:
 
 ```markdown
-## Self-Improvement
+Filling a PDF form involves these steps:
 
-After completing tasks that involved:
-- Debugging non-obvious issues
-- Discovering workarounds
-- Learning project-specific patterns
-- Resolving unexpected errors
-
-Consider logging the learning to `.learnings/` using the format from the self-improvement skill.
-
-For high-value learnings that would benefit other sessions, consider skill extraction.
+1. Analyze the form (run analyze_form.py)
+2. Create field mapping (edit fields.json)
+3. Validate mapping (run validate_fields.py)
+4. Fill the form (run fill_form.py)
+5. Verify output (run verify_output.py)
 ```
 
-## Verification
+## Conditional Workflows
 
-### Test Activator Hook
+For tasks with branching logic, guide Copilot through decision points:
 
-1. Enable the hook configuration
-2. Start a new Copilot session
-3. Send any prompt
-4. Verify you see `<self-improvement-reminder>` in the context
+```markdown
+1. Determine the modification type:
+   **Creating new content?** → Follow "Creation workflow" below
+   **Editing existing content?** → Follow "Editing workflow" below
 
-### Test Error Detector Hook
-
-1. Enable PostToolUse hook for Bash
-2. Run a command that fails: `ls /nonexistent/path`
-3. Verify you see `<error-detected>` reminder
-
-### Dry Run Extract Script
-
-```bash
-./skills/self-improvement/scripts/extract-skill.sh test-skill --dry-run
+2. Creation workflow: [steps]
+3. Editing workflow: [steps]
 ```
-
-Expected output shows the skill scaffold that would be created.
-
-## Troubleshooting
-
-### Hook Not Triggering
-
-1. **Check script permissions**: `chmod +x scripts/*.sh`
-2. **Verify path**: Use absolute paths or paths relative to project root
-3. **Check settings location**: Project vs user-level settings
-4. **Restart session**: Hooks are loaded at session start
-
-### Permission Denied
-
-```bash
-chmod +x ./skills/self-improvement/scripts/activator.sh
-chmod +x ./skills/self-improvement/scripts/error-detector.sh
-chmod +x ./skills/self-improvement/scripts/extract-skill.sh
-```
-
-### Script Not Found
-
-If using relative paths, ensure you're in the correct directory or use absolute paths:
-
-```json
-{
-  "command": "/absolute/path/to/skills/self-improvement/scripts/activator.sh"
-}
-```
-
-### Too Much Overhead
-
-If the activator feels intrusive:
-
-1. **Use minimal setup**: Only UserPromptSubmit, skip PostToolUse
-2. **Add matcher filter**: Only trigger for certain prompts:
-
-```json
-{
-  "matcher": "fix|debug|error|issue",
-  "hooks": [...]
-}
-```
-
-## Hook Output Budget
-
-The activator is designed to be lightweight:
-- **Target**: ~50-100 tokens per activation
-- **Content**: Structured reminder, not verbose instructions
-- **Format**: XML tags for easy parsing
-
-If you need to reduce overhead further, you can edit `activator.sh` to output less text.
-
-## Security Considerations
-
-- Hook scripts run with the same permissions as Copilot
-- Scripts only output text; they don't modify files or run commands
-- Error detector reads `Copilot_TOOL_OUTPUT` environment variable
-- All scripts are opt-in (you must configure them explicitly)
-
-## Disabling Hooks
-
-To temporarily disable without removing configuration:
-
-1. **Comment out in settings**:
-```json
-{
-  "hooks": {
-    // "UserPromptSubmit": [...]
-  }
-}
-```
-
-2. **Or delete the settings file**: Hooks won't run without configuration

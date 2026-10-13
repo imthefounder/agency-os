@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.0 - verified
+
+* **297 tests pass** (`AGENCY_OFFLINE=1 python -m unittest discover -s tests -t .`).
+* Parallel execution, proven by measurement: a live DeepSeek run reports
+  `max_concurrent: 3` with four agents on one brief (84,976 tokens, review pass).
+* The outbound gate: sends need a single-use ticket bound to the payload digest.
+* Telegram adapter, provider failover, the tick, the importer, read-only mail and
+  calendar connectors.
+* Fixed: a bare environment (Task Scheduler, a pipe) gave Windows a cp1252
+  console, and one emoji in the output killed the whole command. Streams are now
+  pinned to UTF-8 with `errors="replace"`.
+* Fixed: the roster-count assertions were frozen at the founding 29 and broke as
+  soon as staff were imported. They are now derived from what is on disk.
+
 ## 1.0.0 — first release
 
 - Zero-dependency kernel: markdown-frontmatter parser, agent loader, router,

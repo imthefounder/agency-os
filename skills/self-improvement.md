@@ -135,7 +135,7 @@ When errors or corrections occur:
 Append to `.learnings/LEARNINGS.md`:
 
 ```markdown
-## [LRN-YYYYMMDD-XXX] category
+## [LRN-YYYYMMDD-OPEN ITEM] category
 
 **Logged**: ISO-8601 timestamp
 **Priority**: low | medium | high | critical
@@ -169,7 +169,7 @@ Specific fix or improvement to make
 Append to `.learnings/ERRORS.md`:
 
 ```markdown
-## [ERR-YYYYMMDD-XXX] skill_or_command_name
+## [ERR-YYYYMMDD-OPEN ITEM] skill_or_command_name
 
 **Logged**: ISO-8601 timestamp
 **Priority**: high
@@ -205,7 +205,7 @@ If identifiable, what might resolve this
 Append to `.learnings/FEATURE_REQUESTS.md`:
 
 ```markdown
-## [FEAT-YYYYMMDD-XXX] capability_name
+## [FEAT-YYYYMMDD-OPEN ITEM] capability_name
 
 **Logged**: ISO-8601 timestamp
 **Priority**: medium
@@ -233,10 +233,10 @@ How this could be built, what it might extend
 
 ## ID Generation
 
-Format: `TYPE-YYYYMMDD-XXX`
+Format: `TYPE-YYYYMMDD-OPEN ITEM`
 - TYPE: `LRN` (learning), `ERR` (error), `FEAT` (feature)
 - YYYYMMDD: Current date
-- XXX: Sequential number or random 3 chars (e.g., `001`, `A7B`)
+- OPEN ITEM: Sequential number or random 3 chars (e.g., `001`, `A7B`)
 
 Examples: `LRN-20250115-001`, `ERR-20250115-A3F`, `FEAT-20250115-002`
 

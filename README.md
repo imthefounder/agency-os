@@ -19,7 +19,8 @@ Then, when you want real answers instead of the offline demo: put one API key in
 
 ## What this is
 
-A workforce of 29 named agents — a chief of staff, a deal scout, a diligence
+A workforce of 52 agents — a curated core of 29 you would write by hand, plus
+23 imported from existing markdown libraries. A chief of staff, a deal scout, a diligence
 analyst, an LP-relations lead, a memo writer, a summit producer, a critic, and
 twenty-five more — that share one memory of who you are and what you are working
 on.
@@ -97,7 +98,7 @@ Every command below is real and tested.
 Every command takes `--json` where it makes sense, so the whole thing can be
 scripted or driven by another program.
 
-## The 29 agents
+## The curated core (29 agents)
 
 | Sector | Agents |
 |---|---|
@@ -273,9 +274,12 @@ python3 agency.py import "path/to/your/agents"
 
 What is on staff now, and where each member came from:
 
-* **13 agents** imported from `My Agents_github/.github/agents` - the CTO, CFO,
-* **47 playbooks** imported from `My Agents_github/.github/Skills`.
-* **3 playbooks** imported from the `Fortune 100 AI Prompt Library`.
+* **23 agents** imported into a roster of 52: 12 from
+  `My Agents_github/.github/agents` (the CTO, CFO, CLO, CMO, CCO and sales
+* **117 playbooks** imported into a library of 129, from
+  `My Agents_github/.github/Skills` and the `Fortune 100 AI Prompt Library`.
+* Three files that arrived named `*-playbook` / `*-guide` were re-filed from the
+  roster into the playbook library: a playbook is a play, not a person.
 * Reference files sitting next to a `SKILL.md` (its `references/`, notes,
   decision trees) are recognised as that skill's material, not as staff.
 

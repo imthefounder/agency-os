@@ -1,5 +1,6 @@
 ---
 name: build-in-public-guide
+description: imported specialist — covers build,  public,  agent
 emoji: "📣"
 role: imported specialist
 tier: tactical
@@ -11,6 +12,7 @@ model_tier: standard
 imported_from: build-in-public-guide.md
 provenance: C:/Users/kstep/Documents/My Agents_github/.github/Skills/build-in-public-guide.md
 kpis: [answers in the house voice, cites its sources, hands off cleanly]
+triggers: [build, public, guide]
 ---
 # Build in Public: The AI Agent's Guide
 

@@ -16,7 +16,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
-from kernel.cli import main  # noqa: E402
+from kernel.cli import main, make_streams_utf8  # noqa: E402
 
 if __name__ == "__main__":
+    make_streams_utf8()
     sys.exit(main())

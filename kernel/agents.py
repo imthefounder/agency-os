@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import pathlib
+import threading
 
 from . import frontmatter
 
@@ -137,6 +138,35 @@ class Agent(object):
         }
 
 
+_PARSED = {}
+_CACHE_LOCK = threading.RLock()
+
+
+def _parse_agent_file(path):
+    """Parse one agent file, memoised on (size, mtime).
+
+    A run builds an Agency per job and the suite builds hundreds: re-reading
+    171 files every time is waste. Any edit changes mtime, so nothing stale
+    survives a save.
+    """
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    key = (str(path), stat.st_size, stat.st_mtime_ns)
+    with _CACHE_LOCK:
+        if key in _PARSED:
+            return _PARSED[key]
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    result = frontmatter.split_frontmatter(text)
+    with _CACHE_LOCK:
+        _PARSED[key] = result
+    return result
+
+
 class Roster(object):
     """Loads every agent file under agents/."""
 
@@ -154,12 +184,11 @@ class Roster(object):
         for path in sorted(self.directory.rglob("*.md")):
             if path.name.lower().startswith("readme"):
                 continue
-            try:
-                text = path.read_text(encoding="utf-8", errors="replace")
-            except OSError as exc:
-                self.errors.append("%s: %s" % (path, exc))
+            parsed = _parse_agent_file(path)
+            if parsed is None:
+                self.errors.append("%s: unreadable" % path)
                 continue
-            meta, body = frontmatter.split_frontmatter(text)
+            meta, body = parsed
             if not meta:
                 self.errors.append("%s: no frontmatter block" % path.name)
                 continue

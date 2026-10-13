@@ -86,6 +86,16 @@ class ToolBox(object):
                            {"text": "text or path"}),
             "time.now": (self.time_now, "Current local date/time.", {}),
             "calc": (self.calc, "Evaluate a pure arithmetic expression.", {"expr": "2*(3+4)"}),
+            "mail.list": (self.mail_list, "Read inbox headers (read-only, no ticket).",
+                          {"folder": "INBOX", "limit": 20, "unread_only": False}),
+            "mail.read": (self.mail_read, "Read one message (read-only, no ticket).",
+                          {"uid": "imap uid", "folder": "INBOX"}),
+            "calendar.events": (self.calendar_events,
+                                "Upcoming events from a local .ics file.",
+                                {"path": "calendar.ics", "limit": 20}),
+            "inbox.digest": (self.inbox_digest,
+                             "Mail plus calendar in one short read.",
+                             {"limit": 20, "calendar": "calendar.ics"}),
             "mail.send": (self.mail_send, "Send an email. Needs an approved ticket.",
                           {"to": "address", "subject": "line", "body": "text",
                            "ticket": "APR-... from agency.py approvals"}),
@@ -359,6 +369,106 @@ class ToolBox(object):
         body = re.sub(r"<[^>]+>", " ", body)
         body = re.sub(r"\s+", " ", body).strip()
         return body[:int(max_chars)]
+
+    # --- read-only connectors (no ticket needed: nothing leaves) ---------
+    def _imap(self):
+        import imaplib
+        host = (os.environ.get("AGENCY_IMAP_HOST") or os.environ.get("AGENCY_SMTP_HOST")
+                or os.environ.get("SMTP_HOST"))
+        user = (os.environ.get("AGENCY_IMAP_USER") or os.environ.get("AGENCY_SMTP_USER")
+                or os.environ.get("SMTP_USER"))
+        password = (os.environ.get("AGENCY_IMAP_PASS")
+                    or os.environ.get("AGENCY_SMTP_PASS")
+                    or os.environ.get("SMTP_PASS"))
+        if not (host and user and password):
+            raise ToolError("no inbox credentials in the environment "
+                            "(AGENCY_IMAP_HOST/USER/PASS). Nothing was read.")
+        box = imaplib.IMAP4_SSL(host, int(os.environ.get("AGENCY_IMAP_PORT") or 993))
+        box.login(user, password)
+        return box
+
+    def mail_list(self, folder="INBOX", limit=20, unread_only=False):
+        """Read the inbox headers. Read-only, so no approval ticket."""
+        from .connectors import parse_fetch_response
+        self._need_network()
+        box = self._imap()
+        try:
+            box.select(folder, readonly=True)
+            criteria = "(UNSEEN)" if unread_only else "ALL"
+            status, data = box.search(None, criteria)
+            if status != "OK":
+                raise ToolError("imap search failed: %s" % status)
+            ids = (data[0] or b"").split()[-int(limit):]
+            pairs = []
+            for num in ids:
+                # BODY.PEEK leaves the unread flag alone - we are only looking
+                status, fetched = box.fetch(num, "(BODY.PEEK[HEADER] FLAGS)")
+                if status == "OK" and fetched:
+                    pairs.append((num + b" " + str(fetched[0][0] or "").encode()
+                                  if isinstance(fetched[0], tuple) else num,
+                                  fetched[0][1] if isinstance(fetched[0], tuple) else None))
+            return parse_fetch_response(pairs, limit=int(limit))
+        finally:
+            try:
+                box.logout()
+            except Exception:                                # noqa: BLE001
+                pass
+
+    def mail_read(self, uid, folder="INBOX"):
+        """Read one message in full."""
+        from .connectors import body_snippet
+        self._need_network()
+        box = self._imap()
+        try:
+            box.select(folder, readonly=True)
+            status, fetched = box.fetch(str(uid).encode(), "(BODY.PEEK[])")
+            if status != "OK" or not fetched:
+                raise ToolError("no message with uid %s" % uid)
+            blob = fetched[0][1] if isinstance(fetched[0], tuple) else None
+            if not blob:
+                raise ToolError("message %s came back empty" % uid)
+            import email as _email
+            msg = _email.message_from_bytes(blob)
+            body = body_snippet(msg, limit=4000)
+            return {"uid": uid, "from": str(msg.get("From") or ""),
+                    "to": str(msg.get("To") or ""),
+                    "subject": str(msg.get("Subject") or ""),
+                    "date": str(msg.get("Date") or ""),
+                    "body": body}
+        finally:
+            try:
+                box.logout()
+            except Exception:                                # noqa: BLE001
+                pass
+
+    def calendar_events(self, path="calendar.ics", limit=20):
+        """Read upcoming events from a local .ics file (a calendar export)."""
+        from .connectors import parse_ics
+        target = self._safe(path)
+        if not target.exists():
+            raise ToolError("no calendar file at %s. Export your calendar as .ics "
+                            "and drop it in the repo." % path)
+        return parse_ics(target.read_text(encoding="utf-8", errors="replace"),
+                         limit=int(limit))
+
+    def inbox_digest(self, limit=20, calendar="calendar.ics"):
+        """Mail plus calendar in one short read for the morning brief."""
+        from .connectors import daily_digest, parse_ics
+        messages = []
+        notes = []
+        try:
+            messages = self.mail_list(limit=limit)
+        except Exception as exc:                             # noqa: BLE001
+            notes.append("mail: %s" % str(exc)[:120])
+        events = []
+        try:
+            events = self.calendar_events(calendar)
+        except Exception as exc:                             # noqa: BLE001
+            notes.append("calendar: %s" % str(exc)[:120])
+        text = daily_digest(messages, events)
+        if notes:
+            text += "\n\n(reduced: %s)" % "; ".join(notes)
+        return text
 
     # --- outbound (every one of these is behind the approval gate) --------
     def _need_network(self):

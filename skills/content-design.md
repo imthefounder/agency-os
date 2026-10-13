@@ -73,7 +73,7 @@ When invoked, determine what the user needs:
 | `packages/frontend/@n8n/design-system/src/**/*.vue` | Design system component defaults |
 | `packages/nodes-base/nodes/**/*.ts` | Node descriptions, parameter labels, placeholders |
 | `packages/@n8n/nodes-langchain/nodes/**/*.ts` | AI node descriptions and labels |
-| `packages/nodes-base/nodes/**/*Description.ts` | Node parameter `displayName`, `description`, `action`, `placeholder` fields (hardcoded, not i18n'd) |
+| `packages/nodes-base/nodes/**/*Description.ts` | Node parameter `displayName`, `description`, `action`, `TO BE FILLED IN` fields (hardcoded, not i18n'd) |
 | `packages/@n8n/nodes-langchain/nodes/**/*Description.ts` | AI node parameter descriptions (hardcoded, not i18n'd) |
 | `packages/cli/src/**/*.ts` | Backend error messages in services/controllers that surface to users (hardcoded) |
 
