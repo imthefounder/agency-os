@@ -1,10 +1,10 @@
 ---
 name: media-architect
 emoji: "📊"
-role: imported specialist
+role: media, video and publishing architecture
 tier: tactical
 sector: engineering
-topics: [agent, media, architect, cinematic, publishing, identity, autonomous, capable]
+topics: [media, video, publishing, streaming, production, distribution, encoding]
 tools: [memory.search, fs.read, fs.write, fs.list]
 escalates_to: chief-of-staff
 model_tier: standard

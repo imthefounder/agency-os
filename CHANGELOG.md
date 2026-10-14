@@ -1,3 +1,32 @@
+﻿## 1.7.0 - a guide worth reading, and an importer that produces real staff
+
+* **`[[getting-the-most-out-of-megha]]`** - a page written for the person holding the
+  keyboard: the anatomy of a brief that actually works (with the weak and strong version
+  of the same ask side by side), every command worth memorising, ten briefs to steal and
+  adapt, where it earns its keep personally and professionally, and an honest list of what
+  it will not do. Every command and every agent name on it was run before it was written -
+  there are no aspirational examples. It is linked from the vault index, because a page
+  nothing links to is a page that is never found.
+* **Imported skills now arrive as full members of staff.** `convert_skill()` wrote a
+  four-field frontmatter - name, description, triggers, imported_from - where
+  `convert_doc()` wrote a complete one. So every imported *skill* landed as an agent with
+  no `role:` and no `topics:`, `doctor` reported "missing required field" on it, and the
+  roster printed it as an anonymous specialist. Since importing her own libraries is the
+  point of the tool, this was the first thing she would have hit. The emitter now derives
+  role, tier, sector, topics, tools, emoji and kpis from the skill itself.
+* **Hooks are no longer imported as staff.** A `HOOK.md` is lifecycle glue that runs at
+  bootstrap, not a colleague. Importing one produced a duplicate roster entry under a real
+  agent's name, with a role that described a hook. `hooks/` directories and `HOOK.md`
+  files are now skipped outright.
+* **`tier: reference`** - imported documents that are not people (a README, a strategy
+  doc, a narrow framework note) can be marked as reference. They stay on disk and stay
+  readable, and they leave the roster and the routing table. Nothing is deleted to achieve
+  this; the file simply stops claiming to be a member of staff.
+* **The roster reads like a team.** Twelve entries no longer say "imported specialist";
+  each carries a real one-line role drawn from what it actually does.
+* **`doctor` is 16/16 again**, and the roster-count invariant in the tests now mirrors the
+  reference rule instead of counting files that were never loadable as agents.
+
 # Changelog
 
 ## 1.6.1 - archive, so nothing has to be deleted

@@ -2,7 +2,7 @@
 name: react-compiler-destructure-functions
 emoji: "📝"
 role: imported specialist
-tier: tactical
+tier: reference
 sector: engineering
 topics: [destructure, functions, early, render, this, rule, only, applicable, using]
 tools: [memory.search, fs.read, fs.write, fs.list]

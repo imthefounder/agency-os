@@ -1,10 +1,10 @@
 ---
 name: genesis-memory-agent
 emoji: "🗂"
-role: imported specialist
+role: chronicles decisions into durable memory
 tier: tactical
 sector: engineering
-topics: [genesis, memory, agent, chronicler, role, specialized, sub-agent, mansa, musa]
+topics: [memory, chronicle, decisions, history, continuity, notes, retrieval]
 tools: [memory.search, fs.read, fs.write, fs.list]
 escalates_to: chief-of-staff
 model_tier: standard

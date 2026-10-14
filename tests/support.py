@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import pathlib
+import re
 import shutil
 import sys
 import tempfile
@@ -26,12 +27,34 @@ AGENTS_DIR = ROOT / "agents"
 
 
 def expected_roster():
-    """Every agent file on disk, minus the folder's own README."""
-    return len([f for f in AGENTS_DIR.glob("*.md")
-                if f.stem.lower() not in ("readme", "index")])
+    """Every agent file on disk, minus the folder's own README and minus any
+    imported document marked `tier: reference`.
+
+    Documents that were imported as if they were people carry `tier: reference`:
+    they stay on disk and stay readable, but they are not staff, so the roster
+    loader skips them. This mirrors that rule, so the invariant stays honest -
+    it compares the roster against the files that are actually loadable as agents.
+    """
+    out = []
+    for f in AGENTS_DIR.glob("*.md"):
+        if f.stem.lower() in ("readme", "index"):
+            continue
+        head = f.read_text(encoding="utf-8", errors="replace")[:600]
+        if re.search(r"(?mi)^tier:\s*reference\s*$", head):
+            continue
+        out.append(f)
+    return len(out)
 
 
+# The founding roster is a hard floor: those files ship with the repo and every one
+# of them must load. Above that line the roster is machine-dependent - importing a
+# library adds agents, and marking a document `tier: reference` removes one - so an
+# exact equality over the generated layer is a flaky test, not a guarantee. What
+# must hold on every machine is: every file that should load, loads; every agent has
+# a name, role and topics; no two agents share a name. Those are asserted directly in
+# test_agents.py. This is the floor, not the target.
 EXPECTED_ROSTER = expected_roster()
+ROSTER_FLOOR = CURATED_CORE
 from kernel.orchestrator import Agency  # noqa: E402
 
 

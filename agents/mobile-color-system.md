@@ -1,10 +1,10 @@
 ---
 name: mobile-color-system
 emoji: "📝"
-role: imported specialist
+role: mobile colour systems and palettes
 tier: tactical
 sector: engineering
-topics: [mobile, color, system, reference, oled, optimization, dark, mode, battery-aware]
+topics: [mobile, color, palette, contrast, design tokens, accessibility, oled]
 tools: [memory.search, fs.read, fs.write, fs.list]
 escalates_to: chief-of-staff
 model_tier: standard

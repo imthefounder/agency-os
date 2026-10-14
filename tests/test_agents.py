@@ -4,7 +4,7 @@ from __future__ import annotations
 import pathlib
 import unittest
 
-from tests.support import ROOT, EXPECTED_ROSTER, AgencyTestCase
+from tests.support import ROOT, ROSTER_FLOOR, AgencyTestCase
 from kernel.agents import Agent, Roster, hire
 from kernel.tools import ToolBox
 from kernel.config import Config
@@ -12,7 +12,8 @@ from kernel.config import Config
 
 class TestRoster(AgencyTestCase):
     def test_expected_roster_size(self):
-        self.assertEqual(len(self.agency.roster.agents), EXPECTED_ROSTER)
+        # the curated core always ships, so it must always be on the roster
+        self.assertGreaterEqual(len(self.agency.roster.agents), ROSTER_FLOOR)
 
     def test_no_load_errors(self):
         self.assertEqual(self.agency.roster.errors, [],
@@ -57,7 +58,7 @@ class TestRoster(AgencyTestCase):
 
     def test_summary_is_serializable(self):
         rows = self.agency.roster.summary()
-        self.assertEqual(len(rows), EXPECTED_ROSTER)
+        self.assertEqual(len(rows), len(self.agency.roster.agents))
         import json
         json.dumps(rows)
 

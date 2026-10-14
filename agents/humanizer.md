@@ -1,10 +1,10 @@
 ---
 name: humanizer
 emoji: "🧪"
-role: imported specialist
+role: strips the AI tells out of writing
 tier: tactical
 sector: growth
-topics: [humanizer, remove, writing, patterns, editor, that, identifies, removes, signs]
+topics: [humanizer, ai tells, voice, tone, rewrite, authenticity, style]
 tools: [memory.search, fs.read, fs.write, fs.list]
 escalates_to: chief-of-staff
 model_tier: standard

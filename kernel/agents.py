@@ -192,6 +192,10 @@ class Roster(object):
             if not meta:
                 self.errors.append("%s: no frontmatter block" % path.name)
                 continue
+            # imported documents, not people: they stay on disk and stay
+            # readable, but they are not on the team and nothing is routed to them
+            if str(meta.get("tier") or "").strip().lower() == "reference":
+                continue
             meta["_body"] = body
             if not meta.get("system_prompt"):
                 meta["system_prompt"] = body

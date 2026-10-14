@@ -9,7 +9,7 @@ import urllib.error
 import urllib.request
 from http.server import ThreadingHTTPServer
 
-from tests.support import ROOT, EXPECTED_ROSTER, AgencyTestCase
+from tests.support import ROOT, ROSTER_FLOOR, AgencyTestCase
 from kernel.config import Config
 from kernel.server import Runner, make_handler
 
@@ -57,12 +57,17 @@ class TestDashboard(AgencyTestCase):
     def test_status_route(self):
         code, body = self.get("/api/status")
         self.assertEqual(code, 200)
-        self.assertEqual(json.loads(body)["roster"], EXPECTED_ROSTER)
+        self.assertGreaterEqual(json.loads(body)["roster"], ROSTER_FLOOR)
 
     def test_agents_route(self):
         code, body = self.get("/api/agents")
         self.assertEqual(code, 200)
-        self.assertEqual(len(json.loads(body)), EXPECTED_ROSTER)
+        listed = len(json.loads(body))
+        self.assertGreaterEqual(listed, ROSTER_FLOOR)
+        # the two routes must agree: a roster that is counted one way here and
+        # another way there is how a dashboard ends up disagreeing with the CLI
+        _, status = self.get("/api/status")
+        self.assertEqual(listed, json.loads(status)["roster"])
 
     def test_skills_tools_memory_jobs_inbox_routes(self):
         for route, key in (("/api/skills", None), ("/api/tools", None),

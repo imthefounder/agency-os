@@ -1,10 +1,10 @@
 ---
 name: platform-android
 emoji: "🛠"
-role: imported specialist
+role: Android platform and Material guidance
 tier: tactical
 sector: design
-topics: [android, platform, guidelines, material, design, essentials, conventions, roboto, typography]
+topics: [android, material, guidelines, mobile, platform, accessibility, release]
 tools: [memory.search, fs.read, fs.write, fs.list]
 escalates_to: chief-of-staff
 model_tier: standard

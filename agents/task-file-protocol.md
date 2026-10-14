@@ -1,10 +1,10 @@
 ---
 name: task-file-protocol
 emoji: "📊"
-role: imported specialist
+role: keeps long work checkpointed to files
 tier: tactical
 sector: growth
-topics: [task, file, protocol, evolution, checkpoint, purpose, enforce, single, source]
+topics: [task files, checkpoints, long tasks, continuity, progress, handoff]
 tools: [memory.search, fs.read, fs.write, fs.list]
 escalates_to: chief-of-staff
 model_tier: standard

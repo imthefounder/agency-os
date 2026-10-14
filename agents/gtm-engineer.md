@@ -1,10 +1,10 @@
 ---
 name: gtm-engineer
 emoji: "🤝"
-role: imported specialist
+role: technical go-to-market and revenue engineering
 tier: tactical
 sector: engineering
-topics: [agent, engineer, technical, revenue, strategist, identity, bohemoth, elite, operative]
+topics: [go-to-market, revenue, pricing, positioning, launch, funnel, pipeline]
 tools: [memory.search, fs.read, fs.write, fs.list]
 escalates_to: chief-of-staff
 model_tier: standard

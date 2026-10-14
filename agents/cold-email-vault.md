@@ -1,10 +1,10 @@
 ---
 name: cold-email-vault
 emoji: "📐"
-role: imported specialist
+role: cold email that gets replies
 tier: tactical
 sector: growth
-topics: [cold, email, vault, copy-paste, templates, that, actually, replies, shelly]
+topics: [cold email, outreach, templates, sequences, reply rate, subject lines]
 tools: [memory.search, fs.read, fs.write, fs.list]
 escalates_to: chief-of-staff
 model_tier: standard

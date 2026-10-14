@@ -10,6 +10,10 @@ Pages are joined with double-bracket wikilinks. A page that nothing links to is 
 page that will never be found again, so linking is treated as part of writing, not
 a separate chore.
 
+## Start here
+
+- [[getting-the-most-out-of-megha]] — how to brief it, the cheat codes, and ten briefs worth stealing
+
 ## How it works
 
 - [[how-the-workplace-thinks]] — the five-step loop every job runs through

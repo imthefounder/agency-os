@@ -1,10 +1,10 @@
 ---
 name: cold-outreach-prompt-pack
 emoji: "🔍"
-role: imported specialist
+role: outreach prompts for prospecting
 tier: tactical
 sector: growth
-topics: [cold, outreach, prompt, pack, ai-powered, prompts, email, linkedin, that]
+topics: [outreach, prompts, prospecting, personalisation, follow-up, sequences]
 tools: [memory.search, fs.read, fs.write, fs.list]
 escalates_to: chief-of-staff
 model_tier: standard

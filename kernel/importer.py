@@ -268,6 +268,22 @@ def convert_skill(path, meta, body):
     if not isinstance(triggers, list) or not triggers:
         triggers = [w.lower() for w in
                     re.findall(r"[a-zA-Z]{4,}", description)[:6]] or ["import"]
+    # An imported skill becomes a member of staff, so it needs the same
+    # frontmatter a hand-written agent gets. Without role/topics it loads but
+    # fails `doctor` (missing required field), and without sector/emoji/tools
+    # it is unroutable and unreadable on the roster. Derive them from what the
+    # skill already tells us rather than asking the importer for more input.
+    role = clean_description(description)
+    role = re.split(r"(?<=[a-z])\.\s", role)[0]
+    if len(role) > 120:
+        role = role[:117].rstrip(" ,;:-") + "..."
+    topics = []
+    for t in triggers:
+        lw = str(t).strip().lower()
+        if lw and lw not in topics:
+            topics.append(lw)
+    if not topics:
+        topics = [w.lower() for w in re.findall(r"[a-zA-Z]{4,}", description)[:6]]
     cut = len(body) > MAX_BODY
     text, _cleaned = sanitise(body[:MAX_BODY])
     if cut:
@@ -275,9 +291,21 @@ def convert_skill(path, meta, body):
     front = [
         "---",
         "name: %s" % name,
+        'emoji: "%s"' % pick_emoji(name),
+        "role: %s" % role.replace("\n", " "),
+        "tier: %s" % ("lead" if any(k in (name + description).lower()
+                                    for k in ("chief", "head", "lead", "cto", "ceo"))
+                      else "tactical"),
+        "sector: %s" % pick_sector(name + " " + description + " " + body[:600]),
+        "topics: [%s]" % ", ".join(topics[:9]),
+        "tools: [%s]" % ", ".join(map_tools(meta, body)),
         "description: %s" % yaml_quote(clean_description(description)),
         "triggers: [%s]" % ", ".join(triggers[:8]),
+        "escalates_to: chief-of-staff",
+        "model_tier: standard",
         "imported_from: %s" % path.name,
+        "provenance: %s" % str(path).replace("\\", "/"),
+        "kpis: [answers in the house voice, cites its sources, hands off cleanly]",
         "---",
         "",
     ]
@@ -290,11 +318,18 @@ def find_docs(root, include_references=False):
     A folder that holds a SKILL.md is one skill: the other .md files next to it
     are that skill's reference material, not separate staff. They are left
     behind unless you ask for them explicitly.
+
+    Hooks are not staff either. A `HOOK.md` (or anything under a `hooks/`
+    folder) is lifecycle glue that runs at bootstrap, not a member of the team -
+    importing one produced a roster entry that duplicated a real agent's name
+    and carried no usable role. They are skipped outright.
     """
-    skip = {".git", "node_modules", "venv", ".venv", "__pycache__", "dist", "build"}
+    skip = {".git", "node_modules", "venv", ".venv", "__pycache__", "dist", "build", "hooks"}
     every = []
     for path in sorted(pathlib.Path(root).rglob("*.md")):
         if any(part in skip for part in path.parts):
+            continue
+        if path.stem.upper() == "HOOK":
             continue
         every.append(path)
     skill_dirs = {p.parent for p in every
