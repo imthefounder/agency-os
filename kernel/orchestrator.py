@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -28,6 +29,44 @@ REVIEW_RUBRIC = (
     "Reply with JSON: {\"score\": n, \"verdict\": \"pass\"|\"revise\", "
     "\"issues\": [..], \"must_fix\": [..]}"
 )
+
+
+MAX_TOOL_RESULT = 8000
+
+TOOL_FENCE_RE = re.compile(r"```[ \t]*(?:tool|json:tool)\b.*?```", re.S | re.I)
+
+
+def strip_tool_blocks(text):
+    """Remove fenced tool-call blocks a model emitted as prose.
+
+    They are a plan, not an answer. Left in a deliverable they read as work that was done.
+    """
+    return TOOL_FENCE_RE.sub("", text or "").strip()
+
+
+def tool_result_text(result):
+    """Render a tool result for the agent.
+
+    A plain string passes through unescaped; anything longer than MAX_TOOL_RESULT is cut
+    with an explicit marker and a paging hint. Never cut silently - an agent cannot report
+    what it was not shown, and it cannot ask for what it does not know is missing.
+    """
+    if isinstance(result, dict) and set(result) <= {"ok", "result", "error"}:
+        body = result.get("result", result.get("error", ""))
+        text = body if isinstance(body, str) else json.dumps(body, ensure_ascii=False)
+        if not result.get("ok"):
+            text = "error: %s" % text
+    else:
+        text = json.dumps(result, ensure_ascii=False)
+    total = len(text)
+    if total > MAX_TOOL_RESULT:
+        head = MAX_TOOL_RESULT * 2 // 3
+        tail = MAX_TOOL_RESULT - head
+        marker = ("\n... [truncated: %d of %d characters omitted. This result was cut, not "
+                  "complete - for a file, page through it with fs.read offset=<n> before "
+                  "reporting anything about its contents.]\n" % (total - MAX_TOOL_RESULT, total))
+        text = text[:head] + marker + text[-tail:]
+    return text
 
 
 class Agency(object):
@@ -130,14 +169,33 @@ class Agency(object):
                 tool_log.append({"tool": name, "ok": result.get("ok")})
                 self.say("tool %s -> %s" % (name, "ok" if result.get("ok") else "error"),
                          "quiet")
-                results.append("RESULT %s: %s" % (name, json.dumps(result)[:1500]))
+                results.append("RESULT %s: %s" % (name, tool_result_text(result)))
             messages.append({"role": "assistant", "content": text})
             messages.append({"role": "user",
                              "content": "TOOL RESULTS (do not repeat the request, "
                                         "use these results to finish):\n"
                                         + "\n".join(results)})
             text = self.llm.complete(messages, max_tokens=max_tokens)
+        text = self.finish_without_tools(messages, text, allow_tools, max_tokens)
         return {"agent": agent.name, "text": text, "tools": tool_log}
+
+    def finish_without_tools(self, messages, text, allow_tools, max_tokens):
+        """Close the tool loop explicitly, then strip any block that survives.
+
+        A round-limited agent still has the tool-call instruction in its context, so it will
+        sometimes emit tool calls as prose on its last turn. Unexecuted tool blocks in a
+        deliverable are worse than useless: they read as work that was done. Close the tools
+        in words, give it one clean turn, and remove whatever remains.
+        """
+        if not allow_tools or self.llm.offline or not self.tools.parse_calls(text):
+            return strip_tool_blocks(text)
+        messages.append({"role": "assistant", "content": text})
+        messages.append({"role": "user", "content": (
+            "TOOLS ARE NOW CLOSED. Do not emit tool calls, tool blocks, or JSON tool "
+            "requests of any kind. Write the finished answer in prose using only what you "
+            "have already been shown. If you were not shown something, say so plainly "
+            "rather than describing how you would go and fetch it.")})
+        return strip_tool_blocks(self.llm.complete(messages, max_tokens=max_tokens))
 
     # --- planning ---------------------------------------------------
     def lens_task(self, agent, goal):
@@ -241,7 +299,7 @@ class Agency(object):
                                         "%s\n\nReply with the JSON object and "
                                         "nothing else - no prose before or after "
                                         "it.\n\nGOAL: %s\n\nDELIVERABLE:\n%s"
-                                        % (REVIEW_RUBRIC, goal, deliverable[:6000])),
+                                        % (REVIEW_RUBRIC, goal, body)),
                     max_tokens=900)
                 if isinstance(parsed, dict):
                     raw = raw2
@@ -299,7 +357,7 @@ class Agency(object):
                 run.log("plan", plan=plan)
                 outputs.extend(self.execute_plan(plan, goal, run))
 
-            deliverable = self.synthesize(goal, outputs, run)
+            deliverable = strip_tool_blocks(self.synthesize(goal, outputs, run))
             verdict = self.review(goal, deliverable)
             run.log("review", score=verdict.get("score"),
                     verdict=verdict.get("verdict"),
@@ -322,7 +380,7 @@ class Agency(object):
                 run.agents_used.append(owner.name)
                 run.log("revision", agent=owner.name, chars=len(turn["text"]))
                 outputs.append(turn)
-                deliverable = self.synthesize(goal, outputs, run)
+                deliverable = strip_tool_blocks(self.synthesize(goal, outputs, run))
                 verdict = self.review(goal, deliverable)
                 run.log("review", score=verdict.get("score"),
                         verdict=verdict.get("verdict"),
@@ -449,7 +507,8 @@ class Agency(object):
                   "(%s). Keep every concrete detail, number, name and decision; "
                   "drop only repetition and throat-clearing. No meta-commentary, "
                   "no \"as an AI\".\n\n%s" % (goal, len(turns), label, bundle[:11000]))
-        text = self.llm.complete(self.build_messages(lead, prompt), max_tokens=2200)
+        text = strip_tool_blocks(self.llm.complete(self.build_messages(lead, prompt),
+                                                    max_tokens=2200))
         run.log("reduce", label=label, inputs=len(turns), chars=len(text))
         return {"agent": "synthesis:%s" % label, "text": text, "tools": []}
 

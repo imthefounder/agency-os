@@ -69,8 +69,11 @@ class ToolBox(object):
 
     def registry(self):
         return {
-            "fs.read": (self.fs_read, "Read a UTF-8 text file from the agency folder.",
-                        {"path": "relative path"}),
+            "fs.read": (self.fs_read,
+                        "Read a UTF-8 text file from the agency folder. Long files: pass "
+                        "offset to page through, and check for a [truncated] marker before "
+                        "reporting anything about a file's contents.",
+                        {"path": "relative path", "offset": "0", "max_chars": "200000"}),
             "fs.write": (self.fs_write, "Write a text file (deliverable, note, draft).",
                          {"path": "relative path", "content": "full file text"}),
             "fs.append": (self.fs_append, "Append text to a file (logs, journals).",
@@ -232,14 +235,15 @@ class ToolBox(object):
         return result
 
     # --- tools ------------------------------------------------------
-    def fs_read(self, path, max_chars=MAX_READ):
+    def fs_read(self, path, max_chars=MAX_READ, offset=0):
         target = self.resolve(path)
         if not target.exists():
             raise ToolError("no such file: %s" % path)
         if target.is_dir():
             raise ToolError("%s is a directory (use fs.list)" % path)
         text = target.read_text(encoding="utf-8", errors="replace")
-        return text[:int(max_chars)]
+        start = max(0, int(offset))
+        return text[start:start + int(max_chars)]
 
     def check_write(self, target):
         """Guard rail for anything an agent asks to write."""

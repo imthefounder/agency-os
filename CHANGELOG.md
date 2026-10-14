@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.6.0 - the brief opens with the vision
+
+* **New playbook: `skills/company-discovery-prep.md`.** Left alone, a run produced a screening
+  memo - opening on the largest exposure, labelled 'not forwardable'. A discovery brief is a
+  different document: it uses the company's own category language, leads with the vision and the
+  fit, and carries diligence as a preparation list. The playbook encodes that posture and the
+  structure that follows from it.
+  advertiser-first deck: the category claim, the guardrails, the buyer-side pain sequence, the
+  bridge, the moat and the phases.
+* **Tool results are no longer silently cut.** Every tool result an agent saw was cut to
+  1,500 characters, so no agent could read past the first ~1.5 KB of any file. Briefs reported
+  that a source 'was not available' about pages that were sitting on disk. Results now run to
+  8,000 characters, a longer one is marked with what was omitted, and `fs.read` takes an
+  `offset` so an agent can page through a file instead of guessing at what it did not see.
+* **Tool calls can no longer land in a deliverable as prose.** A round-limited agent keeps the
+  tool-call instruction in context and will sometimes emit the calls as text; the merge pass
+  called the model directly, so they went straight into the deliverable - five unexecuted reads
+  presented as work. The loop now closes the tools explicitly and strips any block that
+  survives, at every point a deliverable is produced.
+* **The critic's fallback path** still fed only the first 6,000 characters - the same defect
+  fixed on the primary path. It now sees the whole deliverable.
+
+Tests: `tests/test_tool_contract.py` (10) covers the result contract and the strip.
+  separately and never conflated.
 ## 1.5.0 - the workplace can find what it knows
 
 * **The vault is named in every prompt.** Agents were answering "there is nothing
