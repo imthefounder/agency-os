@@ -294,8 +294,12 @@
           ["Needs you", pending ? String(pending) : "clear", pending ? "in approvals" : "nothing waiting", pending ? "warn" : "ok"],
           ["Runs recorded", n(runs), runs ? clean + " clean" : "none yet", ""],
           ["On staff", n(agents.length), Object.keys(sectors).length + " sectors", ""],
-          ["Vault", va.pages ? n(va.pages) : "\u2013",
-            va.state ? (va.state + " \u00b7 " + (va.orphan_rate || 0) + "% orphans") : "not set up",
+          ["Vault pages", va.pages ? n(va.pages) : "\u2013",
+            va.state
+              ? ((va.broken || []).length
+                  ? (va.broken || []).length + " broken link" + ((va.broken || []).length === 1 ? "" : "s")
+                  : va.state) + " \u00b7 " + (va.orphan_rate || 0) + "% orphans"
+              : "not set up",
             va.state === "healthy" ? "ok" : "warn"]
         ];
         strip.innerHTML =

@@ -238,7 +238,7 @@
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
   hr.sep{border:0;border-top:1px solid var(--line-soft);margin:1.1rem 0}
 </style>
-<link rel="stylesheet" href="/static/dashboard-extras.css?v=20261014b">
+<link rel="stylesheet" href="/static/dashboard-extras.css?v=20261014c">
 </head>
 <body>
 <header class="bar hound">
@@ -605,8 +605,12 @@ pages.command = function (root) {
     grid.insights = ins;
     const cap = ins.max_parallel || 36;
     $("#width").value = Math.max(1, Math.min(cap, 36));
+    // The sweet spot is read off the same ceiling the stepper uses: a hard-coded
+    // range started above the cap on smaller machines and contradicted itself.
+    const lo = Math.max(2, Math.round(cap * 0.7));
     $("#ceiling").textContent = "Your machine allows up to " + fmt.n(cap) +
-      " agents at once. Twenty-six to thirty-nine is the sweet spot: wide enough to be real, still gentle on the network.";
+      " agents at once. " + fmt.n(lo) + " to " + fmt.n(cap) +
+      " is the sweet spot: wide enough to be real, still gentle on the network.";
     $("#cmd-note").textContent = ins.offline ? "no keys yet, demo mode" : "";
   }).catch(() => {});
   const drawBench = () => api("/api/agents").then(list => {
@@ -1331,6 +1335,6 @@ window.addEventListener("hashchange", () => {
   }, 5000);
 })();
 </script>
-<script src="/static/dashboard-extras.js?v=20261014b"></script>
+<script src="/static/dashboard-extras.js?v=20261014c"></script>
 </body>
 </html>

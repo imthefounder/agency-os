@@ -301,7 +301,7 @@ routes, and profile integrity.
 ```
 megha.py             one entry point
 kernel/               loader, router, orchestrator, memory, tools, journal, server
-agents/ 69 markdown files — 66 agents, 2 reference documents, 1 readme
+agents/ 68 markdown files — 66 agents, 1 reference document, 1 readme
 skills/               playbooks, matched by trigger
 profile/              who you are — the part that makes this yours
 tests/                offline test suite
@@ -384,9 +384,10 @@ python3 megha.py import "path/to/your/agents"
 
 What is on staff now, and where each member came from:
 
-* **37 agents** imported on top of the 29-agent core, for a roster of 66: 12 from
-  `My Agents_github/.github/agents` (the CTO, CFO, CLO, CMO, CCO and sales
-  from `gstack`.
+* **37 agents** imported on top of the 29-agent core, for a roster of 66: nine from
+  `gstack`, and the other twenty-eight from the agent folders and the skills library.
+  Each imported agent carries the `source:` of the file it came from in its
+  frontmatter, so provenance is checkable rather than asserted.
 * **Nine of them are `gstack`** — Garry Tan's specialists, MIT licensed, imported
   by `import_gstack.py`: the office-hours strategist, the engineering manager, the
   code reviewer, the QA lead, the design reviewer, the security officer, the

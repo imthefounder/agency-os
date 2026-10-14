@@ -1,4 +1,29 @@
-﻿## 1.8.0 - it can look things up, and it can search everything it knows
+﻿## 1.8.1 - three pages the owner no longer wanted, and the links that pointed at them
+
+  `vault/notes/getting-the-most-out-of-megha.md` were removed by the owner.** All
+  three are still in git history (`32328e4` and earlier) if any is ever wanted back.
+  They were his files, removed on purpose, so this entry exists as the record that it
+  was deliberate rather than a bad merge.
+* **The links followed.** `vault/index.md` no longer links the removed guide, so the
+  vault the workplace ships still starts at zero broken links - the number the vault
+  test reads, and the number the dashboard shows. The README no longer lists the
+  removed reference document, and `agents/` is now 68 markdown files: 66 agents on
+  the roster, 1 reference document, 1 readme. The import breakdown in the README is
+  stated as what it actually is (nine from `gstack`, twenty-eight from elsewhere,
+  each with its `source:` in frontmatter) instead of a hand-kept split that had
+  already drifted.
+* **The Vault card stopped mislabelling itself.** It showed the page count as the big
+  number with "broken links - 0% orphans" beside it, which reads as "8 broken links"
+  when there is one. The caption carries its own count and unit now ("1 broken link -
+  0% orphans") and the card is labelled "Vault pages".
+* **The agent-count note no longer contradicts the machine.** It read "your machine
+  allows up to 36 agents at once. Twenty-six to thirty-nine is the sweet spot" - a
+  range starting above where it ended, on a box that allows 36. The sweet spot is
+  derived from the same ceiling the stepper uses.
+
+Verified: `python3 megha.py test` - 418 tests, 0 failures; `doctor` 16/16.
+
+## 1.8.0 - it can look things up, and it can search everything it knows
 
 * **`megha.py web`** — search and read, with two ways in on purpose. A wired
   search key gives provider-ranked results; with no key at all the search falls
