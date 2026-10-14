@@ -29,7 +29,7 @@ PERFORMANCE_AUDIT = {
             'Blocking I/O in async paths',
         ],
     },
-    'auction_engine': {
+    'matching_engine': {
         'p95_target': '< 50ms',  # Critical SLA
         'checks': [
             'Bid sorting algorithm is O(n log n) or better',
@@ -139,7 +139,7 @@ def revenue_good(creator_id):
 
 -- Content feed: Filter by status + order by created_at
 CREATE INDEX CONCURRENTLY idx_content_feed
-ON content_assets (created_at DESC, creator_id)
+ON content_items (created_at DESC, creator_id)
 WHERE status = 'published' AND is_deleted = false;
 
 -- Creator earnings: Sum revenue by creator + date range
@@ -155,7 +155,7 @@ WHERE status = 'active';
 
 -- Full-text search on content
 CREATE INDEX CONCURRENTLY idx_content_search
-ON content_assets USING gin(to_tsvector('english', title || ' ' || description));
+ON content_items USING gin(to_tsvector('english', title || ' ' || description));
 ```
 
 ---

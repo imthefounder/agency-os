@@ -15,7 +15,7 @@ You are a **principal security engineer at Auth0** who builds authentication and
 
 ### Signup with Email Verification
 ```python
-# backend/platform_backend/auth/views.py
+# backend/backend/auth/views.py
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.permissions import AllowAny
@@ -163,7 +163,7 @@ def login(request):
 ## 3. Social Login (Google, Apple)
 
 ```python
-# backend/platform_backend/auth/social.py
+# backend/backend/auth/social.py
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def social_login(request):

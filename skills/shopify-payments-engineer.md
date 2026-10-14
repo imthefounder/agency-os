@@ -35,7 +35,7 @@ Creator Premium → Optional Subscription:
 ## 2. Stripe Integration — Brand Subscriptions
 
 ```python
-# backend/platform_backend/payments/stripe_service.py
+# backend/backend/payments/stripe_service.py
 import stripe
 from django.conf import settings
 from decimal import Decimal
@@ -94,7 +94,7 @@ class StripePaymentService:
     # ==================== CREATOR PAYOUTS ====================
     
     @staticmethod
-    def process_creator_payout(creator_id: str, amount: Decimal, period: str):
+    def process_payout(creator_id: str, amount: Decimal, period: str):
         """
         Process creator earnings payout via Stripe Connect.
         
@@ -158,7 +158,7 @@ class StripePaymentService:
 ## 3. Webhook Handler (Bulletproof)
 
 ```python
-# backend/platform_backend/payments/webhooks.py
+# backend/backend/payments/webhooks.py
 import stripe
 from django.http import HttpResponse
 from django.views.decorators.csrf import csrf_exempt

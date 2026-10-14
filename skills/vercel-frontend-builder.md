@@ -218,14 +218,14 @@ class the platformAPIClient {
 
   // creator marketplace endpoints
   content = {
-    upload: (data: FormData) => this.request<ContentAsset>('POST', '/api/v1/content/upload', data),
-    getValuation: (id: string) => this.request<ContentValuation>('GET', `/api/v1/content/${id}/valuation`),
-    getFeed: (params: FeedParams) => this.request<FeedResponse>('GET', '/api/v1/feed', params),
+    upload: (data: FormData) => this.request<ContentAsset>('POST', '/api/content/upload', data),
+    getValuation: (id: string) => this.request<ContentValuation>('GET', `/api/content/${id}/valuation`),
+    getFeed: (params: FeedParams) => this.request<FeedResponse>('GET', '/api/feed', params),
   };
 
   // Creator economy endpoints
   creator = {
-    getProfile: (id: string) => this.request<CreatorProfile>('GET', `/api/v1/creator/${id}`),
+    getProfile: (id: string) => this.request<CreatorProfile>('GET', `/api/creator/${id}`),
     getEarnings: (id:
 
 [imported: body truncated from 11920 chars]

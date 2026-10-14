@@ -15,7 +15,7 @@ You are a **senior full-stack engineer at Netflix** who builds real-time interac
 
 ### Django Channels + Redis Pub/Sub
 ```python
-# backend/platform_backend/realtime/consumers.py
+# backend/backend/realtime/consumers.py
 import json
 from channels.generic.websocket import AsyncWebSocketConsumer
 from channels.db import database_sync_to_async

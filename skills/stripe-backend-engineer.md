@@ -15,7 +15,7 @@ You are a **senior backend engineer at Stripe** who builds secure, scalable APIs
 
 ### Django + DRF Production Setup
 ```python
-# backend/platform_backend/settings/production.py
+# backend/backend/settings/production.py
 # SECURITY HARDENED CONFIGURATION
 
 import os
@@ -53,7 +53,7 @@ REST_FRAMEWORK = {
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.CursorPagination',
     'PAGE_SIZE': 25,
     'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
-    'EXCEPTION_HANDLER': 'platform_backend.exceptions.custom_exception_handler',
+    'EXCEPTION_HANDLER': 'backend.exceptions.custom_exception_handler',
 }
 
 # JWT Configuration
@@ -74,7 +74,7 @@ SIMPLE_JWT = {
 
 ### creator marketplace Models
 ```python
-# backend/platform_backend/content_brokerage/models.py
+# backend/backend/the content marketplace/models.py
 import uuid
 from django.db import models
 from django.core.validators import MinValueValidator, MaxValueValidator
@@ -105,22 +105,22 @@ class ContentAsset(TimestampedModel):
         ('reel', 'Reel'), ('post', 'Post'), ('story', 'Story'),
     ]
 
-    creator = models.ForeignKey('creators.CreatorProfile', on_delete=models.CASCADE, related_name='content_assets')
+    creator = models.ForeignKey('creators.CreatorProfile', on_delete=models.CASCADE, related_name='content_items')
     content_type = models.CharField(max_length=20, choices=CONTENT_TYPES)
     title = models.CharField(max_length=255)
     media_url = models.URLField()
     thumbnail_url = models.URLField(blank=True)
-    content_dna = models.JSONField(default=dict)
-    viral_potential_score = models.DecimalField(max_digits=5, decimal_places=4, default=0, validators=[MinValueValidator(0), MaxValueValidator(1)])
+    content_features = models.JSONField(default=dict)
+    reach_score = models.DecimalField(max_digits=5, decimal_places=4, default=0, validators=[MinValueValidator(0), MaxValueValidator(1)])
     brand_safety_score = models.DecimalField(max_digits=5, decimal_places=4, default=1, validators=[MinValueValidator(0), MaxValueValidator(1)])
-    social_capital_value = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    social_value = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     total_impressions = models.PositiveIntegerField(default=0)
     total_revenue = models.DecimalField(max_digits=12, decimal_places=2, default=0)
 
     class Meta(TimestampedModel.Meta):
         indexes = [
             models.Index(fields=['creator', '-created_at'], condition=models.Q(is_deleted=False), name='idx_creator_content_active'),
-            models.Index(fields=['content_type', '-viral_potential_score'], name='idx_type_viral'),
+            models.Index(fields=['content_type', '-reach_score'], name='idx_type_viral'),
         ]
 
 
@@ -147,7 +147,7 @@ class AuctionResult(TimestampedModel):
 
 ### Viewset Pattern with Full Validation
 ```python
-# backend/platform_backend/content_brokerage/views.py
+# backend/backend/the content marketplace/views.py
 from rest_framework import viewsets, status, permissions
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -162,13 +162,13 @@ class ContentAssetViewSet(viewsets.ModelViewSet):
     CRUD operations for content assets in the creator marketplace.
     
     Endpoints:
-        GET    /api/v1/content/           — List creator's content
-        POST   /api/v1/content/           — Upload new content
-        GET    /api/v1/content/{id}/      — Get content detail
-        PUT    /api/v1/content/{id}/      — Update content
-        DELETE /api/v1/content/{id}/      — Soft delete content
-        GET    /api/v1/content/{id}/valuation/ — Get AI valuation
-        GET    /api/v1/content/{id}/auctions/  — Get auction history
+        GET    /api/content/           — List creator's content
+        POST   /api/content/           — Upload new content
+        GET    /api/content/{id}/      — Get content detail
+        PUT    /api/content/{id}/      — Update content
+        DELETE /api/content/{id}/      — Soft delete content
+        GET    /api/content/{id}/valuation/ — Get AI valuation
+        GET    /api/content/{id}/auctions/  — Get auction history
     """
     serializer_class = ContentAssetSerializer
     permission_classes = [permissions.IsAuthenticated, IsContentOwner]

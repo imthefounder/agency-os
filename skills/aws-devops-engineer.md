@@ -61,7 +61,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
 
 EXPOSE 8000
 
-CMD ["gunicorn", "platform_backend.wsgi:application", \
+CMD ["gunicorn", "backend.wsgi:application", \
      "--bind", "0.0.0.0:8000", \
      "--workers", "4", \
      "--worker-class", "gthread", \
@@ -86,7 +86,7 @@ services:
       - DATABASE_URL=postgres://the platform:password@db:5432/the platform
       - REDIS_URL=redis://redis:6379/0
       - CELERY_BROKER_URL=redis://redis:6379/1
-      - DJANGO_SETTINGS_MODULE=platform_backend.settings.development
+      - DJANGO_SETTINGS_MODULE=backend.settings.development
     volumes:
       - ./backend:/app/backend
     depends_on:
@@ -103,7 +103,7 @@ services:
   # Celery Worker (async tasks: content DNA, payouts, notifications)
   celery_worker:
     build: .
-    command: celery -A platform_backend worker -l info -c 4
+    command: celery -A backend worker -l info -c 4
     environment:
       - DATABASE_URL=postgres://the platform:password@db:5432/the platform
       - REDIS_URL=redis://redis:6379/0
@@ -115,14 +115,14 @@ services:
   # Celery Beat (scheduled tasks: payout processing, analytics aggregation)
   celery_beat:
     build: .
-    command: celery -A platform_backend beat -l info
+    command: celery -A backend beat -l info
     depends_on:
       - celery_worker
 
   # WebSocket Server (real-time features)
   websocket:
     build: .
-    command: daphne -b 0.0.0.0 -p 8001 platform_backend.asgi:application
+    command: daphne -b 0.0.0.0 -p 8001 backend.asgi:application
     ports:
       - "8001:8001"
     depends_on:

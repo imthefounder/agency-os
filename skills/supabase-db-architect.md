@@ -16,15 +16,15 @@ You are a **senior database architect at Supabase** who designs PostgreSQL schem
 ### Core Domain Entities
 ```
 ┌─────────────────┐    1:N    ┌──────────────────┐    1:N    ┌─────────────────┐
-│   creators      │◄─────────│  content_assets   │◄─────────│  auction_results │
+│   creators      │◄─────────│  content_items   │◄─────────│  auction_results │
 │                 │           │                   │           │                  │
 │ id (PK, UUID)   │           │ id (PK, UUID)     │           │ id (PK, UUID)    │
 │ user_id (FK)    │           │ creator_id (FK)   │           │ content_id (FK)  │
 │ display_name    │           │ content_type      │           │ winning_brand_id │
-│ creator_score      │           │ content_dna       │           │ clearing_price   │
+│ creator_score      │           │ content_features       │           │ clearing_price   │
 │ tier            │           │ viral_score       │           │ creator_revenue  │
 │ total_earnings  │           │ brand_safety      │           │ platform_revenue │
-│ audience_demo   │           │ social_capital_val│           │ bid_count        │
+│ audience_demo   │           │ social_value_     │           │ bid_count        │
 └─────────────────┘           └──────────────────┘           └─────────────────┘
          │                                                            │
          │ 1:N                                                        │ N:1
@@ -111,7 +111,7 @@ CREATE INDEX idx_creators_categories ON creators USING GIN(content_categories);
 CREATE INDEX idx_creators_demographics ON creators USING GIN(audience_demographics);
 
 -- ==================== CONTENT ASSETS ====================
-CREATE TABLE content_assets (
+CREATE TABLE content_items (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     creator_id UUID NOT NULL REFERENCES creators(id) ON DELETE CASCADE,
     content_type content_type_enum NOT NULL,
@@ -120,12 +120,12 @@ CREATE TABLE content_assets (
     media_url VARCHAR(500) NOT NULL,
     thumbnail_url VARCHAR(500),
     duration_seconds INTEGER,
-    content_dna JSONB DEFAULT '{}',                    -- AI-extracted features
+    content_features JSONB DEFAULT '{}',                    -- AI-extracted features
     extracted_text TEXT[],                               -- OCR-extracted text from video
     detected_brands TEXT[],                              -- Brands visible in content
-    viral_potential_score DECIMAL(5,4) DEFAULT 0.0000 CHECK (viral_potential_score BETWEEN 0 AND 1),
+    reach_score DECIMAL(5,4) DEFAULT 0.0000 CHECK (reach_score BETWEEN 0 AND 1),
     brand_safety_score DECIMAL(5,4) DEFAULT 1.0000 CHECK (brand_safety_score BETWEEN 0 AND 1),
-    social_capital_value DECIMAL(12,2) DEFAULT 0.00,
+    social_value DECIMAL(12,2) DEFAULT 0.00,
     engagement_velocity DECIMAL(10,4) DEFAULT 0.0000,
     total_impressions BIGINT DEFAULT 0,
     total_engagements BIGINT DEFAULT 0,
@@ -137,11 +137,11 @@ CREATE TABLE content_assets (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_content_creator_active ON content_assets(creator_id, created_at DESC) WHERE NOT is_deleted;
-CREATE INDEX idx_content_type_viral ON content_assets(content_type, viral_potential_score DESC) WHERE NOT is_deleted AND is_monetizable;
-CREATE INDEX idx_content_dna ON content_assets USING GIN(content_dna);
-CREATE INDEX idx_content_brands ON content_assets USING GIN(detected_brands);
-CREATE INDEX idx_content_text ON content_assets USING GIN(extracted_text);
+CREATE INDEX idx_content_creator_active ON content_items(creator_id, created_at DESC) WHERE NOT is_deleted;
+CREATE INDEX idx_content_type_viral ON content_items(content_type, reach_score DESC) WHERE NOT is_deleted AND is_monetizable;
+CREATE INDEX idx_content_feat ON content_items USING GIN(content_features);
+CREATE INDEX idx_content_brands ON content_items USING GIN(detected_brands);
+CREATE INDEX idx_content_text ON content_items USING GIN(extracted_text);
 
 -- ==================== AUCTION RESULTS ============
 

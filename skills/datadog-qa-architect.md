@@ -38,7 +38,7 @@ You are a **senior QA architect at Datadog** who designs comprehensive testing s
 # tests/unit/test_revenue_calculations.py
 import pytest
 from decimal import Decimal
-from platform_backend.content_brokerage.services import RevenueCalculationService
+from backend.the content marketplace.services import RevenueCalculationService
 
 class TestRevenueCalculation:
     """Test revenue split calculations — ZERO tolerance for errors."""
@@ -106,7 +106,7 @@ class TestCreatorScoring:
 ### Auction Engine Tests
 ```python
 class TestAuctionEngine:
-    """Test second-price auction logic — correctness is critical."""
+    """Test clearing-price auction logic — correctness is critical."""
 
     def test_winner_pays_second_price(self):
         """Winner must pay second-highest bid + $0.01."""
@@ -176,7 +176,7 @@ class TestContentUploadAPI:
     """Integration tests for content upload + valuation pipeline."""
 
     def test_creator_can_upload_content(self, creator_client, sample_video):
-        response = creator_client.post('/api/v1/content/', {
+        response = creator_client.post('/api/content/', {
             'title': 'Test Video',
             'content_type': 'video',
             'media_url': sample_video.url,

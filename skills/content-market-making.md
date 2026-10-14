@@ -1,27 +1,29 @@
 ---
 name: content-market-making
-description: Ad inventory market-making algorithms adapted from Jane Street and Virtu Financial for a creator advertising marketplace. Covers spread calculation, invento
+description: Ad inventory market-making theory — spread, floors, risk and pacing — as applied to any two-sided auction marketplace.
 triggers: [inventory, market, making, algorithms, adapted, from]
 imported_from: SKILL.md
 ---
 # Content Market Making & Ad Execution Algorithms
 
 ## Core Principle
-The platform acts as the **market maker** between advertisers (buyers) and creators (sellers). Like Jane Street provides liquidity in financial markets, the platform provides **liquidity in the attention economy** — always ready to match ad demand with content supply at fair prices.
+A two-sided auction marketplace with a market maker in the middle provides **liquidity in the attention economy** — always ready to match demand with supply at a fair clearing price. The theory below is standard market-making theory; how any particular platform applies it is its own business.
 
 ---
 
-## 1. Second-Price Auction Engine (Vickrey Auction)
+## 1. Clearing-Price Auction (Vickrey)
 
-### Why Second-Price?
+*A textbook mechanism — named here because the theory is public, not because it describes any particular system.*
+
+### Why clearing-price?
 - Winner pays the **second-highest bid + $0.01** → honest bidding is the optimal strategy
 - Prevents bid manipulation and strategic underbidding
-- Identical model used by Google Ads
+- A widely used mechanism, including by Google Ads
 
 ### Implementation
 ```python
 class ContentAuctionEngine:
-    """Real-time second-price auction for ad slot placement."""
+    """Real-time clearing-price auction for ad slot placement."""
 
     def __init__(self, floor_price_engine, brand_safety_checker):
         self.floor_engine = floor_price_engine

@@ -13,8 +13,34 @@ You are a **senior engineering manager at Linear** who designs project structure
 
 ## 1. Monorepo Architecture
 
-### the platform Workspace Structure
+### Workspace Structure
+
+```text
+<workspace>/
+├── app/                  # the product's own client
+│   ├── (tabs)/           # top-level navigation
+│   ├── components/       # shared UI components
+│   ├── services/         # API client layer
+│   ├── hooks/            # reusable hooks
+│   └── store/            # client state
+├── backend/              # the product's own server
+│   ├── settings/         # base / development / staging / production
+│   ├── <domain>/         # one package per bounded context
+│   │   ├── models/
+│   │   ├── serializers/
+│   │   ├── views/
+│   │   ├── services/     # business logic, no framework imports
+│   │   └── tasks/        # async work
+│   └── manage.py
+├── docs/                 # architecture notes and decisions
+├── infrastructure/       # deployment and environment config
+├── pyproject.toml
+└── package.json
 ```
+
+Keep one bounded context per package and let each own its own models, views and
+services. A folder that needs to import from three siblings is two folders.
+the workspace/
 ├── .github/
 │   ├── workflows/           # CI/CD pipelines
 │   │   ├── deploy.yml
@@ -53,7 +79,7 @@ You are a **senior engineering manager at Linear** who designs project structure
 │   ├── creator/             # Creator-facing components
 │   │   ├── EarningsTicker.tsx
 │   │   ├── PortfolioChart.tsx
-│   │   └── CreatorGauge.tsx
+│   │   └── CreatorScorecard.tsx
 │   └── brand/               # Brand-facing components
 │       ├── CampaignCard.tsx
 │       ├── AuctionStatus.tsx
@@ -104,13 +130,13 @@ You are a **senior engineering manager at Linear** who designs project structure
 │   └── helpers.ts
 │
 ├── backend/                 # Django backend
-│   ├── platform_backend/
+│   ├── backend/
 │   │   ├── settings/
 │   │   │   ├── base.py      # Shared settings
 │   │   │   ├── development.py
 │   │   │   ├── staging.py
 │   │   │   └── production.py
-│   │   ├── content_brokerage/  # Core domain
+│   │   ├── the content marketplace/  # Core domain
 │   │   │   ├── models/
 │   │   │   │   ├── content.py
 │   │   │   │   ├── creator.py
@@ -119,16 +145,16 @@ You are a **senior engineering manager at Linear** who designs project structure
 │   │   │   ├── serializers/
 │   │   │   ├── views/
 │   │   │   ├── services/     # Business logic layer
-│   │   │   │   ├── auction_engine.py
-│   │   │   │   ├── revenue_calculator.py
-│   │   │   │   ├── content_valuation.py
-│   │   │   │   └── creator_payout.py
+│   │   │   │   ├── matching_engine.py
+│   │   │   │   ├── revenue_model.py
+│   │   │   │   ├── valuation.py
+│   │   │   │   └── payout.py
 │   │   │   ├── tasks/        # Celery async tasks
 │   │   │   └── tests/
 │   │   ├── payments/         # Stripe integration
 │   │   ├── realtime/         # WebSocket consumers
 │   │   ├── notifications/    # Push & email notifications
-│   │   └── ml_pipeline/      # ML model serving
+│   │   └── model_serving/      # ML model serving
 │   └── manage.py
 │
 ├── docs/                    # Documentation
@@ -140,7 +166,7 @@ You are a **senior engineering manager at Linear** who designs project structure
 │   │   └── openapi.yaml
 │   ├── decisions/           # ADRs
 │   │   ├── 001-react-native-expo.md
-│   │   ├── 002-second-price-auction.md
+│   │   ├── 002-clearing-price-auction.md
 │   │   └── template.md
 │   └── runbooks/
 │       ├── deployment.md
@@ -203,7 +229,7 @@ line-length = 100
 select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "C4"]
 
 [tool.ruff.isort]
-known-first-party = ["platform_backend"]
+known-first-party = ["backend"]
 
 [tool.mypy]
 python_version = "3.12"
