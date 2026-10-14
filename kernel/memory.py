@@ -9,6 +9,7 @@ Layers, all plain files so she can read and edit every one of them:
 from __future__ import annotations
 
 import json
+import math
 import pathlib
 import threading
 import re
@@ -114,19 +115,39 @@ class Memory(object):
         return block
 
     def search(self, query, limit=8):
+        """Facts relevant to the query, ranked by how much the query's RARE
+        words matter.
+
+        Scoring by raw overlap meant a word that appears in thirty facts was
+        worth as much as a word that appears in two, so asking about one company
+        returned the fund's own profile and buried the company. Weight each
+        matching word by how uncommon it is across the store instead.
+        """
         qtokens = set(_tokens(query))
+        rows = self.facts()
+        if not qtokens:
+            return []
+        doc_freq, tokenised = {}, []
+        for row in rows:
+            toks = set(_tokens(row.get("fact", "")))
+            tokenised.append(toks)
+            for tok in toks:
+                doc_freq[tok] = doc_freq.get(tok, 0) + 1
+        total = max(len(rows), 1)
         scored = []
-        for row in self.facts():
-            ftokens = set(_tokens(row.get("fact", "")))
-            overlap = len(qtokens & ftokens)
-            if not overlap:
+        for row, ftokens in zip(rows, tokenised):
+            hits = qtokens & ftokens
+            if not hits:
                 continue
-            score = overlap / (len(qtokens) + 1.0)
-            if "correction" in (row.get("tags") or []):
-                score += 0.35
-            scored.append((score, row))
-        scored.sort(key=lambda pair: -pair[0])
-        out = [row for _, row in scored[:limit]]
+            score = sum(math.log(1.0 + total / doc_freq[tok]) for tok in hits)
+            corrected = "correction" in (row.get("tags") or [])
+            scored.append((score, corrected, row))
+        # A correction is the newest word on its subject, so when one matches the
+        # query it leads - otherwise the fact it corrects can outrank it just by
+        # sharing more words ("co-invests" is not the token "invests"), and the
+        # caller reads the superseded version first.
+        scored.sort(key=lambda item: (not item[1], -item[0]))
+        out = [row for _, _, row in scored[:limit]]
         if not out and qtokens:
             seen = set()
             for doc, text in self.profile_docs():
@@ -159,7 +180,7 @@ class Memory(object):
         return row
 
     # --- context assembly ------------------------------------------
-    def build_context(self, agent=None, task="", budget_chars=6000):
+    def build_context(self, agent=None, task="", budget_chars=6000, facts_limit=10):
         """Return the memory block injected ahead of every prompt."""
         parts = []
         used = 0
@@ -180,13 +201,25 @@ class Memory(object):
             parts.append(section)
             used += len(section)
 
-        facts = self.search(task, limit=10) if task else self.facts()[-10:]
+        facts = self.search(task, limit=facts_limit) if task else self.facts()[-facts_limit:]
         if facts:
             lines = ["\n## facts (authoritative, sourced)"]
             for row in facts:
                 src = row.get("source") or "unknown"
                 lines.append("- %s  _(%s)_" % (row.get("fact", "").strip(), src))
             block = "\n".join(lines)
+            parts.append(block)
+            used += len(block)
+
+        # Point at the vault. Agents used to answer "there is nothing on file"
+        # while the material sat in vault/notes/ unreachable, because nothing
+        # ever told them the vault existed. Naming the pages costs one line.
+        pages_dir = self.root / "vault" / "notes"
+        if pages_dir.is_dir():
+            pages = sorted(x.stem for x in pages_dir.glob("*.md"))
+            block = ("\n## the workplace vault (read a page with fs.read before "
+                     "saying you have no information)\nvault/notes/: %s"
+                     % ", ".join(pages))
             parts.append(block)
             used += len(block)
 

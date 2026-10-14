@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.5.0 - the workplace can find what it knows
+
+* **The vault is named in every prompt.** Agents were answering "there is nothing
+  on file about this company" while the material sat in `vault/notes/` two
+  directories away, because nothing ever told them the vault existed. Every
+  agent's memory block now ends with the page list and one instruction: read a
+  page with `fs.read` before reporting that nothing exists.
+* **Facts are ranked by how rare the matching word is.** Scoring by raw overlap
+  gave a word appearing in thirty facts the same weight as one appearing twice,
+  so a question about a specific company was buried under generic ones. Each hit
+  is now weighted by how uncommon its word is across the store, and a correction
+  leads outright - the superseded fact must not outrank it by sharing more words.
+* **Two settings that were dead are live.** `agency.json` has said 9000 memory
+  chars and 12 context facts since the file was written; the code hardcoded 6000
+  and 10, so the world brief was silently truncated mid-sentence for every agent
+  and tuning the file changed nothing. Both are read now.
+* **The critic sees the whole deliverable.** `review()` handed it the first 6000
+  characters only, so on any longer memo it reported "truncated mid-sentence" - a
+  defect in the review, not the memo. It now gets the whole thing, gets one retry
+  if its reply does not parse (a single malformed reply used to mark a whole run
+  unreviewed and score 0), and keeps the raw reply when it still cannot.
+  page by page, the public record including the token and the NFT equity promises
+  a partner will find anyway, and a technical diligence read of the live build -
+  plus 39 sourced facts. A summary question now answers from the material instead
+  of reporting an empty file.
 ## 1.4.0 - the keys are yours
 
 * **Every tool takes a key.** Settings used to list the fifty-four services with a blurb

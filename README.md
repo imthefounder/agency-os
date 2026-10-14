@@ -175,6 +175,12 @@ rising orphan rate means ingesting is running without linking, which is how a
 knowledge base quietly stops being useful while still looking busy. The cure is
 a linking pass, not more notes.
 
+Every agent is told the vault exists. Its memory block ends with the page list
+and one instruction — read a page with `fs.read` before reporting that nothing
+is on file. Without that line an agent will answer "there is no information on
+this company" while the material sits two directories away, which is worse than
+not having the vault at all: it is a confident wrong answer.
+
 ## Pages: the part you can change
 
 The vault is the workplace's memory; **Pages** is where you edit your own writing.

@@ -74,9 +74,15 @@ class Agency(object):
 
     # --- prompt assembly -------------------------------------------
     def build_messages(self, agent, task, extra="", history=None):
+        # Both knobs are read from agency.json. They used to be hardcoded to
+        # 6000/10 while the config file said 9000/12, so tuning the file did
+        # nothing and the world brief was silently cut off mid-sentence.
+        budget = (self.config.get("memory_chars")
+                  or self.config.get("memory_budget_chars") or 6000)
+        facts_n = self.config.get("context_facts") or 10
         context = self.memory.build_context(agent=agent.name, task=task,
-                                            budget_chars=int(self.config.get(
-                                                "memory_budget_chars", 6000)))
+                                            budget_chars=int(budget),
+                                            facts_limit=int(facts_n))
         playbooks = self.skills.block(task)
         tools_block = ""
         if agent.tools:
@@ -195,12 +201,23 @@ class Agency(object):
         if critic is None or self.llm.offline:
             return {"score": 7, "verdict": "pass", "issues": [],
                     "must_fix": [], "note": "offline/skip"}
+        # The critic has to see the WHOLE deliverable. Feeding it only the first
+        # 6000 chars made it report "truncated mid-sentence" on every long memo,
+        # which is a defect in the review, not in the memo. Only window it if it
+        # is genuinely enormous, and say so in the text so the critic can tell a
+        # deliberate window from a bug.
+        if len(deliverable) > 24000:
+            body = ("%s\n\n[... middle omitted for length; the deliverable "
+                    "continues below ...]\n\n%s"
+                    % (deliverable[:16000], deliverable[-6000:]))
+        else:
+            body = deliverable
         try:
             parsed, raw = self.llm.complete_json(
                 self.build_messages(critic,
                                     "%s\n\nGOAL: %s\n\nDELIVERABLE:\n%s"
-                                    % (REVIEW_RUBRIC, goal, deliverable[:6000])),
-                max_tokens=700)
+                                    % (REVIEW_RUBRIC, goal, body)),
+                max_tokens=900)
         except LLMError as exc:
             # The critic could not run, so nothing was reviewed. Reporting "pass"
             # here would put a green verdict on a deliverable no one checked —
@@ -208,11 +225,34 @@ class Agency(object):
             return {"score": 0, "verdict": "unreviewed",
                     "issues": ["critic unavailable: %s" % exc],
                     "must_fix": [], "critic_unavailable": True}
+        if isinstance(parsed, list):
+            # It read the deliverable and answered with a list. Those are notes,
+            # not a verdict — keep them rather than discarding the review.
+            return {"score": 0, "verdict": "unreviewed",
+                    "issues": [str(x)[:300] for x in parsed][:12],
+                    "must_fix": [], "critic_unavailable": True}
         if not isinstance(parsed, dict):
-            # The critic answered, but not in a shape we could read, so nothing
-            # was actually reviewed. "pass" here would be a green light from a
-            # reviewer whose notes we never received.
-            return {"score": 0, "verdict": "unreviewed", "issues": ["critic reply unparseable"],
+            # The critic answered, but not in a shape we could read. One malformed
+            # reply should not mark a whole run unreviewed, so ask once more and
+            # insist on the object alone.
+            try:
+                parsed, raw2 = self.llm.complete_json(
+                    self.build_messages(critic,
+                                        "%s\n\nReply with the JSON object and "
+                                        "nothing else - no prose before or after "
+                                        "it.\n\nGOAL: %s\n\nDELIVERABLE:\n%s"
+                                        % (REVIEW_RUBRIC, goal, deliverable[:6000])),
+                    max_tokens=900)
+                if isinstance(parsed, dict):
+                    raw = raw2
+            except LLMError:
+                pass
+        if not isinstance(parsed, dict):
+            # Keep an excerpt of what actually came back. Without it the next
+            # failure is a guess, which is how this one stayed unexplained.
+            seen = " ".join((raw or "").split())[:280]
+            return {"score": 0, "verdict": "unreviewed",
+                    "issues": ["critic reply unparseable: %s" % (seen or "(empty)")],
                     "must_fix": [], "critic_unavailable": True}
         parsed.setdefault("score", 6)
         parsed.setdefault("verdict", "pass")
