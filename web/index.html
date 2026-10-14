@@ -238,7 +238,7 @@
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
   hr.sep{border:0;border-top:1px solid var(--line-soft);margin:1.1rem 0}
 </style>
-<link rel="stylesheet" href="/static/dashboard-extras.css?v=20261014a">
+<link rel="stylesheet" href="/static/dashboard-extras.css?v=20261014b">
 </head>
 <body>
 <header class="bar hound">
@@ -262,6 +262,7 @@
 <div class="shell">
   <nav class="rail" aria-label="Sections">
     <button data-page="command"><span class="ico" aria-hidden="true">▸</span>Command</button>
+    <button data-page="leverage"><span class="ico" aria-hidden="true">★</span>Leverage</button>
     <button data-page="live"><span class="ico" aria-hidden="true">≈</span>Live</button>
     <button data-page="agents"><span class="ico" aria-hidden="true">☰</span>Agents<span class="count" id="c-agents"></span></button>
     <button data-page="playbooks"><span class="ico" aria-hidden="true">❯</span>Playbooks<span class="count" id="c-skills"></span></button>
@@ -413,6 +414,135 @@ function go(page) {
   view.innerHTML = "";
   pages[page](view);
 }
+
+/* ---------------------------- Leverage --------------------------- */
+/* The tab the guide lives in. Same content as the vault page, but where it
+   is useful: one screen, everything copyable, no scrolling through a doc to
+   find the command you half-remember. Verbatim commands only - every line
+   here was run against this build. */
+pages.leverage = function (root) {
+  const cheat = [
+    ["Start with a question, not a task", "python megha.py ask \"What do I have on Thursday?\" --agent chief-of-staff"],
+    ["Give it a job and let it pick the team", "python megha.py run \"Draft the LP update opening\" --write"],
+    ["Force a second pass on anything that matters", "python megha.py run \"<job>\" --revisions 2 --write"],
+    ["See who is on staff before you ask", "python megha.py agents"],
+    ["See what they know how to do", "python megha.py skills"],
+    ["Hand it something to do later, not now", "python megha.py task add \"<thing>\" --agent briefing-desk --priority high"],
+    ["Put a job on a schedule", "python megha.py jobs add weekly-brief --goal \"Monday brief\" --every 168"],
+    ["Wake the scheduler so jobs actually fire", "python megha.py schedule install --every 15"],
+    ["See what is waiting on your yes", "python megha.py approvals"],
+    ["Teach it a fact about you", "python megha.py memory remember \"I like memos under a page\" --about me"],
+    ["Fix something it got wrong", "python megha.py memory correct \"<the wrong thing> -> <the right thing>\""],
+    ["Check it is healthy before you trust it", "python megha.py doctor"],
+  ];
+  const briefs = [
+    ["The Monday brief", "Prepare my Monday: what needs me this week, what can wait, and the one thing I am most likely to drop."],
+    ["Before a founder call", "Give me the last three things this founder told me, what I said I would do, and two questions worth asking now."],
+    ["A call becomes a memo", "Turn these notes into a memo: the decision, who owns it, the date, and what I still do not know."],
+    ["A first reply that sounds like me", "Draft a reply to this thread. Match the tone of the messages I sent before, and leave the ask in the first two lines."],
+    ["Pressure-test a thesis", "Argue against this position as a well-informed skeptic. Then tell me which of your objections actually has teeth."],
+    ["Deal terms, read properly", "Read this and list every obligation, deadline, and thing that would surprise me later. Cite the clause."],
+    ["Who should I know", "From the people I have written to and met, who have I gone quiet on that I should not have?"],
+    ["Prep me for a board meeting", "Board prep: the three numbers that moved, the two questions I will get that I have no answer for, and the honest framing."],
+    ["Make this land", "Rewrite this for the person who will read it. Two paragraphs. No preamble. The ask in the first line."],
+    ["The week in review", "What did I actually spend this week on, what did I say I would finish, and what is quietly slipping?"],
+  ];
+  const aim = [
+    ["chief-of-staff", "the default for anything cross-cutting"],
+    ["briefing-desk", "get me ready for something"],
+    ["inbox-triage", "what needs an answer"],
+    ["people-graph", "who I know, who I owe"],
+    ["memo-writer", "notes into something readable"],
+    ["terms-analyst", "documents that bind me"],
+    ["writer-editor", "make the words land"],
+    ["social-scout", "what is actually being said"],
+  ];
+  // Placeholders like <job> must not be parsed as HTML - the tag would vanish from
+  // the screen and the reader would see an empty "" where the argument should be.
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const att = (s) => esc(s).replace(/"/g, "&quot;");
+  const cx = (label, cmd) => `
+    <div class="cheat">
+      <div class="cheat-label">${esc(label)}</div>
+      <code class="cheat-code" data-cmd="${att(cmd)}">${esc(cmd)}</code>
+      <button class="ghost small copy" data-cmd="${att(cmd)}">copy</button>
+    </div>`;
+
+  root.innerHTML = `
+    <div class="head">
+      <div><h1>Leverage</h1></div>
+      <div class="sub">How to brief it so the answer is usable, and the commands worth memorising. Everything on this tab is copyable and everything here runs.</div>
+    </div>
+
+    <section class="panel">
+      <header><h3>The one habit that matters</h3></header>
+      <div class="body">
+        <p>It cannot read your mind and it has not been in your meetings. A brief that works says three things:</p>
+        <ol class="tight-list">
+          <li><b>What you want back</b> - a memo, a list, a draft, a decision.</li>
+          <li><b>What it needs to know</b> - names, dates, the constraint you are working under.</li>
+          <li><b>How good is good enough</b> - three bullets, or something you would send.</li>
+        </ol>
+        <p class="faint">Weak: <i>"look into this."</i> &nbsp; Strong: <i>"Give me three bullets on why this matters to my portfolio, for someone who has not read it."</i></p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <header><h3>Cheat codes</h3><span class="right faint">every one of these runs</span></header>
+      <div class="body">${cheat.map(([l, c]) => cx(l, c)).join("")}</div>
+    </section>
+
+    <section class="panel">
+      <header><h3>Ten briefs worth stealing</h3><span class="right faint">copy, fill the brackets, send</span></header>
+      <div class="body">${briefs.map(([t, b]) => `
+        <div class="cheat">
+          <div class="cheat-label">${esc(t)}</div>
+          <code class="cheat-code" data-cmd="${att(b)}">${esc(b)}</code>
+          <button class="ghost small copy" data-cmd="${att(b)}">copy</button>
+        </div>`).join("")}</div>
+    </section>
+
+    <section class="panel">
+      <header><h3>Aim a job at one of them</h3><span class="right faint">@name anywhere in the brief, or --agent</span></header>
+      <div class="body">
+        <div class="aim-grid">${aim.map(([n, w]) => `
+          <div class="aim"><code>${n}</code><span>${w}</span></div>`).join("")}</div>
+        <p class="faint" style="margin-top:.7rem">Try <code>@people-graph who have I gone quiet on</code> - naming one is often the whole difference.</p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <header><h3>It gets better when you correct it</h3></header>
+      <div class="body">
+        <p>It remembers what you tell it, and it remembers your corrections. The habit worth building:</p>
+        <ul class="tight-list">
+          <li>Wrong? Say so once, in a sentence, and it stops making that mistake.</li>
+          <li>Right in a way you liked? Say that too - that is how the memos start sounding like you.</li>
+          <li>Anything you ask twice a week, schedule it. That is what the jobs are for.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="panel tight">
+      <header><h3>What it will not do</h3></header>
+      <div class="body">
+        <ul class="tight-list">
+          <li>It will not browse the open web on its own, and it will not reach outside its own folder.</li>
+          <li>It will not spend your money or send anything outward without your yes.</li>
+          <li>It needs a model key to do real work. Without one it still answers, offline and plain.</li>
+          <li>It is not fast. A considered answer takes a minute; you are paying for care, not latency.</li>
+        </ul>
+        <p class="faint">Everything it writes stays on your machine, in a folder you can read.</p>
+      </div>
+    </section>`;
+
+  root.querySelectorAll(".copy").forEach(btn => {
+    btn.onclick = () => {
+      navigator.clipboard.writeText(btn.dataset.cmd);
+      toast("Copied");
+    };
+  });
+};
 
 /* ---------------------------- Command ---------------------------- */
 pages.command = function (root) {
@@ -1201,6 +1331,6 @@ window.addEventListener("hashchange", () => {
   }, 5000);
 })();
 </script>
-<script src="/static/dashboard-extras.js?v=20261014a"></script>
+<script src="/static/dashboard-extras.js?v=20261014b"></script>
 </body>
 </html>

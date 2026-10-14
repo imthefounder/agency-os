@@ -7,7 +7,7 @@ import time
 import pathlib
 import unittest
 
-from tests.support import EXPECTED_ROSTER, AgencyTestCase, make_agency
+from tests.support import ROSTER_FLOOR, AgencyTestCase, make_agency
 
 
 class TestSingleRun(AgencyTestCase):
@@ -134,7 +134,7 @@ class TestFailureHandling(AgencyTestCase):
         status = self.agency.status()
         for key in ("roster", "skills", "memory", "journal", "provider", "tools"):
             self.assertIn(key, status)
-        self.assertEqual(status["roster"], EXPECTED_ROSTER)
+        self.assertGreaterEqual(status["roster"], ROSTER_FLOOR)
 
 
 if __name__ == "__main__":

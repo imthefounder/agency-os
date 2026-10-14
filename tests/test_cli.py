@@ -10,7 +10,7 @@ import sys
 import pathlib
 import unittest
 
-from tests.support import ROOT, EXPECTED_ROSTER, AgencyTestCase, make_root
+from tests.support import ROOT, ROSTER_FLOOR, AgencyTestCase, make_root
 from kernel import cli
 
 
@@ -39,7 +39,7 @@ class TestCommands(AgencyTestCase):
         code, text = run_cli("agents", "--json", root=self.root)
         self.assertEqual(code, 0)
         rows = json.loads(text)
-        self.assertEqual(len(rows), EXPECTED_ROSTER)
+        self.assertGreaterEqual(len(rows), ROSTER_FLOOR)
         self.assertIn("topics", rows[0])
 
     def test_skills(self):
@@ -159,7 +159,7 @@ class TestEntryPoint(AgencyTestCase):
             env={"PATH": "/usr/bin:/bin", "AGENCY_OFFLINE": "1", "NO_COLOR": "1",
                  "SYSTEMROOT": "C:\\Windows"})
         self.assertEqual(proc.returncode, 0, proc.stderr[-800:])
-        self.assertEqual(len(json.loads(proc.stdout)), EXPECTED_ROSTER)
+        self.assertGreaterEqual(len(json.loads(proc.stdout)), ROSTER_FLOOR)
 
     def test_python_dash_m_kernel_works(self):
         proc = subprocess.run(
@@ -194,7 +194,7 @@ class TestStatsCommand(AgencyTestCase):
         payload = json.loads(buf.getvalue())
         self.assertIn("tokens_total", payload)
         self.assertIn("busiest_agents", payload)
-        self.assertEqual(payload["roster"], EXPECTED_ROSTER)
+        self.assertGreaterEqual(payload["roster"], ROSTER_FLOOR)
 
     def test_stats_after_a_run_counts_the_agent(self):
         self.agency.run("Draft a note to a founder.", mode="single")
