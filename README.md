@@ -57,8 +57,8 @@ answer labelled as such.
 
 ## What this is
 
-A workforce of 57 agents — a curated core of 29 you would write by hand, plus
-28 imported from existing markdown libraries. A chief of staff, a deal scout, a diligence
+A workforce of 66 agents — a curated core of 29 you would write by hand, plus
+37 imported from existing markdown libraries. A chief of staff, a deal scout, a diligence
 analyst, an LP-relations lead, a memo writer, a summit producer, a critic, and
 twenty-two more — that share one memory of who you are and what you are working
 on.
@@ -100,7 +100,7 @@ Every command below is real and tested.
 | `python3 agency.py` | Welcome screen and the roster at a glance |
 | `python3 megha.py demo` | The full workplace end to end, offline |
 | `python3 megha.py init` | The interview: writes your profile, goals, voice, rules |
-| `python3 megha.py doctor` | 15-point self-test: roster, sandbox, provider, memory, tests |
+| `python3 megha.py doctor` | 16-point self-test: roster, sandbox, provider, memory, tests |
 | `python3 megha.py agents` | The workforce, grouped by sector |
 | `python3 megha.py hire NAME --role "..." --topics a,b` | Add an agent |
 | `python3 megha.py access list` | Who may reach what, outside the workplace root |
@@ -117,6 +117,7 @@ Every command below is real and tested.
 | `python3 megha.py memory remember "fact" --source "where"` | Teach it something |
 | `python3 megha.py memory correct "right version" --about "what was wrong"` | Override a fact |
 | `python3 megha.py facts` | Raw facts with sources |
+| `python3 megha.py brain "fund II"` | One query across memory, the vault, the playbooks and the roster — every hit labelled with where it came from |
 | `python3 megha.py task add "..." --priority 1` | Queue work |
 | `python3 megha.py task list` | What is queued |
 | `python3 megha.py jobs list` | Recurring work |
@@ -125,6 +126,9 @@ Every command below is real and tested.
 | `python3 megha.py runs <run_id>` | One run, in full |
 | `python3 megha.py stats` | Token spend, failures, busiest agents, memory size |
 | `python3 megha.py serve` | The dashboard |
+| `python3 megha.py web check` | Is the machine online, is there a browser, is a search key wired |
+| `python3 megha.py web search "augmenting human intellect"` | Results from your key if you have one, otherwise a best-effort pass through DuckDuckGo and the machine's own browser |
+| `python3 megha.py web browse https://...` | One page, rendered the way a browser renders it, as text |
 | `python3 megha.py config` | Active provider, model, budgets, tool limits |
 | `python3 megha.py test` | The test suite |
 | `python3 megha.py providers --probe` | Are my keys alive? One tiny call per lane |
@@ -297,7 +301,7 @@ routes, and profile integrity.
 ```
 megha.py             one entry point
 kernel/               loader, router, orchestrator, memory, tools, journal, server
-agents/ 60 markdown files — 57 agents, 2 reference documents, 1 readme
+agents/ 69 markdown files — 66 agents, 2 reference documents, 1 readme
 skills/               playbooks, matched by trigger
 profile/              who you are — the part that makes this yours
 tests/                offline test suite
@@ -336,9 +340,16 @@ Rules the code enforces, so nothing here depends on good behaviour:
 * **Read-only tools are not gated.** Reading, searching, calculating and
   writing inside the repo need no ticket.
 
-To turn on sending, add SMTP or webhook credentials and set
-`"allow_network": true` in `agency.json`. Until then the outbound tools refuse
-with a plain reason and send nothing.
+`"allow_network"` is **on** in the `agency.json` that ships, because looking
+things up is half the job: `megha.py web search` and `web browse` reach the
+network through a wired search key if there is one and through the machine's own
+Chrome or Edge if there is not, so "she can search" never depends on buying
+anything. The switch is also what `http.get` and the other read tools check.
+**Sending is a separate gate and stays shut.** To turn it on, add SMTP or
+webhook credentials; until then `mail.send`, `slack.post`, `telegram.send` and
+`http.post` refuse with a plain reason, send nothing, and still want an approval
+ticket even once they are wired. Set `"allow_network": false` and the machine
+goes fully dark again — everything except search and fetch keeps working.
 
 ## A day on it
 
@@ -373,10 +384,20 @@ python3 megha.py import "path/to/your/agents"
 
 What is on staff now, and where each member came from:
 
-* **28 agents** imported on top of the 29-agent core, for a roster of 57: 12 from
+* **37 agents** imported on top of the 29-agent core, for a roster of 66: 12 from
   `My Agents_github/.github/agents` (the CTO, CFO, CLO, CMO, CCO and sales
-* **141 playbooks** in the library, imported from
-  `My Agents_github/.github/Skills` and the `Fortune 100 AI Prompt Library`.
+  from `gstack`.
+* **Nine of them are `gstack`** — Garry Tan's specialists, MIT licensed, imported
+  by `import_gstack.py`: the office-hours strategist, the engineering manager, the
+  code reviewer, the QA lead, the design reviewer, the security officer, the
+  release engineer, the benchmarker and the investigator. Each is wired to the
+  kernel tool that makes the title real rather than decorative — the QA lead gets
+  `web.browse`, the reviewer gets `fs.read` — and each one's playbook is the
+  procedure it runs, so it loads the procedure instead of paraphrasing it from
+  memory. Re-running the import rewrites the same files and never duplicates a name.
+* **192 playbooks** in the library: 141 imported from
+  `My Agents_github/.github/Skills` and the `Fortune 100 AI Prompt Library`, plus
+  51 carried in by the `gstack` import.
 * Three files that arrived named `*-playbook` / `*-guide` were re-filed from the
   roster into the playbook library: a playbook is a play, not a person.
 * Reference files sitting next to a `SKILL.md` (its `references/`, notes,

@@ -1,4 +1,84 @@
-﻿## 1.7.1 - access grants, and a roster count that finally tells the truth
+﻿## 1.8.0 - it can look things up, and it can search everything it knows
+
+* **`megha.py web`** — search and read, with two ways in on purpose. A wired
+  search key gives provider-ranked results; with no key at all the search falls
+  back to DuckDuckGo over a plain POST and then to the machine's own Chrome or
+  Edge, so "she can search" does not depend on buying anything. `web check` says
+  what is available before you need it, `web search "..."` returns results and
+  `web browse https://...` renders one page to text. The HTML-to-text converter
+  is stdlib-only — no parser dependency — and it drops `script`, `style` and
+  `noscript` before it counts characters, so a rendered page reads as the page
+  and not as its JavaScript.
+* **The keyless search was returning other people's answers, and now it does
+  not.** Tested live on the first three queries it was given, it produced a
+  K-pop singer for a person's name and Merriam-Webster's definition of
+  "cultural" for a three-word organisation name — real results pages, from the
+  wrong question. Two causes, fixed together: Bing served this host English pages
+  whose title echoed the full query and whose results answered only its first
+  word, and nothing was checking that the hits had anything to do with the ask.
+  DuckDuckGo's HTML endpoint now leads (a plain POST, direct unwrapped URLs, no
+  browser involved), Bing stays the fallback, and every hit has to share at least
+  half the query's real words with its title, snippet or address before it is
+  reported. An engine that returns nothing usable is abandoned; if every one
+  does, `web search` names them and says what each of them did, instead of
+  quoting a page that answered something else. `web check` is blunt about the
+  floor: with no key the search is best-effort, because these endpoints rate-limit
+  automated queries, and a key is what makes it reliable — while `web browse`
+  reads any page whose address you already have, key or no key. A test class
+  asserts the filter directly, including the shape of the two live queries that
+  exposed it.
+* **`megha.py brain`** — one query against everything the workplace knows:
+  memory facts, the vault, her profile, the playbooks and the roster, merged into
+  one ranked list where **every hit is labelled with where it came from**. A
+  claim she reads back can always be traced to the note, the fact or the playbook
+  that produced it. Weighting is deliberate — a recorded fact outranks a vault
+  page, which outranks a playbook, which outranks a roster entry — because the
+  question "what do I know about X" is answered by evidence, not by proximity.
+* **Nine more specialists, and fifty-one more playbooks.** `import_gstack.py`
+  brings Garry Tan's `gstack` (MIT) across as full members of staff: the
+  office-hours strategist, engineering manager, code reviewer, QA lead, design
+  reviewer, security officer, release engineer, benchmarker and investigator.
+  Each is wired to the kernel tool that makes the title real — the QA lead gets
+  `web.browse`, the reviewer gets `fs.read` — and each one's playbook is the
+  procedure it runs. The import is idempotent: a second run rewrites the same
+  files and never duplicates a name. Roster **57 → 66**, playbooks **141 → 192**.
+* **`"allow_network"` is now on in the shipped `agency.json`**, because search
+  and fetch were the one thing the workplace could not do without it. Sending is
+  a separate gate and stays shut: `mail.send`, `slack.post`, `telegram.send` and
+  `http.post` still require an approval ticket. The README said the switch was
+  off; it now describes what the code actually does.
+* **The dashboard stops looking generated.** The crimson stripe down the left
+  edge of every tip, verdict, card and blockquote — the most recognisable tell of
+  a machine-built page — is gone. A state now reads as a filled dot beside its
+  label plus the word itself, which survives being printed in black and white;
+  verdicts are set in the serif face against a tinted panel; cards lift on hover
+  instead of announcing themselves with a bar.
+* **The version finally matches the change log.** `kernel/__init__.py` said
+  `1.2.0` while this file was at `1.7.1`, so `megha.py --version` had been
+  under-reporting by five releases. Both read `1.8.0` now.
+* **And the doctor count matches the doctor.** `doctor` prints **16** checks and
+  says "all 16 checks passed"; the README, the Makefile and the 1.7.1 entry below
+  all said 15. They say 16. This is the third time this particular number has
+  drifted, which is the point: a count that lives in four files will drift, so
+  the only fix that holds is the one where the number is read off the check list
+  rather than retyped.
+
+* **A wall of agents is capped by the host, in the plan as well as at runtime.**
+  `plan(mode="swarm")` capped the seats at 64 whatever the machine was, so on an
+  8-core host it promised 64 seats against a `host_ceiling()` of 62 — the test
+  that holds that promise failed, and the test was right. The plan now reads the
+  host ceiling, so what the plan promises and what the run reports are the same
+  number.
+* **The shipped vault starts at zero broken links again.** `vault/index.md` linked
+  the reader's guide while the working tree no longer carried the page, so the
+  first thing the vault test does — measure the vault that ships — failed with
+  `[('index.md', 'getting-the-most-out-of-megha')]`. The page is back and the link
+  resolves. The test that caught it stays exactly as it is: a knowledge base you
+  cannot walk from its index is not a knowledge base.
+
+Verified: `python3 megha.py test` — **418 tests, 0 failures** (825s); `doctor` 16/16.
+
+## 1.7.1 - access grants, and a roster count that finally tells the truth
 
 * **`megha.py access`** — until now an agent could only touch files inside the
   workplace root, which made "read the thing on my laptop" impossible to grant

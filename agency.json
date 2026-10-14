@@ -11,7 +11,7 @@
   "team_size": 3,
   "temperature": 0.4,
   "timeout": 90,
-  "allow_network": false,
+  "allow_network": true,
   "allow_shell": false,
   "memory_chars": 9000,
   "context_facts": 12,

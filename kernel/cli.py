@@ -649,6 +649,149 @@ def cmd_access(args):
     return 2
 
 
+def cmd_web(args):
+    """Search the web, or read one page the way a browser renders it.
+
+    Two ways in, deliberately: a wired search key gives ranked results, and the
+    machine's own browser gives a way to look things up with no key at all. The
+    fallback is the point - "she can search" should not depend on a purchase.
+    """
+    from .config import Config as _Config
+    from .memory import Memory as _Memory
+    from .tools import ToolBox, ToolError
+
+    base = root_of(args)
+    action = getattr(args, "web_action", None) or "check"
+    box = ToolBox(_Config(base), _Memory(base))
+    internet = bool(box.allow_network)
+
+    if action == "check":
+        browser = box.browser_binary()
+        provider, where = box.search_provider()
+        if args.json:
+            _print_json({"network": internet, "browser": browser,
+                         "search_key": provider or None, "key_source": where,
+                         "search_keys": list(box.SEARCH_KEYS)})
+            return 0
+        ui.header("Looking things up from here", "")
+        print("  network        %s" % ("on" if internet else
+                                       "off  - set \"allow_network\": true in agency.json"))
+        print("  browser        %s" % (browser or
+                                       "none found - install Chrome or Edge, or set MEGHA_BROWSER"))
+        print("  search key     %s" % (provider or
+                                       "none - DuckDuckGo and the browser carry search,\n"
+                                       "                 best-effort: those endpoints rate-limit "
+                                       "automated\n                 queries, so a key is the "
+                                       "reliable path"))
+        print()
+        print(ui.dim("  python megha.py web search \"query\"     ranked results"))
+        print(ui.dim("  python megha.py web browse https://...  the page, rendered"))
+        return 0
+
+    if not internet:
+        print("network is off. Set \"allow_network\": true in agency.json and try again.")
+        return 2
+
+    try:
+        if action == "browse":
+            got = box.web_browse(args.query[0] if args.query else "",
+                                 max_chars=int(getattr(args, "chars", 6000) or 6000))
+            if args.json:
+                _print_json(got)
+                return 0
+            ui.header(got.get("title") or got["url"], "%s - %d chars" %
+                      (got["engine"], got["chars"]))
+            print(got["text"])
+            return 0
+        got = box.web_search(" ".join(args.query), count=int(getattr(args, "count", 5) or 5))
+    except ToolError as exc:
+        print("no. %s" % exc)
+        return 2
+
+    if args.json:
+        _print_json(got)
+        return 0
+    ui.header("Web: %s" % got["query"], "%s, %d result%s" %
+              (got["provider"], got["count"], "" if got["count"] == 1 else "s"))
+    for row in got["results"]:
+        print("  %s" % row.get("title", ""))
+        print(ui.dim("    %s" % row.get("url", "")))
+        if row.get("snippet"):
+            print("    %s" % row["snippet"][:200])
+        print()
+    if got.get("note"):
+        print(ui.dim("  %s" % got["note"]))
+    return 0
+
+
+def cmd_brain(args):
+    """Ask everything it knows at once: facts, the vault, playbooks, her profile.
+
+    One query, ranked hits, each labelled with where it came from - so a claim
+    she reads back can always be traced to the note, the fact or the playbook
+    that produced it.
+    """
+    import re as _re
+
+    from .memory import Memory as _Memory
+
+    base = root_of(args)
+    mem = _Memory(base)
+    query = " ".join(getattr(args, "query", []) or []).strip()
+    limit = max(1, int(getattr(args, "limit", 8) or 8))
+    if not query:
+        print("brain needs something to look for: python megha.py brain \"fund II\"")
+        return 2
+    terms = [t for t in _re.split(r"[^0-9a-z]+", query.lower()) if len(t) > 2] or [query.lower()]
+
+    hits = []
+    try:
+        for fact in mem.search(query, limit=limit):
+            hits.append({"source": "memory", "where": fact.get("source", "") or "recorded",
+                         "score": float(fact.get("score", 0) or 0) * 1.2 + 0.5,
+                         "text": str(fact.get("fact", ""))})
+    except Exception:                        # noqa: BLE001 - a thin memory is not an error
+        pass
+
+    def scan(folder, kind, weight):
+        if not folder.exists():
+            return
+        for path in sorted(folder.rglob("*.md")):
+            try:
+                text = path.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            low = text.lower()
+            score = sum(low.count(term) for term in terms) * weight
+            if not score:
+                continue
+            line = next((row.strip() for row in text.splitlines()
+                         if any(term in row.lower() for term in terms)), "")
+            line = _re.sub(r"^[#>\-\*\s]+", "", line)
+            hits.append({"source": kind, "where": str(path.relative_to(base)),
+                         "score": score, "text": line[:220] or path.stem})
+
+    scan(base / "vault", "vault", 1.0)
+    scan(base / "profile", "profile", 0.8)
+    scan(base / "skills", "playbook", 0.6)
+    scan(base / "agents", "roster", 0.4)
+
+    hits.sort(key=lambda row: -row["score"])
+    hits = hits[:limit]
+    if args.json:
+        _print_json({"query": query, "count": len(hits), "results": hits})
+        return 0
+    ui.header("Everything it knows about: %s" % query, "%d hit%s" %
+              (len(hits), "" if len(hits) == 1 else "s"))
+    if not hits:
+        print("  nothing recorded yet. Teach it with: python megha.py memory --teach \"...\"")
+        return 0
+    for row in hits:
+        print("  %-9s %s" % (row["source"], row["text"][:160]))
+        print(ui.dim("            %s" % row["where"]))
+    return 0
+
+
 def cmd_config(args):
     config = Config(root_of(args))
     desc = config.describe()
@@ -988,6 +1131,21 @@ def build_parser():
                    help="regenerate files this importer made (never your sources)")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_import)
+
+    p = sub.add_parser("web", help="look things up: search, or read a page rendered")
+    p.add_argument("web_action", nargs="?", default="check",
+                   choices=["check", "search", "browse"])
+    p.add_argument("query", nargs="*", help="words to search, or the URL to read")
+    p.add_argument("--count", type=int, default=5, help="results to ask for")
+    p.add_argument("--chars", type=int, default=6000, help="how much of the page to print")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_web)
+
+    p = sub.add_parser("brain", help="search everything it knows at once")
+    p.add_argument("query", nargs="*", help="what to look for")
+    p.add_argument("--limit", type=int, default=8, help="how many hits")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_brain)
 
     p = sub.add_parser("providers", help="which keys are alive")
     p.add_argument("--probe", action="store_true", help="make one tiny call per lane")

@@ -3,7 +3,7 @@
 help:
 	@echo "make demo    - run the whole workplace offline"
 	@echo "make test    - run the offline test suite"
-	@echo "make doctor  - 15-point self check"
+	@echo "make doctor  - 16-point self check"
 	@echo "make serve   - dashboard at http://127.0.0.1:8765"
 	@echo "make init    - the onboarding interview"
 

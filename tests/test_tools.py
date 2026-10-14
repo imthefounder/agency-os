@@ -246,3 +246,59 @@ class TestWriteScope(AgencyTestCase):
         self.config.data["write_scope"] = "outbox"
         box = ToolBox(self.config, memory=self.agency.memory)
         self.assertEqual(box.write_scope, "outbox")
+
+
+class TestSearchRelevance(AgencyTestCase):
+    """Proximity is not relevance.
+
+    The first live run of the keyless search asked for a person by full name and
+    came back with a pop singer and a horror film, because the results page was
+    served in another language and the only word the engine matched on was the
+    first one. The same shape of failure produced Merriam-Webster's definition
+    of "cultural" for a three-word organisation name. A results page that answers
+    a different question must not be handed back under the heading "results".
+    """
+
+    QUERY = "Ada Lovelace Institute annual review"
+
+    JUNK = [
+        {"title": "Ada (programming language) - Wikipedia",
+         "url": "https://en.wikipedia.org/wiki/Ada_(programming_language)",
+         "snippet": "Ada is a structured, statically typed programming language"},
+        {"title": "ADA - American Diabetes Association",
+         "url": "https://diabetes.org/", "snippet": "leading the fight against diabetes"},
+    ]
+
+    def test_junk_is_dropped(self):
+        rows = self.JUNK + [
+            {"title": "Ada Lovelace Institute - Annual Review",
+             "url": "https://www.adalovelaceinstitute.org/report/annual-review/",
+             "snippet": "the Institute's review of the year in data and AI policy"},
+        ]
+        kept = ToolBox._relevance(rows, self.QUERY, 5)
+        self.assertEqual(len(kept), 1)
+        self.assertIn("adalovelaceinstitute.org", kept[0]["url"])
+
+    def test_a_page_that_matches_nothing_returns_nothing(self):
+        # The caller moves to the next engine on an empty list. Returning the
+        # junk instead would make "the search worked" a lie.
+        self.assertEqual(ToolBox._relevance(self.JUNK, self.QUERY, 5), [])
+
+    def test_better_matches_come_first(self):
+        rows = [
+            {"title": "Lovelace Institute news", "url": "https://x.example/a",
+             "snippet": "annual"},
+            {"title": "Ada Lovelace Institute annual review 2026",
+             "url": "https://y.example/b", "snippet": "Institute"},
+        ]
+        kept = ToolBox._relevance(rows, self.QUERY, 2)
+        self.assertEqual([r["url"] for r in kept], ["https://y.example/b", "https://x.example/a"])
+
+    def test_one_word_query_keeps_one_word_matches(self):
+
+    def test_limit_is_respected(self):
+                 "snippet": ""} for i in range(9)]
+
+    def test_a_query_with_no_usable_words_does_not_discard_the_page(self):
+        rows = [{"title": "x", "url": "https://a.example", "snippet": ""}]
+        self.assertEqual(ToolBox._relevance(rows, "a to", 5), rows)

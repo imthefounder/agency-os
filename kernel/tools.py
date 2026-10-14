@@ -10,13 +10,17 @@ Design rules:
 """
 from __future__ import annotations
 
+import base64
 import csv
+import fnmatch
+import html
 import io
 import json
 import os
 import pathlib
 import re
 import shlex
+import shutil
 import subprocess
 import time
 import urllib.request
@@ -166,8 +170,19 @@ class ToolBox(object):
             "memory.remember": (self.memory_remember, "Store a durable fact with a source.",
                                 {"fact": "text", "source": "where it came from"}),
             "web.search": (self.web_search,
-                           "Search the web (needs allow_network and a search key).",
+                           "Search the web. Uses a search key when one is wired, and the "
+                           "machine's own browser when there is not.",
                            {"query": "text", "count": 5}),
+            "web.browse": (self.web_browse,
+                           "Open a page in the machine's own browser, headless, and read "
+                           "the rendered text - the pages http.get cannot read because "
+                           "the text is assembled by JavaScript.",
+                           {"url": "https://example.com", "max_chars": 6000}),
+            "files.find": (self.files_find,
+                           "Find files by name, or by what is written inside them: the "
+                           "workplace, plus every folder she granted with "
+                           "`megha.py access grant`.",
+                           {"query": "*.pdf", "path": "", "content": False, "limit": 25}),
             "agent.create": (self.agent_create,
                              "Add a new agent to the roster so they exist for future runs.",
                              {"name": "slug", "role": "one line on what they do",
@@ -202,6 +217,12 @@ class ToolBox(object):
         "web.search": {"q": "query", "question": "query", "term": "query",
                        "keywords": "query", "search": "query", "n": "count",
                        "limit": "count", "results": "count"},
+        "web.browse": {"uri": "url", "link": "url", "address": "url",
+                       "page": "url", "site": "url", "browse": "url"},
+        "files.find": {"q": "query", "name": "query", "pattern": "query",
+                       "glob": "query", "search": "query", "dir": "path",
+                       "directory": "path", "folder": "path", "root": "path",
+                       "grep": "query", "contains": "query"},
         "agent.create": {"agent": "name", "agent_name": "name", "slug": "name",
                          "job": "role", "description": "role", "purpose": "role",
                          "keywords": "topics", "triggers": "topics"},
@@ -331,10 +352,15 @@ class ToolBox(object):
             raise ToolError("network is off (set \"allow_network\": true in agency.json)")
         provider, where = self.search_provider()
         if not provider:
-            raise ToolError(
-                "web search needs a search key and there is none wired. Put one of "
-                "%s in .env and this tool turns itself on - `python megha.py keys` "
-                "shows what is already there." % ", ".join(self.SEARCH_KEYS))
+            # No key wired: look it up the way a person with no account would,
+            # rather than refusing. Being able to search should not depend on
+            # someone having bought a search API first.
+            browsed = self.web_search_browsed(query, count)
+            browsed["note"] = ("no search key in .env - these results came from %s, "
+                               "not from a paid provider. Add BRAVE_API_KEY, "
+                               "TAVILY_API_KEY or SERPER_API_KEY for provider-ranked "
+                               "results." % browsed.get("provider", "the browser"))
+            return browsed
         q = str(query or "").strip()
         if not q:
             raise ToolError("web.search needs a query")
@@ -372,6 +398,330 @@ class ToolBox(object):
             raise ToolError("web search failed via %s: %s" % (provider, exc))
         return {"query": q, "provider": provider, "key_source": where,
                 "count": len(out), "results": out}
+
+    # --- a browser of its own, and a look around her machine -------------
+    BROWSER_CANDIDATES = (
+        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe",
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+        "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+        "/usr/bin/google-chrome", "/usr/bin/chromium",
+        "/usr/bin/chromium-browser", "/usr/bin/microsoft-edge",
+    )
+    TEXT_SUFFIXES = (".md", ".txt", ".csv", ".json", ".py", ".ts", ".tsx", ".js",
+                     ".html", ".css", ".yml", ".yaml", ".log", ".rst", ".toml",
+                     ".ini", ".sql", ".sh", ".tex")
+    WALK_SKIP = (".git", "node_modules", "__pycache__", ".venv", "venv",
+                 ".mypy_cache", ".pytest_cache", "site-packages", ".idea",
+                 ".next", "dist", "build", "Library", "AppData")
+
+    def browser_binary(self):
+        """The browser already installed on this machine, if there is one.
+
+        No download, no Playwright, no node: the laptop almost certainly has
+        Chrome or Edge, and both will render a page and hand back the DOM from
+        the command line. MEGHA_BROWSER overrides the guess.
+        """
+        override = self.config.env("MEGHA_BROWSER") or os.environ.get("MEGHA_BROWSER")
+        for path in ([str(override)] if override else []) + list(self.BROWSER_CANDIDATES):
+            try:
+                if path and pathlib.Path(path).exists():
+                    return path
+            except OSError:                      # noqa: BLE001 - a bad path is not an error
+                continue
+        for name in ("google-chrome", "chromium", "chromium-browser",
+                     "microsoft-edge", "brave-browser", "chrome", "msedge"):
+            found = shutil.which(name)
+            if found:
+                return found
+        return ""
+
+    @staticmethod
+    def html_to_text(markup, max_chars=6000):
+        """Tags out, readable text in. Scripts and styles never survive."""
+        body = re.sub(r"<script.*?</script>|<style.*?</style>|<noscript.*?</noscript>",
+                      " ", str(markup or ""), flags=re.S | re.I)
+        body = re.sub(r"<!--.*?-->", " ", body, flags=re.S)
+        body = re.sub(r"<(br|/p|/div|/li|/h[1-6]|/tr)[^>]*>", "\n", body, flags=re.I)
+        body = re.sub(r"<[^>]+>", " ", body)
+        body = html.unescape(body)
+        body = re.sub(r"[ \t\r\f\v]+", " ", body)
+        body = re.sub(r"\n\s*\n\s*\n+", "\n\n", body)
+        return body.strip()[:int(max_chars)]
+
+    def headless_html(self, url, timeout=45, want_dom=False):
+        """Render a URL in a real browser and hand back the DOM.
+
+        A plain fetch is not enough: much of the web is assembled by
+        JavaScript, so GET returns an empty shell. This drives the installed
+        browser headless - the page runs exactly as she would see it - then
+        returns the DOM for parsing, or the text if that is all that is wanted.
+        """
+        if not str(url).lower().startswith(("http://", "https://")):
+            raise ToolError("only http(s) URLs")
+        binary = self.browser_binary()
+        if binary:
+            tail = ["--disable-gpu", "--no-first-run", "--no-default-browser-check",
+                    "--hide-scrollbars", "--virtual-time-budget=8000",
+                    "--dump-dom", str(url)]
+            for attempt in (["--headless=new"] + tail, ["--headless"] + tail):
+                try:
+                    proc = subprocess.run(
+                        [binary] + attempt, stdout=subprocess.PIPE,
+                        stderr=subprocess.DEVNULL, timeout=int(timeout),
+                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                    dom = proc.stdout.decode("utf-8", "replace")
+                    if len(dom.strip()) > 200:
+                        return dom if want_dom else self.html_to_text(dom, MAX_OUTPUT)
+                except Exception:                # noqa: BLE001 - next shape, then fetch
+                    continue
+        # No browser, or it refused: a static fetch still beats nothing.
+        if want_dom or not binary:
+            req = urllib.request.Request(str(url), headers={"user-agent": "megha-os/1.0"})
+            with urllib.request.urlopen(req, timeout=int(timeout)) as resp:
+                dom = resp.read().decode("utf-8", "replace")
+            return dom if want_dom else self.html_to_text(dom, MAX_OUTPUT)
+        raise ToolError("the browser at %s rendered nothing for %s" % (binary, url))
+
+    def web_browse(self, url, max_chars=6000):
+        """Open a page and read it - rendered, not fetched."""
+        if not self.allow_network:
+            raise ToolError("network is off (set \"allow_network\": true in agency.json)")
+        dom = self.headless_html(url, want_dom=True)
+        text = self.html_to_text(dom, max_chars)
+        title = ""
+        found = re.search(r"<title[^>]*>(.*?)</title>", dom, re.S | re.I)
+        if found:
+            title = " ".join(html.unescape(found.group(1)).split())
+        return {"url": str(url), "title": title,
+                "engine": self.browser_binary() or "static fetch",
+                "chars": len(text), "text": text}
+
+    @staticmethod
+    def _relevance(rows, query, limit):
+        """Keep only the hits that share real words with the query, best first.
+
+        Proximity is not relevance. A results page served from the wrong market
+        or the wrong language is still a valid page full of valid links - they
+        just answer a different question. The first live run of this search on
+        this host asked for a venture partner by name and came back with a K-pop
+        singer and a horror film, because the page was served in Chinese and the
+        only word the engine matched on was "Megan".
+
+        A hit has to share at least half the query's real words (or the single
+        word, for a one-word query) across its title, snippet and address, and
+        the survivors come back ordered by how many they share. If nothing
+        survives, the caller moves to the next engine rather than returning
+        junk under the heading "results".
+        """
+        terms = [t for t in re.split(r"[^0-9a-z]+", str(query or "").lower()) if len(t) > 2]
+        if not terms:
+            return list(rows)[:limit]
+        need = 1 if len(terms) == 1 else (len(terms) + 1) // 2
+        scored = []
+        for row in rows:
+            hay = " ".join([str(row.get("title", "")), str(row.get("snippet", "")),
+                            str(row.get("url", ""))]).lower()
+            hits = sum(1 for term in terms if term in hay)
+            if hits >= need:
+                scored.append((hits, row))
+        scored.sort(key=lambda pair: -pair[0])   # stable: equal scores keep page order
+        return [row for _, row in scored[:limit]]
+
+    def _static_html(self, url, data=None, timeout=25):
+        """Fetch a page over plain HTTP, announcing itself as a browser.
+
+        Not a downgrade - faster and more honest than rendering. DuckDuckGo's
+        HTML endpoint sends a plain POST the same markup it sends a browser, in
+        half a second instead of twenty, and the parser then has one shape to
+        deal with instead of two.
+        """
+        if not self.allow_network:
+            raise ToolError("network is off (set \"allow_network\": true in agency.json)")
+        req = urllib.request.Request(
+            str(url), data=data,
+            headers={"user-agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                                    "AppleWebKit/537.36 (KHTML, like Gecko) "
+                                    "Chrome/124.0 Safari/537.36"),
+                     "accept": "text/html,application/xhtml+xml",
+                     "accept-language": "en-US,en;q=0.9"})
+        with urllib.request.urlopen(req, timeout=int(timeout)) as resp:
+            return resp.read().decode("utf-8", "replace")
+
+    def web_search_browsed(self, query, count=5):
+        """Search with no search key: a plain POST first, the browser second.
+
+        "She can look something up" must not depend on a paid key being wired
+        first, and it must not come back with the wrong answer either. Two
+        engines, tried in order, and the first one that returns hits that share
+        real words with the query wins.
+
+        DuckDuckGo's HTML endpoint is first because it is the one that answers:
+        a plain POST with a browser user-agent, no key, no JavaScript, ~0.5s.
+        Bing through the browser is second and is genuinely useful for some
+        queries, but on this host it was served pages whose *title* echoed the
+        full query and whose *results* were dictionary definitions of the
+        query's first word - for every query tried, over both the rendered page
+        and Bing's own RSS. A page like that is not a result set; it is a
+        mis-served page, which is why relevance is checked before anything is
+        reported and why an engine that returns nothing usable is abandoned
+        rather than quoted.
+        """
+        if not self.allow_network:
+            raise ToolError("network is off (set \"allow_network\": true in agency.json)")
+        q = str(query or "").strip()
+        if not q:
+            raise ToolError("web.search needs a query")
+        n = max(1, min(int(count or 5), 20))
+        engines = (
+            ("duckduckgo", "post", "https://html.duckduckgo.com/html/",
+             r'class="result__body"',
+             r'class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>',
+             r'class="result__snippet"[^>]*>(.*?)</a>'),
+            # mkt/setlang pin the page to an English, US market: without them the
+            # browser's own locale decides what web comes back, and a machine set
+            # to another language answers an English query in that language.
+            ("bing", "browser", "https://www.bing.com/search?q=%s&mkt=en-US&setlang=en",
+             r'<li class="b_algo"',
+             r'<h2[^>]*>\s*<a[^>]*href="([^"]+)"[^>]*>(.*?)</a>',
+             r'<p[^>]*class="b_lineclamp[^"]*"[^>]*>(.*?)</p>'),
+        )
+        tried = []
+        for engine, mode, template, splitter, link_re, snip_re in engines:
+            try:
+                if mode == "post":
+                    dom = self._static_html(template,
+                                            data=urllib.parse.urlencode({"q": q}).encode())
+                else:
+                    dom = self.headless_html(template % urllib.parse.quote(q), want_dom=True)
+            except Exception as exc:             # noqa: BLE001 - next engine
+                tried.append("%s could not be reached (%s)" % (engine, type(exc).__name__))
+                continue
+            out, seen = [], set()
+            for chunk in re.split(splitter, dom)[1:]:
+                link = re.search(link_re, chunk, re.S)
+                if not link:
+                    continue
+                url = html.unescape(urllib.parse.unquote(link.group(1)))
+                wrapped = re.search(r"uddg=([^&]+)", url)
+                if wrapped:
+                    url = urllib.parse.unquote(wrapped.group(1))
+                if "bing.com/ck/a" in url:
+                    # Bing hands back a click-tracker; the real address is in
+                    # the u= parameter, base64 with an a1 marker in front.
+                    token = urllib.parse.parse_qs(
+                        urllib.parse.urlparse(url).query).get("u", [""])[0]
+                    if token.startswith("a1"):
+                        padded = token[2:] + "=" * (-len(token[2:]) % 4)
+                        try:
+                            url = base64.urlsafe_b64decode(padded).decode("utf-8", "replace")
+                        except Exception:        # noqa: BLE001 - keep the wrapper
+                            pass
+                if not url.startswith("http") or url in seen:
+                    continue
+                seen.add(url)
+                snippet = re.search(snip_re, chunk, re.S)
+                out.append({
+                    "title": " ".join(self.html_to_text(link.group(2), 200).split()),
+                    "url": url,
+                    "snippet": " ".join(self.html_to_text(snippet.group(1), 300).split())
+                    if snippet else ""})
+                if len(out) >= n:
+                    break
+            raw = len(out)
+            out = self._relevance(out, q, n)
+            if out:
+                return {"query": q, "provider": "%s (no key)" % engine,
+                        "key_source": "none",
+                        "engine": (self.browser_binary() or "static fetch")
+                        if mode == "browser" else "duckduckgo html (static)",
+                        "count": len(out), "results": out}
+            tried.append("%s served a page with no results in it" % engine if not raw
+                         else "%s returned %d hits, none of them matching the query"
+                              % (engine, raw))
+        raise ToolError(
+            "no search key, and the keyless engines came back empty for %r: %s. Both "
+            "endpoints limit automated queries, so the keyless path is best-effort by "
+            "nature and says so rather than quoting a page that answered some other "
+            "question. `megha.py web browse <url>` still reads any page you have the "
+            "address for, and wiring one of %s makes search reliable."
+            % (q, "; ".join(tried) or "no engine was tried", ", ".join(self.SEARCH_KEYS)))
+
+    def search_roots(self):
+        """Where she has let the workplace look: the repo, plus every grant."""
+        roots = [self.root]
+        for base in self.grants:
+            folder = pathlib.Path(base)
+            if folder.exists() and folder not in roots:
+                roots.append(folder)
+        return roots
+
+    def files_find(self, query, path="", content=False, limit=25,
+                   max_files=20000, max_bytes=400_000, seconds=25):
+        """Find her files by name, or by what is written inside them.
+
+        Consent is the whole design. With no grants this reads only the
+        workplace folder. A folder she handed over with `megha.py access grant`
+        is searched because she said so - and nothing outside those is, ever.
+        """
+        term = str(query or "").strip()
+        if not term:
+            raise ToolError("files.find needs a query: a name pattern like \"*.pdf\", "
+                            "or a word to look for inside the files")
+        if path:
+            roots = [self.resolve(path)]
+        else:
+            roots = self.search_roots()
+        n = max(1, min(int(limit or 25), 100))
+        wildcard = any(char in term for char in "*?[")
+        hits, scanned = [], 0
+        deadline = time.time() + int(seconds)
+        for root in roots:
+            if len(hits) >= n or time.time() > deadline or scanned >= max_files:
+                break
+            for dirpath, dirnames, filenames in os.walk(str(root)):
+                dirnames[:] = [d for d in sorted(dirnames)
+                               if d not in self.WALK_SKIP and not d.startswith(".")]
+                for name in sorted(filenames):
+                    scanned += 1
+                    if scanned > max_files or time.time() > deadline:
+                        break
+                    target = pathlib.Path(dirpath) / name
+                    by_name = (fnmatch.fnmatch(name.lower(), term.lower()) if wildcard
+                               else term.lower() in name.lower())
+                    hit = None
+                    if by_name:
+                        hit = {"path": str(target), "name": name, "why": "name"}
+                    elif content and target.suffix.lower() in self.TEXT_SUFFIXES:
+                        try:
+                            if target.stat().st_size <= max_bytes:
+                                text = target.read_text(encoding="utf-8", errors="replace")
+                                if term.lower() in text.lower():
+                                    line = next((row.strip() for row in text.splitlines()
+                                                 if term.lower() in row.lower()), "")
+                                    hit = {"path": str(target), "name": name,
+                                           "why": "content", "line": line[:200]}
+                        except OSError:
+                            pass
+                    if hit:
+                        try:
+                            stat = target.stat()
+                            hit["size"] = stat.st_size
+                            hit["modified"] = time.strftime(
+                                "%Y-%m-%d %H:%M", time.localtime(stat.st_mtime))
+                        except OSError:
+                            pass
+                        hits.append(hit)
+                        if len(hits) >= n:
+                            break
+        return {"query": term, "roots": [str(r) for r in roots], "scanned": scanned,
+                "count": len(hits), "results": hits,
+                "truncated": len(hits) >= n or scanned >= max_files
+                or time.time() > deadline}
 
     def agent_create(self, name, role, sector="command", emoji="\u2022",
                      topics="", tools=None, tier="tactical",

@@ -151,8 +151,8 @@ nav button[aria-current="false"]:hover{
   padding:1px 6px; border-radius:4px; color:var(--ink,#14151A);
 }
 #mx-body .mx-tip{
-  border-left:3px solid var(--crimson,#9E1B32); background:var(--surface,#F5F5F6);
-  padding:12px 14px; border-radius:0 var(--radius-sm,6px) var(--radius-sm,6px) 0; margin:0 0 14px;
+  background:var(--surface,#F5F5F6); border:1px solid var(--line-soft,#EAEBEF);
+  border-radius:var(--radius-sm,6px); padding:12px 15px; margin:0 0 14px;
 }
 #mx-pane{ display:none; } #mx-pane.mx-on{ display:block; }
 /* --- the change-log tab: inputs and a table, both inside #mx-body --- */
@@ -176,22 +176,32 @@ nav button[aria-current="false"]:hover{
 .mx-brief{ margin:0 0 20px; }
 .mx-brief-load{ color:var(--faint,#7A808A); font-size:13px; padding:8px 0; }
 .mx-verdict{
-  font:400 15px/1.55 var(--sans,system-ui); color:var(--ink,#14151A);
-  padding:12px 16px; border-radius:var(--radius,10px);
-  background:var(--surface,#F5F5F6);
-  border-left:3px solid var(--crimson,#9E1B32);
+  font:400 16px/1.55 var(--serif,Georgia,serif); color:var(--ink,#14151A);
+  padding:14px 17px; border-radius:var(--radius,10px);
+  background:rgba(158,27,50,.045);
+  border:1px solid rgba(158,27,50,.20);
 }
-.mx-verdict b{ color:var(--crimson-deep,#7A1226); }
+.mx-verdict b{ color:var(--crimson-deep,#7A1226); font-weight:600; }
 .mx-cards{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:10px; }
 @media (max-width:860px){ .mx-cards{ grid-template-columns:repeat(2,1fr); } }
 .mx-card{
   position:relative; overflow:hidden;
   background:var(--bg,#fff); border:1px solid var(--line,#DDDFE4);
   border-radius:var(--radius,10px); padding:12px 14px; box-shadow:var(--shadow);
+  transition:box-shadow .18s ease, border-color .18s ease;
 }
-.mx-card::before{ content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--line,#DDDFE4); }
-.mx-card.ok::before{ background:var(--ok,#15612F); }
-.mx-card.warn::before{ background:var(--crimson,#9E1B32); }
+.mx-card:hover{ box-shadow:0 6px 18px rgba(20,21,26,.09); border-color:rgba(20,21,26,.14); }
+/* State reads as a dot beside the label, not a colored stripe down the card
+   edge: the stripe is the most recognizable tell of a generated dashboard, and
+   a dot plus a word survives being printed in black and white. */
+.mx-card u::before{
+  content:""; display:inline-block; width:6px; height:6px; border-radius:50%;
+  background:var(--line,#DDDFE4); margin-right:6px; vertical-align:1px;
+}
+.mx-card.ok u{ color:var(--ok,#15612F); }
+.mx-card.ok u::before{ background:var(--ok,#15612F); }
+.mx-card.warn u{ color:var(--crimson,#9E1B32); }
+.mx-card.warn u::before{ background:var(--crimson,#9E1B32); }
 .mx-card u{
   display:block; text-decoration:none; font:600 11px/1.2 var(--sans,system-ui);
   letter-spacing:.06em; text-transform:uppercase; color:var(--muted,#575D67);
@@ -379,8 +389,10 @@ input::placeholder, textarea::placeholder{ color:var(--muted,#575D67); opacity:1
 .mx-prose li{margin:.18rem 0}
 .mx-prose code{font-size:12px;padding:1px 4px;border-radius:4px;background:rgba(20,21,26,.06)}
 .mx-prose blockquote{
-  margin:.45rem 0;padding:.4rem .7rem;border-left:3px solid var(--crimson,#9E1B32);
-  background:rgba(158,27,50,.04);color:var(--muted,#575D67);font-size:12.5px;
+  margin:.5rem 0;padding:.55rem .85rem;border:1px solid rgba(158,27,50,.18);
+  border-radius:var(--radius-sm,6px);
+  background:rgba(158,27,50,.045);color:var(--muted,#575D67);font-size:12.5px;
+  font-family:var(--serif,Georgia,serif);
 }
 .mx-prose hr{border:0;border-top:1px solid var(--line-soft);margin:.9rem 0}
 

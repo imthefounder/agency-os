@@ -217,7 +217,12 @@ class Agency(object):
         at once. Breadth, not decomposition.
         """
         if mode == "swarm":
-            size = max(2, min(int(team_size or self.config.get("max_parallel", 32) or 32), 64))
+            # A wall of agents is still bounded by the machine it runs on. The
+            # plan must not promise more seats than the host will carry, or a
+            # later honest "36 running at once" reads as a broken promise.
+            from .supervisor import host_ceiling
+            want = int(team_size or self.config.get("max_parallel", 32) or 32)
+            size = max(2, min(want, host_ceiling(), 64))
             picked = self.router.team(goal, size=size, floor=0.0)
             rows = [{"agent": agent.name, "task": self.lens_task(agent, goal)}
                     for agent, _score, _why in picked]
