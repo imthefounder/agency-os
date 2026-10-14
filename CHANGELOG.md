@@ -1,4 +1,24 @@
-﻿## 1.8.2 - the controls that did nothing, and the claims that were not true
+﻿## 1.8.3 - the file she could not open
+
+* **`start-megha.command` was committed without its executable bit.** Mode 100644 since
+  it was written, so on macOS a double-click answered "could not be executed because you
+  do not have appropriate privileges" - on the first thing anyone touches, in a file the
+  README tells them to double-click. The mode is 100755 now, so a clone or a zip download
+  arrives runnable. `megha.py` and `agency.py` are executable too, so `./megha.py doctor`
+  works the way their shebang promises.
+* **The README no longer dead-ends.** If a download ever strips the bit again, it gives
+  the two ways back: `bash start-megha.command`, which needs no permissions at all and is
+  the one to read out over the phone, or `chmod +x start-megha.command` once.
+* **`tests/test_launchers.py` is the new tripwire.** It checks the exec bit is in git,
+  that `start-megha.command` and the Python entry points carry no CRLF (a CRLF shebang is
+  a "bad interpreter" with no hint about why), that the launcher runs from its own folder
+  whichever directory the Finder hands it, that a Mac without Python gets a sentence and a
+  python.org link rather than a stack trace, and that the shell can parse it.
+
+Verified: `doctor` 16/16; `tests/test_launchers.py` - 10 tests, 0 failures, 1 skipped on
+Windows (it asserts the POSIX mode bit on disk, which Windows does not have).
+
+## 1.8.2 - the controls that did nothing, and the claims that were not true
 
 * **"Whole bench" moved nothing.** The three shapes above the job box - One agent, A team,
   Whole bench - only recoloured themselves. The Agents box sat at 36 whichever you picked,

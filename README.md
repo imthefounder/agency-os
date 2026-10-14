@@ -25,8 +25,22 @@ Python 3.8 or newer, and that is the whole install list. No pip, no node, no Doc
 Python, verifies the install, opens the dashboard at `http://127.0.0.1:8765`, and
 prints how to stop it.
 
-**macOS.** Double-click **`start-megha.command`** (first time only: right-click,
-Open, to get past Gatekeeper). It does the same thing.
+**macOS.** Double-click **`start-megha.command`**. The first time, macOS may ask
+twice — right-click the file, choose **Open**, then **Open** again. That clears
+Gatekeeper for good. It does the same thing the Windows file does.
+
+If macOS says the file **cannot be executed** or **you do not have appropriate
+privileges**, the download stripped the file's executable bit. Two ways back, no
+apologies needed:
+
+```bash
+cd ~/Downloads/meg-ha-os     # wherever you unzipped it
+bash start-megha.command     # runs it, no permissions needed at all
+```
+
+```bash
+chmod +x start-megha.command # or give the bit back, once, then double-click
+```
 
 **Any terminal, any OS.**
 
