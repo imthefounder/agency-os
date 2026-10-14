@@ -238,7 +238,7 @@
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
   hr.sep{border:0;border-top:1px solid var(--line-soft);margin:1.1rem 0}
 </style>
-<link rel="stylesheet" href="/static/dashboard-extras.css?v=20261013">
+<link rel="stylesheet" href="/static/dashboard-extras.css?v=20261013b">
 </head>
 <body>
 <header class="bar hound">
@@ -517,6 +517,14 @@ pages.command = function (root) {
       $("#job-panel").style.display = "";
       $("#job-title").textContent = "Run " + out.job;
       $("#job-body").innerHTML = `<div class="empty">Dispatching ${esc(mode === "single" ? "one agent" : $("#width").value + " agents")}…</div>`;
+      // The job is away, so the box is free: clear it for the next one. (On the
+      // error path below the text is left alone, so nothing typed is ever lost.)
+      $("#goal").value = "";
+      $("#goal").blur();
+      // The run panel sits under the bench, and the bench is every tag on the
+      // roster - tall enough to push the panel below the fold on a laptop. Put
+      // it where the eye already is rather than hoping it gets scrolled to.
+      $("#job-panel").scrollIntoView({behavior: "smooth", block: "center"});
       watchJob(out.job);
     } catch (e) { toast("Could not start: " + e.message); }
     $("#run").disabled = false;
@@ -1179,6 +1187,6 @@ window.addEventListener("hashchange", () => {
   }, 5000);
 })();
 </script>
-<script src="/static/dashboard-extras.js?v=20261013"></script>
+<script src="/static/dashboard-extras.js?v=20261013b"></script>
 </body>
 </html>

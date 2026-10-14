@@ -240,3 +240,20 @@ input::placeholder, textarea::placeholder{ color:var(--muted,#575D67); opacity:1
   }
   html[data-theme="auto"], html[data-theme="auto"] body{ background:#fff !important; color:#14151A !important; }
 }
+
+/* 7. THE RUN PANEL HAS TO BE ON SCREEN WHEN YOU PRESS RUN -------------- */
+/* The panel that reports a run opens below the bench, and the bench lists
+   every agent on the roster. Fifty-odd tags is taller than a laptop viewport,
+   so the thing you actually came to watch appeared off-screen. Cap the bench so
+   the page stays a page, and give the run panel an accent bar so the eye lands
+   on it the moment it appears. scroll-margin-top keeps its title clear of the
+   sticky header after the composer scrolls it into view. */
+#bench{
+  max-height:340px;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+#job-panel{
+  scroll-margin-top:84px;
+  box-shadow:inset 3px 0 0 var(--crimson,#9E1B32), var(--shadow);
+}
