@@ -240,6 +240,13 @@
   function j(path) {
     return fetch(path).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
   }
+  function pj(path, body) {
+    return fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  }
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -364,12 +371,302 @@
     });
   }
 
+  /* ---- 6. MARKDOWN, RENDERED PROPERLY ----------------------------- */
+  // The deliverable used to be shown as preformatted text: faithful, and
+  // unreadable. Everything is escaped FIRST, so the only markup that can exist
+  // in the output is the markup added below - a deliverable cannot inject
+  // anything into the page.
+  function mdToHtml(src) {
+    var lines = esc(src).split(/\r?\n/);
+    var out = [], list = null, para = [];
+    function flush() { if (para.length) { out.push("<p>" + para.join(" ") + "</p>"); para = []; } }
+    function shut() { if (list) { out.push("</" + list + ">"); list = null; } }
+    function inline(s) {
+      return s
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/(^|[\s(])\*([^*\n]+)\*/g, "$1<em>$2</em>")
+        .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    }
+    for (var i = 0; i < lines.length; i++) {
+      var t = lines[i].trim();
+      if (!t) { flush(); shut(); continue; }
+      var h = t.match(/^(#{1,4})\s+(.*)$/);
+      if (h) {
+        flush(); shut();
+        var lv = h[1].length + 1;
+        out.push("<h" + lv + ">" + inline(h[2]) + "</h" + lv + ">");
+        continue;
+      }
+      if (/^(-{3,}|\*{3,}|_{3,})$/.test(t)) { flush(); shut(); out.push("<hr>"); continue; }
+      if (/^&gt;\s?/.test(t)) {
+        flush(); shut();
+        out.push("<blockquote>" + inline(t.replace(/^&gt;\s?/, "")) + "</blockquote>");
+        continue;
+      }
+      if (/^[-*+]\s+/.test(t)) {
+        flush();
+        if (list !== "ul") { shut(); out.push("<ul>"); list = "ul"; }
+        out.push("<li>" + inline(t.replace(/^[-*+]\s+/, "")) + "</li>");
+        continue;
+      }
+      if (/^\d+[.)]\s+/.test(t)) {
+        flush();
+        if (list !== "ol") { shut(); out.push("<ol>"); list = "ol"; }
+        out.push("<li>" + inline(t.replace(/^\d+[.)]\s+/, "")) + "</li>");
+        continue;
+      }
+      para.push(inline(t));
+    }
+    flush(); shut();
+    return out.join("\n");
+  }
+
+  /* ---- 7. THE DELIVERABLE, MADE READABLE --------------------------- */
+  function renderDeliverable() {
+    // Two places show a deliverable and they share no id: the live job panel
+    // uses #deliv, the Runs page renders div.deliverable with no id at all.
+    var nodes = document.querySelectorAll(".deliverable");
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.getAttribute("data-mx") === "1") continue;
+      var pre = el.querySelector("pre");
+      var raw = pre ? pre.textContent : el.textContent;
+      if (!raw || !raw.replace(/\s/g, "")) continue;
+      el.setAttribute("data-mx", "1");
+      el.className = "deliverable mx-prose";
+      el.innerHTML = mdToHtml(raw);
+    }
+  }
+
+  /* ---- 8. PAGES: click a page, change it, save it ------------------ */
+  // Nothing in the workplace was clickable before this: you could read it and
+  // not touch it. These are her notes, docs and vault pages, opened in place.
+  function pagePages(root) {
+    root.innerHTML =
+      '<div class="head"><h1>Pages</h1><div class="sub">Every page in your workplace you can open and change \u2014 notes, docs, the vault. Saving keeps the previous version.</div></div>' +
+      '<div class="grid-2" style="margin-top:1.1rem">' +
+        '<section class="panel"><header><h3>Open a page</h3><span class="right faint" id="pg-sub"></span></header>' +
+          '<div class="body"><input id="pg-q" class="mx-input" placeholder="Search by name or folder\u2026" autocomplete="off"><div id="pg-list" class="mx-files"></div></div>' +
+        '</section>' +
+        '<section class="panel"><header><h3 id="pg-title">Nothing open yet</h3><span class="right faint" id="pg-meta"></span></header>' +
+          '<div class="body" id="pg-body"><div class="empty">Pick a page on the left. You can read it, edit it, and save it \u2014 the old version is kept.</div></div>' +
+        '</section>' +
+      "</div>";
+
+    var all = [];
+    function draw(q) {
+      var host = root.querySelector("#pg-list");
+      if (!host) return;
+      var needle = (q || "").toLowerCase();
+      var rows = all.filter(function (f) {
+        return !needle || f.path.toLowerCase().indexOf(needle) >= 0;
+      });
+      if (!rows.length) { host.innerHTML = '<div class="empty">Nothing matches that.</div>'; return; }
+      var byFolder = {};
+      rows.forEach(function (f) { (byFolder[f.folder] = byFolder[f.folder] || []).push(f); });
+      host.innerHTML = Object.keys(byFolder).map(function (folder) {
+        return '<h4 class="mx-fold">' + esc(folder) + "</h4>" + byFolder[folder].map(function (f) {
+          var when = "";
+          try { when = new Date(f.edited * 1000).toLocaleDateString(); } catch (e) { when = ""; }
+          return '<button class="mx-file" data-path="' + esc(f.path) + '">' +
+                   '<u>' + esc(f.name) + "</u><s>" + esc(f.words) + " words \u00b7 " + esc(when) + "</s></button>";
+        }).join("");
+      }).join("");
+      Array.prototype.forEach.call(host.querySelectorAll(".mx-file"), function (b) {
+        b.onclick = function () { open(b.getAttribute("data-path"), b); };
+      });
+    }
+
+    function open(path, btn) {
+      var host = root.querySelector("#pg-list");
+      Array.prototype.forEach.call(host ? host.querySelectorAll(".mx-file") : [], function (x) {
+        x.classList.toggle("on", x === btn);
+      });
+      root.querySelector("#pg-title").textContent = path.split("/").pop();
+      root.querySelector("#pg-body").innerHTML = '<div class="empty">Opening\u2026</div>';
+      j("/api/file?path=" + encodeURIComponent(path)).then(function (d) {
+        if (!root.querySelector("#pg-body")) return;              // page was left
+        if (!d || d.error) {
+          root.querySelector("#pg-body").innerHTML = '<div class="empty">Could not open that page.</div>';
+          return;
+        }
+        root.querySelector("#pg-meta").textContent = d.lines + " lines";
+        root.querySelector("#pg-body").innerHTML =
+          '<textarea id="pg-text" class="mx-editor" spellcheck="false"></textarea>' +
+          '<div class="row" style="margin-top:.6rem"><span class="faint" id="pg-note"></span><span class="right"></span>' +
+          '<button id="pg-save" class="primary">Save</button></div>' +
+          '<p class="faint mx-hint">Saving keeps the version you replace in <span class="mono">archive/edits/</span>. Nothing is overwritten, and nothing is ever deleted.</p>';
+        var ta = root.querySelector("#pg-text");
+        ta.value = d.text;
+        var note = root.querySelector("#pg-note");
+        function words() { note.textContent = (ta.value.trim() ? ta.value.trim().split(/\s+/).length : 0) + " words"; }
+        words();
+        ta.oninput = words;
+        root.querySelector("#pg-save").onclick = function () {
+          var btnSave = root.querySelector("#pg-save");
+          btnSave.disabled = true;
+          pj("/api/file", {path: d.path, text: ta.value}).then(function (r) {
+            btnSave.disabled = false;
+            if (!r || r.error) { toast("Could not save"); return; }
+            if (r.unchanged) { toast("No changes to save"); return; }
+            toast(r.archived ? "Saved \u00b7 previous version kept" : "Saved");
+            if (r.archived) root.querySelector("#pg-meta").textContent = d.lines + " lines \u00b7 kept a copy";
+          });
+        };
+      });
+    }
+
+    j("/api/files").then(function (d) {
+      var host = root.querySelector("#pg-list");
+      if (!host) return;
+      all = (d && d.files) || [];
+      if (!all.length) { host.innerHTML = '<div class="empty">No pages yet. Run a job and a deliverable lands here.</div>'; return; }
+      root.querySelector("#pg-sub").textContent = all.length + " pages";
+      draw("");
+      var q = root.querySelector("#pg-q");
+      if (q) q.oninput = function () { draw(q.value); };
+    });
+  }
+
+  /* ---- 9. SETTINGS EXTRAS: the tools she uses, and her own schedule - */
+  function servicesPanel() {
+    return '<section class="panel mx-wide" id="mx-services"><header><h3>Services</h3>' +
+           '<span class="right faint" id="sv-sub"></span></header><div class="body">' +
+           '<p class="sub mx-pad">The tools a fund partner already lives in. Where the workplace can take a file, it says how; where it cannot, it says that too \u2014 no integration is claimed that does not exist.</p>' +
+           '<input id="sv-q" class="mx-input" placeholder="Search services\u2026" autocomplete="off">' +
+           '<div id="sv-list"></div></div></section>';
+  }
+
+  function drawServices(root) {
+    var host = root.querySelector("#sv-list");
+    if (!host || !window.__mxCatalog) return;
+    var needle = ((root.querySelector("#sv-q") || {}).value || "").toLowerCase();
+    var cat = window.__mxCatalog, shown = 0, html = "";
+    Object.keys(cat).forEach(function (group) {
+      var rows = cat[group].filter(function (s) {
+        return !needle || (s.name + " " + s.what + " " + s.why).toLowerCase().indexOf(needle) >= 0;
+      });
+      if (!rows.length) return;
+      shown += rows.length;
+      html += '<h4 class="mx-fold">' + esc(group) + ' <span class="tag">' + rows.length + "</span></h4>" +
+        '<div class="mx-sv-grid">' + rows.map(function (s) {
+          return '<div class="mx-sv"><b>' + esc(s.name) + "</b><s>" + esc(s.what) + "</s>" +
+                 '<em>' + esc(s.why) + "</em>" +
+                 '<span class="mx-cx"><u>how to connect</u>' + esc(s.connect) +
+                 (s.docs ? ' <a href="' + esc(s.docs) + '" target="_blank" rel="noopener">site</a>' : "") + "</span></div>";
+        }).join("") + "</div>";
+    });
+    host.innerHTML = shown ? html : '<div class="empty">No service matches that.</div>';
+    var sub = root.querySelector("#sv-sub");
+    if (sub) sub.textContent = shown + " of " + Object.keys(cat).reduce(function (a, k) { return a + cat[k].length; }, 0);
+  }
+
+  function jobsPanel() {
+    return '<section class="panel mx-wide" id="mx-jobs"><header><h3>Your schedule</h3>' +
+           '<span class="right faint" id="jb-sub"></span></header><div class="body">' +
+           '<p class="sub mx-pad">A standing job runs on its own, on the interval you set, and files the result in the journal like any other run. Nothing is sent anywhere without your approval.</p>' +
+           '<div class="mx-form">' +
+             '<input id="jb-name" placeholder="Name it (Monday brief)">' +
+             '<input id="jb-every" type="number" min="1" max="720" value="168" style="width:86px" title="hours between runs">' +
+             '<span class="faint" style="font-size:12px">hours</span>' +
+             '<input id="jb-agent" placeholder="@agent (optional)" style="width:150px">' +
+             '<input id="jb-goal" placeholder="What it should do each time\u2026" class="mx-grow">' +
+             '<button id="jb-add" class="primary">Add</button>' +
+           "</div>" +
+           '<div id="jb-list"></div></div></section>';
+  }
+
+  function drawJobs(root) {
+    var host = root.querySelector("#jb-list");
+    if (!host) return;
+    j("/api/jobs").then(function (d) {
+      if (!root.querySelector("#jb-list")) return;
+      var jobs = (d && d.jobs) || (Array.isArray(d) ? d : []);
+      var sub = root.querySelector("#jb-sub");
+      if (sub) sub.textContent = jobs.length ? jobs.length + " standing" : "none yet";
+      host.innerHTML = jobs.length ? '<div class="mx-jobs">' + jobs.map(function (jo) {
+        var every = Number(jo.every_hours || 0);
+        return '<div class="mx-job"><b>' + esc(jo.name) + "</b>" +
+               '<s>' + esc(every ? ("every " + every + "h") : "manual") + (jo.agent ? " \u00b7 @" + esc(jo.agent) : "") + "</s>" +
+               "<em>" + esc(jo.goal || "") + "</em>" +
+               '<button class="mx-run" data-name="' + esc(jo.name) + '">Run now</button></div>';
+      }).join("") + "</div>" : '<div class="empty">No standing jobs yet. The example above is a good first one.</div>';
+      Array.prototype.forEach.call(host.querySelectorAll(".mx-run"), function (b) {
+        b.onclick = function () {
+          b.disabled = true;
+          pj("/api/job_run", {name: b.getAttribute("data-name")}).then(function (r) {
+            b.disabled = false;
+            toast(r && r.job ? "Running " + r.job : "Could not start that");
+          });
+        };
+      });
+    });
+  }
+
+  function settingsExtras(root) {
+    if (root.querySelector("#mx-services")) return;
+    var html = servicesPanel() + jobsPanel();
+    root.insertAdjacentHTML("beforeend", html);
+    j("/api/services").then(function (d) {
+      window.__mxCatalog = (d && d.catalog) || {};
+      drawServices(root);
+    });
+    var q = root.querySelector("#sv-q");
+    if (q) q.oninput = function () { drawServices(root); };
+    drawJobs(root);
+    var add = root.querySelector("#jb-add");
+    if (add) add.onclick = function () {
+      var name = (root.querySelector("#jb-name").value || "").trim();
+      var goal = (root.querySelector("#jb-goal").value || "").trim();
+      if (!name || !goal) { toast("A name and what it should do first"); return; }
+      add.disabled = true;
+      pj("/api/job", {
+        name: name, goal: goal,
+        agent: (root.querySelector("#jb-agent").value || "").replace(/^@/, "").trim() || null,
+        every_hours: Number(root.querySelector("#jb-every").value || 168)
+      }).then(function (r) {
+        add.disabled = false;
+        if (!r || r.error) { toast("Could not add that"); return; }
+        root.querySelector("#jb-name").value = "";
+        root.querySelector("#jb-goal").value = "";
+        toast("Added \u00b7 it will run on its own");
+        drawJobs(root);
+      });
+    };
+  }
+
   function install() {
     if (typeof pages === "undefined" || typeof go === "undefined") return;
     // Assigned in the same shape as every other page in index.html — the
     // dashboard's wiring test asserts `pages.<tab> = function` for each rail
     // button, and this page simply lives in the second script file.
     pages.vault = function (root) { pageVault(root); };
+    pages.pages = function (root) { pagePages(root); };
+
+    // Settings already exists and works. These two sections are appended to the
+    // bottom of it rather than replacing anything: the tools she uses daily, and
+    // her own standing jobs.
+    var setBase = pages.settings;
+    if (setBase && !setBase.__mxExtra) {
+      var setWrapped = function (root) {
+        setBase(root);
+        try { settingsExtras(root); } catch (e) { /* a broken section must not take Settings down */ }
+      };
+      setWrapped.__mxExtra = true;
+      pages.settings = setWrapped;
+    }
+
+    // The deliverable is written in markdown and was displayed as preformatted
+    // text. Repaint it the moment the app paints it, and again on a slow timer
+    // in case a paint path is ever added that this does not wrap.
+    if (typeof window.paintActiveJob === "function" && !window.paintActiveJob.__mxPretty) {
+      var paintBase = window.paintActiveJob;
+      var paintWrapped = function (job) { paintBase(job); renderDeliverable(); };
+      paintWrapped.__mxPretty = true;
+      window.paintActiveJob = paintWrapped;
+    }
+    setInterval(renderDeliverable, 1200);
 
     // the rail carries a count only when something actually needs you
     j("/api/vault").then(function (v) {

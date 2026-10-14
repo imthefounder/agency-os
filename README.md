@@ -175,6 +175,17 @@ rising orphan rate means ingesting is running without linking, which is how a
 knowledge base quietly stops being useful while still looking busy. The cure is
 a linking pass, not more notes.
 
+## Pages: the part you can change
+
+The vault is the workplace's memory; **Pages** is where you edit your own writing.
+Every markdown file it is allowed to touch - `vault/`, `docs/`, `notes/`,
+`outbox/` - is listed with its word count, searchable by name or folder, and
+clickable. Open one and you get an editor.
+
+Two limits, both there so you can never lose work: a page must resolve inside the
+workplace, and every save archives the previous version under `archive/edits/`
+before writing. Nothing is overwritten in place, and nothing is ever deleted.
+
 ## How a run actually goes
 
 ```

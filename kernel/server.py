@@ -152,6 +152,101 @@ def make_handler(config, runner, web_dir):
             except ValueError:
                 return {k: v[0] for k, v in urllib.parse.parse_qs(raw).items()}
 
+        # --- reading and editing the workplace's own writing -----------------
+        # Most of the dashboard is read-only: you can see what the workplace
+        # did, but not change it. Notes are the exception. These helpers let a
+        # page be clicked and edited, with two hard limits that exist so nobody
+        # can lose work - a path must resolve inside the workplace and inside
+        # one of the writing folders, and every save archives the previous
+        # version first. Nothing here is overwritten in place, let alone
+        # deleted. (Same rule as the rest of the system: nothing is ever
+        # deleted, so a save is really an append with a tidy name.)
+
+        EDIT_ROOTS = ("vault", "notes", "docs", "outbox")
+
+        def _edit_target(self, config, rel):
+            """Resolve a client-supplied path, or return None if it escapes."""
+            rel = str(rel or "").strip().replace("\\", "/").lstrip("/")
+            if not rel or not rel.lower().endswith(".md"):
+                return None
+            root = pathlib.Path(config.root).resolve()
+            target = (root / rel).resolve()
+            if root not in target.parents:
+                return None
+            if target.relative_to(root).parts[0].lower() not in self.EDIT_ROOTS:
+                return None
+            return target
+
+        def _files(self, config):
+            """Every markdown page she is allowed to open, most recent first."""
+            root = pathlib.Path(config.root)
+            out = []
+            for top in self.EDIT_ROOTS:
+                base = root / top
+                if not base.is_dir():
+                    continue
+                for path in sorted(base.rglob("*.md")):
+                    if not path.is_file():
+                        continue
+                    try:
+                        stat = path.stat()
+                        text = path.read_text(encoding="utf-8", errors="replace")
+                    except OSError:
+                        continue
+                    out.append({
+                        "path": path.relative_to(root).as_posix(),
+                        "name": path.name,
+                        "folder": top,
+                        "words": len(text.split()),
+                        "bytes": stat.st_size,
+                        "edited": stat.st_mtime,
+                    })
+            out.sort(key=lambda row: row["edited"], reverse=True)
+            return {"files": out, "roots": list(self.EDIT_ROOTS)}
+
+        def _file_read(self, config, rel):
+            target = self._edit_target(config, rel)
+            if target is None:
+                return self._json({"error": "not an editable page"}, 400)
+            if not target.exists():
+                return self._json({"error": "no such page"}, 404)
+            root = pathlib.Path(config.root)
+            text = target.read_text(encoding="utf-8", errors="replace")
+            stat = target.stat()
+            return self._json({
+                "path": target.relative_to(root).as_posix(),
+                "text": text,
+                "lines": text.count("\n") + 1,
+                "edited": stat.st_mtime,
+            })
+
+        def _file_write(self, config, body):
+            target = self._edit_target(config, body.get("path"))
+            if target is None:
+                return self._json({"error": "not an editable page"}, 400)
+            text = body.get("text")
+            if not isinstance(text, str):
+                return self._json({"error": "text required"}, 400)
+            if len(text) > 400000:
+                return self._json({"error": "too large"}, 413)
+            root = pathlib.Path(config.root)
+            archived = None
+            if target.exists():
+                old = target.read_text(encoding="utf-8", errors="replace")
+                if old == text:
+                    return self._json({"path": target.relative_to(root).as_posix(),
+                                       "saved": True, "unchanged": True})
+                stamp = time.strftime("%Y%m%d-%H%M%S")
+                keep = root / "archive" / "edits" / ("%s-%s" % (stamp, target.name))
+                keep.parent.mkdir(parents=True, exist_ok=True)
+                keep.write_text(old, encoding="utf-8")
+                archived = keep.relative_to(root).as_posix()
+            else:
+                target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(text, encoding="utf-8")
+            return self._json({"path": target.relative_to(root).as_posix(),
+                               "saved": True, "archived": archived})
+
         def _events(self, config, runner):
             """One long-lived connection, pushed from here. No polling storm."""
             self.send_response(200)
@@ -271,6 +366,13 @@ def make_handler(config, runner, web_dir):
                 report["state"] = state
                 report["why"] = why
                 return self._json(report)
+            if path == "/api/services":
+                from .services import catalog
+                return self._json({"catalog": catalog()})
+            if path == "/api/files":
+                return self._json(self._files(config))
+            if path == "/api/file":
+                return self._file_read(config, (query.get("path") or [""])[0])
             if path == "/api/events":
                 return self._events(config, runner)
             return self._json({"error": "unknown route"}, 404)
@@ -323,6 +425,8 @@ def make_handler(config, runner, web_dir):
                 from .inbox import Inbox
                 row = Inbox(config.inbox_file).complete(body.get("id") or "")
                 return self._json(row or {"error": "unknown task"}, 200 if row else 404)
+            if path == "/api/file":
+                return self._file_write(config, body)
             if path == "/api/job":
                 from .jobs import Jobs
                 name = (body.get("name") or "").strip()

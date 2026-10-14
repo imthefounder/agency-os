@@ -257,3 +257,110 @@ input::placeholder, textarea::placeholder{ color:var(--muted,#575D67); opacity:1
   scroll-margin-top:84px;
   box-shadow:inset 3px 0 0 var(--crimson,#9E1B32), var(--shadow);
 }
+
+/* 8. PAGES, SERVICES, SCHEDULE, AND A DELIVERABLE YOU CAN READ --------- */
+/* The dashboard could be read but not touched. These are the pieces that make
+   it clickable: her pages opened in place, the services she already lives in,
+   her own standing jobs, and a deliverable set as prose instead of a wall of
+   monospace. Additive throughout - no existing rule is overridden. */
+
+.mx-input{
+  width:100%;padding:.5rem .65rem;margin:.35rem 0 .7rem;
+  border:1px solid var(--line-soft);border-radius:var(--radius-sm);
+  background:var(--surface);color:inherit;font:inherit;font-size:13px;
+}
+.mx-input:focus{outline:2px solid rgba(158,27,50,.28);outline-offset:1px;border-color:var(--crimson,#9E1B32)}
+
+.mx-fold{
+  margin:.85rem 0 .4rem;font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--muted,#575D67);display:flex;align-items:center;gap:.4rem;
+}
+.mx-fold:first-child{margin-top:.2rem}
+
+/* the page list: real buttons, so they are clickable and keyboard-reachable.
+   The global rule up top paints every button burgundy with !important, which
+   made a list of pages look like every row was selected. Rows are selection
+   controls, not actions, so they override it deliberately. */
+.mx-files{max-height:52vh;overflow:auto;padding-right:.2rem}
+.mx-files .mx-file{
+  display:block;width:100%;text-align:left;cursor:pointer;
+  padding:.55rem .65rem;margin:.25rem 0;border-radius:var(--radius-sm);
+  background:transparent !important;color:var(--ink,#14151A) !important;
+  border:1px solid transparent !important;
+}
+.mx-files .mx-file u{display:block;text-decoration:none;font-size:13px;font-weight:600;color:inherit}
+.mx-files .mx-file s{display:block;text-decoration:none;font-size:11.5px;color:var(--muted,#575D67);margin-top:2px}
+.mx-files .mx-file:hover{background:rgba(158,27,50,.05) !important;border-color:var(--line-soft) !important}
+.mx-files .mx-file.on{
+  background:rgba(158,27,50,.09) !important;color:var(--ink,#14151A) !important;
+  border-color:rgba(158,27,50,.35) !important;box-shadow:inset 3px 0 0 var(--crimson,#9E1B32);
+}
+.mx-files .mx-file.on u{color:var(--crimson,#9E1B32)}
+
+.mx-editor{
+  width:100%;min-height:46vh;resize:vertical;
+  padding:.7rem .8rem;border:1px solid var(--line-soft);border-radius:var(--radius-sm);
+  background:var(--surface);color:inherit;font-size:13px;line-height:1.6;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+.mx-editor:focus{outline:2px solid rgba(158,27,50,.28);outline-offset:1px;border-color:var(--crimson,#9E1B32)}
+.mx-hint{margin:.5rem 0 0;font-size:11.5px;line-height:1.5}
+
+.mx-pad{padding:0 .1rem}
+.mx-sv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.5rem}
+.mx-sv{border:1px solid var(--line-soft);border-radius:var(--radius-sm);padding:.6rem .7rem;background:var(--surface)}
+.mx-sv b{display:block;font-size:13px}
+.mx-sv s{display:block;text-decoration:none;font-size:12px;color:var(--muted,#575D67);margin:2px 0 4px}
+.mx-sv em{display:block;font-style:normal;font-size:12px;line-height:1.5}
+.mx-cx{display:block;margin-top:.45rem;padding-top:.45rem;border-top:1px dashed var(--line-soft);font-size:11.5px;color:var(--muted,#575D67);line-height:1.5}
+.mx-cx u{display:block;text-decoration:none;text-transform:uppercase;letter-spacing:.07em;font-size:10px;margin-bottom:2px}
+
+.mx-form{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;margin:.2rem 0 .8rem}
+.mx-form input{
+  padding:.45rem .55rem;border:1px solid var(--line-soft);border-radius:var(--radius-sm);
+  background:var(--surface);color:inherit;font:inherit;font-size:12.5px;min-width:0;
+}
+.mx-form input:focus{outline:2px solid rgba(158,27,50,.28);outline-offset:1px}
+.mx-grow{flex:1 1 220px}
+.mx-jobs{max-height:40vh;overflow:auto}
+.mx-job{
+  display:grid;grid-template-columns:1fr auto;gap:.15rem .6rem;align-items:center;
+  border:1px solid var(--line-soft);border-radius:var(--radius-sm);padding:.55rem .65rem;margin:.3rem 0;
+}
+.mx-job b{font-size:13px}
+.mx-job s{text-decoration:none;font-size:11.5px;color:var(--muted,#575D67)}
+.mx-job em{grid-column:1/-1;font-style:normal;font-size:12px;line-height:1.5;color:var(--muted,#575D67)}
+.mx-run{
+  background:transparent !important;color:var(--ink,#14151A) !important;
+  cursor:pointer;padding:.32rem .6rem;font:inherit;font-size:12px;
+  border-radius:var(--radius-sm);border:1px solid var(--line-soft) !important;
+}
+.mx-run:hover{border-color:var(--crimson,#9E1B32) !important;color:var(--crimson,#9E1B32) !important}
+
+/* the deliverable, set as prose */
+.mx-prose{max-height:58vh;overflow:auto;line-height:1.62;font-size:13.5px}
+.mx-prose>h2,.mx-prose>h3,.mx-prose>h4{margin:1rem 0 .35rem;font-size:14px}
+.mx-prose>h2:first-child{margin-top:0}
+.mx-prose p{margin:.5rem 0}
+.mx-prose ul,.mx-prose ol{margin:.4rem 0 .6rem;padding-left:1.15rem}
+.mx-prose li{margin:.18rem 0}
+.mx-prose code{font-size:12px;padding:1px 4px;border-radius:4px;background:rgba(20,21,26,.06)}
+.mx-prose blockquote{
+  margin:.45rem 0;padding:.4rem .7rem;border-left:3px solid var(--crimson,#9E1B32);
+  background:rgba(158,27,50,.04);color:var(--muted,#575D67);font-size:12.5px;
+}
+.mx-prose hr{border:0;border-top:1px solid var(--line-soft);margin:.9rem 0}
+
+/* 9. A LITTLE POLISH ACROSS EVERY TAB ---------------------------------- */
+/* Even rhythm and legible empty states, so no tab reads as unfinished. */
+.sub{color:var(--muted,#575D67);font-size:12.5px;line-height:1.55}
+.empty{
+  padding:1.1rem;border:1px dashed var(--line-soft);border-radius:var(--radius-sm);
+  color:var(--muted,#575D67);font-size:12.5px;line-height:1.55;text-align:center;
+}
+.panel>.body>.empty{margin:.2rem 0}
+.mx-wide{margin-top:1.1rem}
+@media (max-width:1000px){
+  .mx-files{max-height:none}
+  .mx-editor{min-height:38vh}
+}

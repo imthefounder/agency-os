@@ -15,6 +15,7 @@ inbox/tasks.jsonl
 jobs.json
 profile/*.local.md
 runtime/
+archive/edits/
 
 # --- python ---
 __pycache__/

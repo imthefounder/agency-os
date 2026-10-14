@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.3.0 - you can touch it now
+
+* **Pages.** Every markdown page in the workplace - vault, docs, notes, outbox - is
+  listed, searchable, and clickable. Opening one gives you an editor. Saving keeps
+  the previous version in `archive/edits/` first, always, because nothing here is
+  overwritten in place, let alone deleted.
+* **Settings says what it connects to.** A catalogue of the tools a partner already
+  lives in - Calendly, Notion, Slack, Linear, Google Workspace, Stripe and 48 more
+  across 13 categories - each with what it is for and the file-based way to feed it in.
+* **Your schedule.** Standing jobs, created from the dashboard: a name, the goal in
+  plain English, how often. Run one now to see it work before you trust it to a timer.
+* **Deliverables are readable.** A finished run rendered as preformatted text and
+  read as a wall. It is set as prose now - headings, lists, pull-quotes, links.
+* **Two tests stopped assuming your machine.** The credential tripwire caught its own
+  test fixture once that fixture became a tracked file, so the fixture builds its key
+  at runtime instead of holding one; and "no key means offline" now runs against a
+  scratch root rather than assuming the developer has no `.env`.
+
 ## 1.2.0 - the vault, a briefing, and two lies removed
 
 * **The vault: a self-maintaining knowledge base.** `vault/` holds plain markdown
