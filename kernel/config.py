@@ -137,6 +137,21 @@ class Config:
         "IMAP_PASS", "SLACK_WEBHOOK_URL", "CALENDAR_FILE", "MAILBOX_FILE",
     )
 
+    def env_writable(self, name):
+        """Whether a name may be written to .env.
+
+        The fixed list covers the runtime's own settings. Tool keys are the
+        catalogue's derived names, so a per-tool key box in the dashboard can
+        only ever write that tool's variable, and nothing else.
+        """
+        if name in self.ENV_WRITABLE:
+            return True
+        try:
+            from .services import env_names
+            return name in env_names()
+        except Exception:
+            return False
+
     def env_path(self):
         return self.path(".env")
 
@@ -210,7 +225,7 @@ class Config:
             written, refused, cleared = [], [], []
             for raw_name, raw_value in (updates or {}).items():
                 name = str(raw_name).strip().upper()
-                if name != str(raw_name).strip() or name not in self.ENV_WRITABLE:
+                if name != str(raw_name).strip() or not self.env_writable(name):
                     refused.append(str(raw_name))
                     continue
                 value = str(raw_value or "").strip()

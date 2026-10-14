@@ -186,6 +186,25 @@ Two limits, both there so you can never lose work: a page must resolve inside th
 workplace, and every save archives the previous version under `archive/edits/`
 before writing. Nothing is overwritten in place, and nothing is ever deleted.
 
+The list and the editor fill the window rather than sitting in a letterbox, and the
+`⛶` button lifts the editor out of the layout entirely when a long page needs all of
+it. Escape puts it back.
+
+## Services: one box per tool, and the key stays yours
+
+Settings lists the tools a fund partner already lives in - Calendly, Notion, Slack,
+Linear, Google Workspace, Stripe and forty-nine more. Each one gets a box to paste a
+key into, because the point of the screen is to hand over a credential, not to read a
+brochure.
+
+A key is written to `.env` beside `megha.py`, which is never committed, and it is read
+back masked only - the value never returns to the page, a toast, or the journal. The
+variable each key is stored under is derived from the tool, so a box can only ever
+write that tool's own name: `PATH`, `LD_PRELOAD` and everything else are refused in the
+config layer rather than merely left off the screen. Type `-` to clear one.
+
+Standing jobs live on **Command**, next to the box where you run something once.
+
 ## How a run actually goes
 
 ```

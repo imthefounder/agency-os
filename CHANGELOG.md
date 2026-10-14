@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.4.0 - the keys are yours
+
+* **Every tool takes a key.** Settings used to list the fifty-four services with a blurb
+  and a link to each vendor's site. It gives each of the fifty-four a key box instead,
+  because the point of the screen is to hand over a credential, not to read a brochure.
+  A key is written to `.env` next to `megha.py`, never to the repository, and it is read
+  back masked only - the value never returns to the page. Type `-` to clear one.
+* **The writable set is closed.** The variable a key lives in is derived from the tool,
+  so a key box can only ever write that tool's own name - `PATH`, `LD_PRELOAD` and
+  everything else are refused in the config layer, not merely left off the screen.
+* **Pages take the screen.** The page you opened sat in a letterbox you scrolled inside.
+  The list and the editor now fill the viewport, and the editor lifts out of the layout
+  entirely - full screen, Escape to come back - when a long page needs all of it.
+* **The schedule moved to Command.** A standing job is set up where you already decide
+  what to run, not two screens away in Settings.
+  reason it can reach users, and the network effect that compounds it, rather than
+  figures nobody has built yet.
+* **Eleven new tests on the key surface.** The derived names are unique and shell-safe,
+  the writable set is closed, and nothing written to `.env` reads back unmasked.
+
 ## 1.3.0 - you can touch it now
 
 * **Pages.** Every markdown page in the workplace - vault, docs, notes, outbox - is

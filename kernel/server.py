@@ -367,8 +367,18 @@ def make_handler(config, runner, web_dir):
                 report["why"] = why
                 return self._json(report)
             if path == "/api/services":
-                from .services import catalog
-                return self._json({"catalog": catalog()})
+                from .services import catalog, env_name, env_names
+                from .config import mask_secret
+                cat = catalog()
+                keys = {}
+                for var in env_names():
+                    value = config.env(var)
+                    keys[var] = {"set": bool(value),
+                                 "masked": mask_secret(value) if value else ""}
+                for rows in cat.values():
+                    for row in rows:
+                        row["env"] = env_name(row)
+                return self._json({"catalog": cat, "keys": keys})
             if path == "/api/files":
                 return self._json(self._files(config))
             if path == "/api/file":
@@ -427,6 +437,28 @@ def make_handler(config, runner, web_dir):
                 return self._json(row or {"error": "unknown task"}, 200 if row else 404)
             if path == "/api/file":
                 return self._file_write(config, body)
+            if path == "/api/service_key":
+                from .services import SERVICES, env_name
+                from .config import mask_secret
+                wanted = (body.get("service") or "").strip()
+                match = next((s for s in SERVICES if s["name"] == wanted), None)
+                if match is None:
+                    return self._json({"error": "unknown service"}, 404)
+                if "key" not in body:
+                    return self._json({"error": "key required"}, 400)
+                var = env_name(match)
+                # "-" is how this workplace says "clear this one", same as the
+                # settings form. It clears here too rather than being stored.
+                text = str(body.get("key") or "").strip()
+                if text in ("-", "clear", "/clear"):
+                    text = ""
+                out = config.write_env({var: text})
+                if var not in out.get("written", []) and var not in out.get("cleared", []):
+                    return self._json({"error": "refused", "env": var}, 400)
+                stored = config.env(var)
+                return self._json({"ok": True, "service": match["name"], "env": var,
+                                   "set": bool(stored),
+                                   "masked": mask_secret(stored) if stored else ""})
             if path == "/api/job":
                 from .jobs import Jobs
                 name = (body.get("name") or "").strip()

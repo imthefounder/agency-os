@@ -24,6 +24,8 @@ only, like the rest of the kernel.
 """
 from __future__ import annotations
 
+import re
+
 # The order here is the order a partner would scan them: what fills the day,
 # then what she reads, then what she spends, then what she builds, then what
 # she remembers afterwards.
@@ -46,6 +48,24 @@ CATEGORIES = [
 # Every field on every entry. Kept as a tuple so tests and future tooling can
 # check an entry without hard-coding the names in two places.
 FIELDS = ("name", "category", "what", "why", "connect", "docs")
+
+
+def env_name(service):
+    """The variable a key for this tool lives in: Cal.com -> CAL_COM_API_KEY.
+
+    Derived from the name rather than stored beside it, so adding a tool can
+    never mean forgetting a second field, and two tools can never quietly
+    claim the same variable.
+    """
+    raw = service.get("name", "") if isinstance(service, dict) else str(service)
+    head = raw.split("/")[0]
+    slug = re.sub(r"[^A-Za-z0-9]+", "_", head).strip("_").upper()
+    return (slug or "SERVICE") + "_API_KEY"
+
+
+def env_names():
+    """Every variable the catalogue can hold a key for."""
+    return {env_name(s): s.get("name", "") for s in SERVICES}
 
 # The caution deliberately carries no integration claims: it points at the real
 # surface (inbox/, .env, the read-only readers) and says when there is no clean

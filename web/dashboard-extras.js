@@ -445,11 +445,13 @@
   function pagePages(root) {
     root.innerHTML =
       '<div class="head"><h1>Pages</h1><div class="sub">Every page in your workplace you can open and change \u2014 notes, docs, the vault. Saving keeps the previous version.</div></div>' +
-      '<div class="grid-2" style="margin-top:1.1rem">' +
+      '<div class="grid-2 mx-pages">' +
         '<section class="panel"><header><h3>Open a page</h3><span class="right faint" id="pg-sub"></span></header>' +
           '<div class="body"><input id="pg-q" class="mx-input" placeholder="Search by name or folder\u2026" autocomplete="off"><div id="pg-list" class="mx-files"></div></div>' +
         '</section>' +
-        '<section class="panel"><header><h3 id="pg-title">Nothing open yet</h3><span class="right faint" id="pg-meta"></span></header>' +
+        '<section class="panel" id="pg-panel"><header><h3 id="pg-title">Nothing open yet</h3>' +
+          '<span class="right"><span class="faint" id="pg-meta"></span> ' +
+          '<button id="pg-full" class="mx-icon" title="Full screen (Esc to close)">\u26f6</button></span></header>' +
           '<div class="body" id="pg-body"><div class="empty">Pick a page on the left. You can read it, edit it, and save it \u2014 the old version is kept.</div></div>' +
         '</section>' +
       "</div>";
@@ -503,6 +505,21 @@
         function words() { note.textContent = (ta.value.trim() ? ta.value.trim().split(/\s+/).length : 0) + " words"; }
         words();
         ta.oninput = words;
+        var panel = root.querySelector("#pg-panel");
+        var fullBtn = root.querySelector("#pg-full");
+        if (fullBtn && panel) {
+          fullBtn.onclick = function () {
+            var on = panel.classList.toggle("full");
+            fullBtn.textContent = on ? "\u2715" : "\u26f6";
+            ta.focus();
+          };
+          document.onkeydown = function (e) {
+            if (e.key === "Escape" && panel.classList.contains("full")) {
+              panel.classList.remove("full");
+              fullBtn.textContent = "\u26f6";
+            }
+          };
+        }
         root.querySelector("#pg-save").onclick = function () {
           var btnSave = root.querySelector("#pg-save");
           btnSave.disabled = true;
@@ -533,7 +550,7 @@
   function servicesPanel() {
     return '<section class="panel mx-wide" id="mx-services"><header><h3>Services</h3>' +
            '<span class="right faint" id="sv-sub"></span></header><div class="body">' +
-           '<p class="sub mx-pad">The tools a fund partner already lives in. Where the workplace can take a file, it says how; where it cannot, it says that too \u2014 no integration is claimed that does not exist.</p>' +
+           '<p class="sub mx-pad">Paste a key for any tool you want the workplace to reach. Each key is written to <span class="mono">.env</span> on this machine and never to the repository, and it is only ever read back masked \u2014 the value itself never comes back to the page. Type <span class="mono">-</span> to clear one.</p>' +
            '<input id="sv-q" class="mx-input" placeholder="Search services\u2026" autocomplete="off">' +
            '<div id="sv-list"></div></div></section>';
   }
@@ -551,10 +568,15 @@
       shown += rows.length;
       html += '<h4 class="mx-fold">' + esc(group) + ' <span class="tag">' + rows.length + "</span></h4>" +
         '<div class="mx-sv-grid">' + rows.map(function (s) {
-          return '<div class="mx-sv"><b>' + esc(s.name) + "</b><s>" + esc(s.what) + "</s>" +
-                 '<em>' + esc(s.why) + "</em>" +
-                 '<span class="mx-cx"><u>how to connect</u>' + esc(s.connect) +
-                 (s.docs ? ' <a href="' + esc(s.docs) + '" target="_blank" rel="noopener">site</a>' : "") + "</span></div>";
+          var k = (window.__mxKeys || {})[s.env] || {};
+          return '<div class="mx-sv' + (k.set ? " on" : "") + '" data-service="' + esc(s.name) + '">' +
+            "<b>" + esc(s.name) + "</b>" +
+            '<span class="mx-status">' + (k.set ? "\u25cf " + esc(k.masked) : "no key yet") + "</span>" +
+            '<span class="mx-keyline">' +
+              '<input class="mx-key" type="password" autocomplete="off" spellcheck="false" placeholder="' +
+                (k.set ? "paste a new key to replace" : "paste API key") + '">' +
+              '<button class="mx-save primary sm" data-service="' + esc(s.name) + '">Save</button>' +
+            "</span></div>";
         }).join("") + "</div>";
     });
     host.innerHTML = shown ? html : '<div class="empty">No service matches that.</div>';
@@ -606,17 +628,31 @@
 
   function settingsExtras(root) {
     if (root.querySelector("#mx-services")) return;
-    var html = servicesPanel() + jobsPanel();
+    var html = servicesPanel();
     root.insertAdjacentHTML("beforeend", html);
     j("/api/services").then(function (d) {
       window.__mxCatalog = (d && d.catalog) || {};
+      window.__mxKeys = (d && d.keys) || {};
       drawServices(root);
+      wireServiceKeys(root);
     });
     var q = root.querySelector("#sv-q");
-    if (q) q.oninput = function () { drawServices(root); };
+    if (q) q.oninput = function () { drawServices(root); wireServiceKeys(root); };
+  }
+
+  // The schedule lives on the command page, where a job is actually started,
+  // rather than two screens away in Settings.
+  function scheduleExtras(root) {
+    if (root.querySelector("#mx-jobs")) return;
+    root.insertAdjacentHTML("beforeend", jobsPanel());
     drawJobs(root);
+    wireJobAdd(root);
+  }
+
+  function wireJobAdd(root) {
     var add = root.querySelector("#jb-add");
-    if (add) add.onclick = function () {
+    if (!add) return;
+    add.onclick = function () {
       var name = (root.querySelector("#jb-name").value || "").trim();
       var goal = (root.querySelector("#jb-goal").value || "").trim();
       if (!name || !goal) { toast("A name and what it should do first"); return; }
@@ -634,6 +670,31 @@
         drawJobs(root);
       });
     };
+  }
+
+  // A key is written straight to .env and only ever comes back masked. The
+  // value is never echoed into the page, a toast, or the journal.
+  function wireServiceKeys(root) {
+    Array.prototype.forEach.call(root.querySelectorAll(".mx-save"), function (b) {
+      var field = b.closest(".mx-sv").querySelector(".mx-key");
+      if (field) field.oninput = function () { b.classList.toggle("armed", !!field.value.trim()); };
+      b.onclick = function () {
+        var card = b.closest(".mx-sv");
+        var input = card.querySelector(".mx-key");
+        var value = (input.value || "").trim();
+        if (!value) { toast("Paste a key first"); return; }
+        b.disabled = true;
+        pj("/api/service_key", {service: b.getAttribute("data-service"), key: value}).then(function (r) {
+          b.disabled = false;
+          if (!r || !r.ok) { toast("Could not save that key"); return; }
+          input.value = "";
+          var st = card.querySelector(".mx-status");
+          if (st) st.textContent = "\u25cf " + (r.masked || "saved");
+          card.classList.add("on");
+          toast("Saved for " + r.service);
+        });
+      };
+    });
   }
 
   function install() {
@@ -655,6 +716,18 @@
       };
       setWrapped.__mxExtra = true;
       pages.settings = setWrapped;
+    }
+
+    // The schedule moved onto the command page: a standing job is set up where
+    // you already decide what to run, not two screens away in Settings.
+    var cmdBase = pages.command;
+    if (cmdBase && !cmdBase.__mxSchedule) {
+      var cmdWrapped = function (root) {
+        cmdBase(root);
+        try { scheduleExtras(root); } catch (e) { /* never take the command page down */ }
+      };
+      cmdWrapped.__mxSchedule = true;
+      pages.command = cmdWrapped;
     }
 
     // The deliverable is written in markdown and was displayed as preformatted
