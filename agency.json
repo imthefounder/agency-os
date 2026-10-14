@@ -28,5 +28,6 @@
     "keep_pending": 200,
     "compress_after_days": 7,
     "archive": "journal/archive"
-  }
+  },
+  "granted_roots": {}
 }

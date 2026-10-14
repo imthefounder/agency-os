@@ -579,6 +579,76 @@ def cmd_stats(args):
     return 0
 
 
+def cmd_access(args):
+    """Which folders outside the workplace agents are allowed to reach.
+
+    Nothing outside the root is reachable until a human says so here. An agent
+    cannot grant itself access - that is the whole point of the command.
+    """
+    import pathlib as _p
+    from .tools import ToolBox
+    config = Config(root_of(args))
+    grants = ToolBox.load_grants(config.get("granted_roots"))
+    action = getattr(args, "access_action", None) or "list"
+
+    if action == "list":
+        if args.json:
+            _print_json({"granted_roots": grants})
+            return 0
+        ui.header("Access beyond the workplace",
+                  "%d folder%s granted" % (len(grants), "" if len(grants) == 1 else "s"))
+        if not grants:
+            print("  none. Agents can only see this folder.")
+            print()
+            print(ui.dim("  let them read somewhere else:"))
+            print(ui.dim('    python megha.py access grant "C:\\Users\\you\\Documents"'))
+            print(ui.dim("  add --write if they should be allowed to change files there"))
+            return 0
+        for base, mode in sorted(grants.items()):
+            print("  %-6s %s" % (mode, base))
+        print()
+        print(ui.dim("  revoke: python megha.py access revoke \"<folder>\""))
+        return 0
+
+    target = _p.Path(str(getattr(args, "path", "") or "")).expanduser()
+    if not str(target):
+        print("  give a folder: python megha.py access %s \"<folder>\"" % action)
+        return 2
+    target = target.resolve()
+    if action == "grant":
+        if not target.exists():
+            print("  no such folder: %s" % target)
+            return 1
+        if not target.is_dir():
+            print("  that is a file, not a folder: %s" % target)
+            return 1
+        try:
+            target.relative_to(config.root.resolve())
+            print("  %s is already inside the workplace - every agent can read it." % target)
+            return 0
+        except ValueError:
+            pass
+        mode = "readwrite" if getattr(args, "write", False) else "read"
+        grants[str(target)] = mode
+        config.write_setting("granted_roots", grants)
+        print("  granted %s: %s" % (mode, target))
+        if mode == "read":
+            print(ui.dim("  agents can read it. Add --write to let them change files."))
+        return 0
+
+    if action == "revoke":
+        if str(target) not in grants:
+            print("  not granted: %s" % target)
+            return 1
+        grants.pop(str(target), None)
+        config.write_setting("granted_roots", grants)
+        print("  revoked: %s" % target)
+        return 0
+
+    print("  unknown: %s (use list, grant or revoke)" % action)
+    return 2
+
+
 def cmd_config(args):
     config = Config(root_of(args))
     desc = config.describe()
@@ -960,6 +1030,16 @@ def build_parser():
                    help="archive the cold tail now (moves and compresses, never deletes)")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_retention)
+
+    p = sub.add_parser("access",
+                       help="folders outside this one that agents may reach")
+    p.add_argument("access_action", nargs="?", default="list",
+                   choices=["list", "grant", "revoke"])
+    p.add_argument("path", nargs="?", default="")
+    p.add_argument("--write", action="store_true",
+                   help="let agents change files there, not just read")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_access)
 
     p = sub.add_parser("test", help="run the test suite")
     p.add_argument("--verbose", action="store_true")

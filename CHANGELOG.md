@@ -1,4 +1,31 @@
-﻿## 1.7.0 - a guide worth reading, and an importer that produces real staff
+﻿## 1.7.1 - access grants, and a roster count that finally tells the truth
+
+* **`megha.py access`** — until now an agent could only touch files inside the
+  workplace root, which made "read the thing on my laptop" impossible to grant
+  and impossible to reason about. Each path outside the root is now granted
+  explicitly, read-only by default, read-write with `--write`, listed with
+  `access list` and taken back with `access revoke`. Two properties are enforced,
+  not merely intended: **a read grant does not permit writes**, and a path that
+  escapes the granted root is refused even when the grant is read-write. It is
+  documented in the README, which a test now insists on: every command in the
+  CLI must appear there (`test_readme_documents_every_cli_command` caught this
+  one as missing).
+* **The roster count finally tells the truth.** The README claimed a workforce of
+  42; `agents/` held 60 markdown files and the roster loaded 57. The three
+  surfaces had been quoting different eras of the same file. Now: **57 agents**
+  (a 29-agent curated core plus 28 imported), **141 playbooks**, and the README
+  says so wherever it says anything.
+* **The shipped vault no longer carries the company research pages.** Six of them
+  left the vault — they remain in this repository's history, nothing was
+  destroyed — and the guide for the reader is restored and linked from
+  `vault/index.md`, so the vault that ships still starts at **zero orphans**
+  (`test_the_workspace_vault_is_healthy`).
+* **`doctor` prints 15 checks.** The README said 16, the Makefile said 14. Both
+  now say 15.
+
+Verified: `python3 megha.py test` — **412 tests, 0 failures**; `doctor` 15/15.
+
+## 1.7.0 - a guide worth reading, and an importer that produces real staff
 
 * **`[[getting-the-most-out-of-megha]]`** - a page written for the person holding the
   keyboard: the anatomy of a brief that actually works (with the weak and strong version

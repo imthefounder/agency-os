@@ -57,10 +57,10 @@ answer labelled as such.
 
 ## What this is
 
-A workforce of 42 agents — a curated core of 29 you would write by hand, plus
-23 imported from existing markdown libraries. A chief of staff, a deal scout, a diligence
+A workforce of 57 agents — a curated core of 29 you would write by hand, plus
+28 imported from existing markdown libraries. A chief of staff, a deal scout, a diligence
 analyst, an LP-relations lead, a memo writer, a summit producer, a critic, and
-twenty-five more — that share one memory of who you are and what you are working
+twenty-two more — that share one memory of who you are and what you are working
 on.
 
 You give it a job the way you would brief a person. It routes the work, plans
@@ -100,9 +100,13 @@ Every command below is real and tested.
 | `python3 agency.py` | Welcome screen and the roster at a glance |
 | `python3 megha.py demo` | The full workplace end to end, offline |
 | `python3 megha.py init` | The interview: writes your profile, goals, voice, rules |
-| `python3 megha.py doctor` | 16-point self-test: roster, sandbox, provider, memory, tests |
+| `python3 megha.py doctor` | 15-point self-test: roster, sandbox, provider, memory, tests |
 | `python3 megha.py agents` | The workforce, grouped by sector |
 | `python3 megha.py hire NAME --role "..." --topics a,b` | Add an agent |
+| `python3 megha.py access list` | Who may reach what, outside the workplace root |
+| `python3 megha.py access grant "~/Desktop"` | Let agents read one path outside the root |
+| `python3 megha.py access grant "~/Desktop" --write` | ...and change files there, not just read |
+| `python3 megha.py access revoke "~/Desktop"` | Take the grant back |
 | `python3 megha.py ask "one small task"` | One agent, one answer |
 | `python3 megha.py run "a real goal" --mode team` | Route, plan, delegate, review, deliver |
 | `python3 megha.py team "a real goal"` | Shorthand for a team run |
@@ -293,7 +297,7 @@ routes, and profile integrity.
 ```
 megha.py             one entry point
 kernel/               loader, router, orchestrator, memory, tools, journal, server
-agents/ 42 markdown agents
+agents/ 60 markdown files — 57 agents, 2 reference documents, 1 readme
 skills/               playbooks, matched by trigger
 profile/              who you are — the part that makes this yours
 tests/                offline test suite
@@ -369,9 +373,9 @@ python3 megha.py import "path/to/your/agents"
 
 What is on staff now, and where each member came from:
 
-* **13 agents** imported into a roster of 42: 12 from
+* **28 agents** imported on top of the 29-agent core, for a roster of 57: 12 from
   `My Agents_github/.github/agents` (the CTO, CFO, CLO, CMO, CCO and sales
-* **127 playbooks** imported into a library of 139, from
+* **141 playbooks** in the library, imported from
   `My Agents_github/.github/Skills` and the `Fortune 100 AI Prompt Library`.
 * Three files that arrived named `*-playbook` / `*-guide` were re-filed from the
   roster into the playbook library: a playbook is a play, not a person.

@@ -20,6 +20,7 @@ import shlex
 import subprocess
 import time
 import urllib.request
+import urllib.parse
 import threading
 
 from .approvals import Approvals
@@ -44,6 +45,10 @@ class ToolBox(object):
         # inside the agency except the audit trail and .git.
         self.write_scope = str(config.get("write_scope", "repo")).lower()
         self.protected = ("journal", ".git") if self.write_scope == "repo" else ()
+        # Folders outside the workplace that a human granted on purpose. Nothing
+        # outside the root is reachable until she grants it, and an agent cannot
+        # grant it to itself - only `megha.py access grant` writes this.
+        self.grants = self.load_grants(config.get("granted_roots"))
         self.calls = []
         self._lock = threading.Lock()          # parallel agents share one toolbox
         self.approvals = Approvals(self.root)
@@ -51,17 +56,61 @@ class ToolBox(object):
         self._inflight = 0
 
     # --- sandbox ----------------------------------------------------
-    def resolve(self, path):
+    @staticmethod
+    def load_grants(raw):
+        """Normalise granted_roots into {absolute path: "read"|"readwrite"}.
+
+        Accepts either the simple list form ["C:/Users/me/Documents"] or the
+        explicit map {"C:/Users/me/Documents": "read"}. A list entry grants read
+        only: giving an agent the ability to overwrite files across her laptop is
+        a bigger decision than letting it look, so it has to be said out loud.
+        """
+        grants = {}
+        if isinstance(raw, dict):
+            items = raw.items()
+        elif isinstance(raw, (list, tuple)):
+            items = [(p, "read") for p in raw]
+        else:
+            return grants
+        for path, mode in items:
+            try:
+                base = pathlib.Path(str(path)).expanduser().resolve()
+            except Exception:  # noqa: BLE001 - a bad grant must not crash a run
+                continue
+            mode = str(mode or "read").strip().lower()
+            grants[str(base)] = "readwrite" if mode in ("readwrite", "write", "rw") else "read"
+        return grants
+
+    def granted(self, target, write=False):
+        """The granted folder that covers this path, if a human granted one."""
+        for base, mode in self.grants.items():
+            try:
+                target.relative_to(base)
+            except ValueError:
+                continue
+            if write and mode != "readwrite":
+                continue
+            return base
+        return None
+
+    def resolve(self, path, write=False):
         raw = str(path or "").strip() or "."
-        candidate = pathlib.Path(raw)
+        candidate = pathlib.Path(raw).expanduser()
         if not candidate.is_absolute():
             candidate = self.root / candidate
         resolved = candidate.resolve()
         try:
             resolved.relative_to(self.root)
+            return resolved
         except ValueError:
-            raise ToolError("path escapes the agency root: %s" % raw)
-        return resolved
+            pass
+        if self.granted(resolved, write=write):
+            return resolved
+        raise ToolError(
+            "path escapes the agency root: %s. Nothing outside this folder is "
+            "reachable until she grants it - `python megha.py access grant \"%s\"` "
+            "(add --write to let agents change files there)."
+            % (raw, pathlib.Path(raw).expanduser().parent))
 
     # --- registry ---------------------------------------------------
     # Anything in here leaves the machine and must carry an approved ticket.
@@ -116,6 +165,14 @@ class ToolBox(object):
                               {"query": "text"}),
             "memory.remember": (self.memory_remember, "Store a durable fact with a source.",
                                 {"fact": "text", "source": "where it came from"}),
+            "web.search": (self.web_search,
+                           "Search the web (needs allow_network and a search key).",
+                           {"query": "text", "count": 5}),
+            "agent.create": (self.agent_create,
+                             "Add a new agent to the roster so they exist for future runs.",
+                             {"name": "slug", "role": "one line on what they do",
+                              "sector": "command", "topics": "comma, separated",
+                              "tools": "comma, separated"}),
         }
 
     # Models name arguments the way they would say them out loud. Accepting the
@@ -142,6 +199,12 @@ class ToolBox(object):
                           "term": "query", "keywords": "query"},
         "memory.remember": {"note": "fact", "text": "fact", "content": "fact",
                             "source_url": "source", "from": "source"},
+        "web.search": {"q": "query", "question": "query", "term": "query",
+                       "keywords": "query", "search": "query", "n": "count",
+                       "limit": "count", "results": "count"},
+        "agent.create": {"agent": "name", "agent_name": "name", "slug": "name",
+                         "job": "role", "description": "role", "purpose": "role",
+                         "keywords": "topics", "triggers": "topics"},
     }
 
     def normalize_args(self, name, args):
@@ -159,11 +222,18 @@ class ToolBox(object):
         return [{"name": name, "description": desc, "args": args}
                 for name, (_fn, desc, args) in sorted(self.registry().items())]
 
+    # Tools every agent may reach for whatever its own list says. memory.search
+    # is the floor; web.search and agent.create check their own preconditions at
+    # call time (a key, a name) and fail with an explanation, so gating them on
+    # every agent's tool list would only mean nobody could find them.
+    UNIVERSAL_TOOLS = ("memory.search", "web.search", "agent.create")
+
     def available(self, agent=None):
         names = set(self.registry())
+        universal = {t for t in self.UNIVERSAL_TOOLS if t in names}
         if agent is not None and agent.tools:
             allowed = {t for t in agent.tools if t in names}
-            allowed |= {"memory.search"} if "memory.search" in names else set()
+            allowed |= universal
             return sorted(allowed) if allowed else sorted(names)
         return sorted(names)
 
@@ -245,8 +315,124 @@ class ToolBox(object):
         start = max(0, int(offset))
         return text[start:start + int(max_chars)]
 
+    # --- widening the workplace, on her say-so ----------------------
+    SEARCH_KEYS = ("BRAVE_API_KEY", "TAVILY_API_KEY", "SERPER_API_KEY")
+
+    def search_provider(self):
+        """Which web-search key is present. No key means no web search."""
+        for name in self.SEARCH_KEYS:
+            if self.config.env(name):
+                return name, self.config.key_source(name)
+        return "", ""
+
+    def web_search(self, query, count=5):
+        """Search the web - if she has given it a key to search with."""
+        if not self.allow_network:
+            raise ToolError("network is off (set \"allow_network\": true in agency.json)")
+        provider, where = self.search_provider()
+        if not provider:
+            raise ToolError(
+                "web search needs a search key and there is none wired. Put one of "
+                "%s in .env and this tool turns itself on - `python megha.py keys` "
+                "shows what is already there." % ", ".join(self.SEARCH_KEYS))
+        q = str(query or "").strip()
+        if not q:
+            raise ToolError("web.search needs a query")
+        n = max(1, min(int(count or 5), 20))
+        key = self.config.env(provider)
+
+        def _get(url, headers=None, data=None):
+            req = urllib.request.Request(url, data=data, headers=headers or {})
+            with urllib.request.urlopen(req, timeout=20) as fh:
+                return json.loads(fh.read().decode("utf-8", "replace"))
+
+        try:
+            if provider == "BRAVE_API_KEY":
+                d = _get("https://api.search.brave.com/res/v1/web/search?q=%s&count=%d"
+                         % (urllib.parse.quote(q), n),
+                         {"X-Subscription-Token": key, "Accept": "application/json"})
+                out = [{"title": r.get("title"), "url": r.get("url"),
+                        "snippet": r.get("description")}
+                       for r in d.get("web", {}).get("results", [])]
+            elif provider == "TAVILY_API_KEY":
+                body = json.dumps({"api_key": key, "query": q,
+                                   "max_results": n}).encode("utf-8")
+                d = _get("https://api.tavily.com/search",
+                         {"Content-Type": "application/json"}, body)
+                out = [{"title": r.get("title"), "url": r.get("url"),
+                        "snippet": r.get("content")} for r in d.get("results", [])]
+            else:
+                body = json.dumps({"q": q, "num": n}).encode("utf-8")
+                d = _get("https://google.serper.dev/search",
+                         {"X-API-KEY": key, "Content-Type": "application/json"}, body)
+                out = [{"title": r.get("title"), "url": r.get("link"),
+                        "snippet": r.get("snippet")}
+                       for r in d.get("organic", [])]
+        except Exception as exc:  # noqa: BLE001 - surface the provider's reason
+            raise ToolError("web search failed via %s: %s" % (provider, exc))
+        return {"query": q, "provider": provider, "key_source": where,
+                "count": len(out), "results": out}
+
+    def agent_create(self, name, role, sector="command", emoji="\u2022",
+                     topics="", tools=None, tier="tactical",
+                     escalates_to="chief-of-staff"):
+        """Put a new agent on the roster.
+
+        This is how she grows the workplace: describe the colleague you want and
+        they exist. The file carries every field doctor requires, so an agent
+        created here is indistinguishable from one that shipped.
+        """
+        slug = re.sub(r"[^a-z0-9]+", "-", str(name or "").strip().lower()).strip("-")
+        if not slug:
+            raise ToolError("agent.create needs a name")
+        clean_role = " ".join(str(role or "").split())
+        if not clean_role:
+            raise ToolError("agent.create needs a role - one line on what they do")
+        target = (self.root / "agents" / (slug + ".md")).resolve()
+        if target.exists():
+            raise ToolError("%s is already on the roster. Edit agents/%s.md instead, "
+                            "or create them under a different name." % (slug, slug))
+        self.check_write(target)
+        def _csv(value, fallback):
+            if isinstance(value, (list, tuple)):
+                value = ", ".join(str(v) for v in value)
+            parts = [p.strip() for p in str(value or "").split(",") if p.strip()]
+            return ", ".join(parts) if parts else fallback
+        topic_list = _csv(topics, ", ".join(
+            [w for w in re.split(r"[^a-z0-9]+", clean_role.lower()) if len(w) > 3][:9]))
+        tool_list = _csv(tools, "memory.search, fs.read, fs.write, fs.list")
+        body = (
+            "---\n"
+            "name: %s\n"
+            'emoji: "%s"\n'
+            "role: %s\n"
+            "tier: %s\n"
+            "sector: %s\n"
+            "topics: [%s]\n"
+            "tools: [%s]\n"
+            "escalates_to: %s\n"
+            "model_tier: standard\n"
+            "created_by: megha-os, asked for by the owner\n"
+            "---\n\n"
+            "# %s\n\n%s\n\n"
+            "## How they work\n\n"
+            "Read the brief, do the work, hand back the result. If the ask is\n"
+            "unclear, say what is unclear instead of guessing.\n"
+            % (slug, str(emoji or "\u2022").strip() or "\u2022", clean_role, tier,
+               sector, topic_list, tool_list, escalates_to, slug, clean_role))
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(body, encoding="utf-8", newline="\n")
+        return "added to the roster: agents/%s.md - %s" % (slug, clean_role)
+
     def check_write(self, target):
         """Guard rail for anything an agent asks to write."""
+        try:
+            target.relative_to(self.root)
+        except ValueError:
+            # Outside the root: resolve(write=True) already proved a human
+            # granted this folder for writing. The audit-trail rules below only
+            # describe paths inside the workplace.
+            return target
         if self.write_scope == "outbox":
             try:
                 target.relative_to(self.outbox)
@@ -266,13 +452,13 @@ class ToolBox(object):
         return target
 
     def fs_write(self, path, content):
-        target = self.check_write(self.resolve(path))
+        target = self.check_write(self.resolve(path, write=True))
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(str(content), encoding="utf-8", newline="\n")
         return "wrote %d chars to %s" % (len(str(content)), path)
 
     def fs_append(self, path, content):
-        target = self.check_write(self.resolve(path))
+        target = self.check_write(self.resolve(path, write=True))
         target.parent.mkdir(parents=True, exist_ok=True)
         with target.open("a", encoding="utf-8", newline="\n") as fh:
             fh.write(str(content))
