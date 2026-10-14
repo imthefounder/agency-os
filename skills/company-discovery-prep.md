@@ -53,6 +53,25 @@ not the company's, and it buries the vision under the risk.
    conversation, phrased as preparation rather than as red flags.
 8. **Assumptions** - what the brief took as given.
 
+## Pitfalls found the hard way
+
+- **A brief that says a source "was not available" is usually a harness bug, not a missing
+  file.** Check what the agent was actually shown before believing the claim: if tool results
+  are cut to a fixed character count, no agent can read past that point, and every long source
+  page reports as absent. Verify the cut length, then verify the page arrives whole.
+- **A deliverable containing tool-call blocks is a plan, not an answer.** If an agent can emit
+  tool calls, it can emit them as prose on its last turn, and any merge or reduce step that
+  calls the model directly will pass them straight into the deliverable. Strip tool fences at
+  every point a deliverable is produced, not only in the agent loop.
+- **A new playbook can silently displace an existing one.** Playbook selection is ranked and
+  capped, so broad triggers (summary, company, brief, deck, partner) make a new playbook
+  outrank unrelated ones and drop them from the block. Keep triggers specific to the ask this
+  playbook is for, and add a test that the displaced playbook still selects.
+- **Lead with the buyer's numbers, not the category claim alone.** The claim positions the
+  company; the buyer's pain is what makes the reader recognise their own problem. If the
+  section after the claim reaches the mechanism without taking the reader through the buyer's
+  wall, the persuasion has been skipped.
+
 ## The three tests to run before it goes out
 
 - **Would the founder recognise themselves in this?** If the brief's description of the company
