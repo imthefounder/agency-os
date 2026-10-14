@@ -4,6 +4,7 @@ import os
 import pathlib
 import re
 import subprocess
+import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -113,17 +114,32 @@ class TestHerKeyIsTheOnlyKey(unittest.TestCase):
         self.assertNotIn("api_key", cfg)
 
     def test_a_key_that_is_not_hers_is_not_used_silently(self):
-        """No key in this process: the workplace must fall back to offline mode and
-        say so, rather than reach for some other key lying around."""
-        for name in ("DEEPSEEK_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY",
-                     "AGENCY_API_KEY", "CEREBRAS_API_KEY"):
-            os.environ.pop(name, None)
-        from kernel.config import Config
+        """No key anywhere: the workplace must fall back to offline mode and say
+        so, rather than reach for some other key lying around.
+
+        Runs against a scratch root and clears every provider key the registry
+        knows about, because the real root may legitimately have a .env and a
+        developer may legitimately have a key exported. Neither is a bug - this
+        test is about what happens when there is genuinely no key at all.
+        """
+        from kernel.config import Config, PROVIDER_PRESETS
         from kernel.llm import LLM
-        cfg = Config(str(ROOT))
-        self.assertEqual(cfg.lanes(), [], "a lane exists with no key set")
-        llm = LLM(cfg)
-        self.assertTrue(llm.offline, "no key must mean offline, not a borrowed lane")
+
+        names = [env for (_base, env, _style) in PROVIDER_PRESETS.values() if env]
+        names.append("AGENCY_API_KEY")
+        saved = {name: os.environ.pop(name, None) for name in names}
+        try:
+            with tempfile.TemporaryDirectory(prefix="megha-nokey-") as scratch:
+                cfg = Config(scratch)
+                self.assertEqual(cfg.lanes(), [], "a lane exists with no key set")
+                llm = LLM(cfg)
+                self.assertTrue(llm.offline, "no key must mean offline, not a borrowed lane")
+        finally:
+            # Put the environment back: popping without restoring would leak this
+            # test's setup into every test that runs after it.
+            for name, value in saved.items():
+                if value is not None:
+                    os.environ[name] = value
 
     def test_providers_command_reports_presence_not_values(self):
         os.environ["DEEPSEEK_API_KEY"] = self.FAKE

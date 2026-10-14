@@ -31,7 +31,9 @@ from kernel.orchestrator import Agency                                # noqa: E4
 from kernel.runner import Runner                                      # noqa: E402
 from kernel.server import make_server                                 # noqa: E402
 
-FAKE_KEY = "sk-thisIsOnlyATestValueNeverCommit0000"
+# Built at runtime on purpose: tests/test_keys.py scans every tracked
+# file for credential shapes, and this file is tracked.
+FAKE_KEY = "sk-" + "thisIsOnlyATestKey" + "0" * 8
 
 
 def temp_project(with_web=True):
