@@ -238,7 +238,7 @@
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
   hr.sep{border:0;border-top:1px solid var(--line-soft);margin:1.1rem 0}
 </style>
-<link rel="stylesheet" href="/static/dashboard-extras.css?v=20261013f">
+<link rel="stylesheet" href="/static/dashboard-extras.css?v=20261014a">
 </head>
 <body>
 <header class="bar hound">
@@ -801,14 +801,27 @@ pages.runs = function (root) {
     grid.runs = Array.isArray(list) ? list : (list.runs || []);
     $("#runs-sub").textContent = grid.runs.length + " runs recorded";
     $("#c-runs").textContent = grid.runs.length;
-    $("#runs-list").innerHTML = grid.runs.length ? `<table><thead><tr><th>Status</th><th>Goal</th><th>Tokens</th><th>Time</th></tr></thead><tbody>
+    $("#runs-list").innerHTML = grid.runs.length ? `<table><thead><tr><th>Status</th><th>Goal</th><th>Tokens</th><th>Time</th><th></th></tr></thead><tbody>
       ${grid.runs.map(r => `<tr class="clickable" data-id="${esc(r.id)}">
         <td><span class="pill ${r.status === "ok" ? "ok" : r.status === "failed" ? "bad" : "warn"}">${esc(r.status)}</span></td>
         <td>${esc(String(r.goal || "").slice(0, 74))}<div class="faint mono">${esc(r.id)}</div></td>
         <td class="muted">${esc(fmt.n((r.stats || {}).total_tokens))}</td>
-        <td class="muted">${esc(fmt.dur((r.stats || {}).duration_s || r.duration_s))}</td></tr>`).join("")}</tbody></table>`
+        <td class="muted">${esc(fmt.dur((r.stats || {}).duration_s || r.duration_s))}</td>
+        <td><button class="sm mx-arc-run" data-id="${esc(r.id)}" title="Archive — leaves this list and the workspace that ships, moves to archive/runs, never deleted">⌸</button></td></tr>`).join("")}</tbody></table>`
       : '<div class="empty">No runs yet.</div>';
     $$("#runs-list tr[data-id]", root).forEach(tr => tr.onclick = () => openRun(tr.dataset.id));
+    $$("#runs-list .mx-arc-run", root).forEach(b => b.onclick = async (ev) => {
+      ev.stopPropagation();
+      const id = b.dataset.id;
+      if (!confirm("Archive run " + id + "?\n\nIt leaves this list and the workspace that ships, and moves to archive/runs. Nothing is deleted — it stays on disk and can still be opened.")) return;
+      b.disabled = true;
+      try {
+        const r = await api("/api/archive", {method: "POST", body: JSON.stringify({kind: "run", id: id})});
+        if (!r || r.error) { b.disabled = false; toast(r && r.error ? r.error : "Could not archive that"); return; }
+        toast("Archived · " + (r.moved_to || "archive/runs"));
+        pages.runs(root);
+      } catch (e) { b.disabled = false; toast("Could not archive: " + e.message); }
+    });
   }).catch(e => { $("#runs-list").innerHTML = '<div class="empty">Could not load: ' + esc(e.message) + "</div>"; });
 };
 async function openRun(id) {
@@ -1188,6 +1201,6 @@ window.addEventListener("hashchange", () => {
   }, 5000);
 })();
 </script>
-<script src="/static/dashboard-extras.js?v=20261013f"></script>
+<script src="/static/dashboard-extras.js?v=20261014a"></script>
 </body>
 </html>

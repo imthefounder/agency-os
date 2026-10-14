@@ -61,14 +61,48 @@ class TestToolBlocksDoNotReachADeliverable(unittest.TestCase):
 
 
 class TestFsReadPages(unittest.TestCase):
-    def test_offset_reads_the_next_window(self):
+    """Paging must read a real page off a real disk - but never the reader's.
+
+    The page is written into a throwaway root. An earlier version of this test
+    built its ToolBox from `Config()` with no argument, which points at the
+    workspace the reader is actually using: it read their live page, and failed
+    with a KeyError the moment that page went missing. A test may depend on
+    nothing but what it made itself.
+    """
+
+    def setUp(self):
+        import pathlib
+        import shutil
+        import tempfile
+
         from kernel.config import Config
         from kernel.tools import ToolBox
-        box = ToolBox(Config())
-                                     "max_chars": 500})["result"]
-                                     "offset": 500, "max_chars": 500})["result"]
+
+        self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="agency-fsread-"))
+        self.addCleanup(lambda: shutil.rmtree(self.tmp, ignore_errors=True))
+        page = self.tmp / "vault" / "notes" / "a-long-page.md"
+        page.parent.mkdir(parents=True, exist_ok=True)
+        self.body = "".join("%04d line, long enough that paging has something to do\n" % i
+                            for i in range(200))
+        page.write_text(self.body, encoding="utf-8")
+        self.box = ToolBox(Config(self.tmp))
+
+    def test_offset_reads_the_next_window(self):
+        whole = self.box.call("fs.read", {"path": "vault/notes/a-long-page.md"})["result"]
+        first = self.box.call("fs.read", {"path": "vault/notes/a-long-page.md",
+                                          "max_chars": 500})["result"]
+        next_ = self.box.call("fs.read", {"path": "vault/notes/a-long-page.md",
+                                          "offset": 500, "max_chars": 500})["result"]
+        self.assertEqual(whole, self.body, "the whole page arrives, uncut")
         self.assertEqual(first, whole[:500])
         self.assertEqual(next_, whole[500:1000])
+
+    def test_the_workspace_itself_is_never_read(self):
+        # the guard for the bug above: what this test reads must live in the
+        # throwaway root, never in the workspace the reader is using
+        import pathlib
+        resolved = pathlib.Path(self.box.config.root).resolve()
+        self.assertIn("agency-fsread-", str(resolved))
 
 
 if __name__ == "__main__":

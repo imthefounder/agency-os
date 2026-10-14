@@ -7,9 +7,13 @@ credentials*
 
 # --- generated at runtime ---
 journal/runs/
+journal/*.txt
+journal/archive/
 journal/*.log
 outbox/*
 !outbox/.gitkeep
+archive/pages/
+archive/runs/
 memory/agents/
 inbox/tasks.jsonl
 jobs.json

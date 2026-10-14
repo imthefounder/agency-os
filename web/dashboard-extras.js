@@ -471,12 +471,36 @@
         return '<h4 class="mx-fold">' + esc(folder) + "</h4>" + byFolder[folder].map(function (f) {
           var when = "";
           try { when = new Date(f.edited * 1000).toLocaleDateString(); } catch (e) { when = ""; }
-          return '<button class="mx-file" data-path="' + esc(f.path) + '">' +
-                   '<u>' + esc(f.name) + "</u><s>" + esc(f.words) + " words \u00b7 " + esc(when) + "</s></button>";
+          return '<div class="mx-filerow"><button class="mx-file" data-path="' + esc(f.path) + '">' +
+                   '<u>' + esc(f.name) + "</u><s>" + esc(f.words) + " words \u00b7 " + esc(when) + "</s></button>" +
+                   '<button class="mx-arc" data-path="' + esc(f.path) + '" data-name="' + esc(f.name) +
+                     '" title="Archive \u2014 leaves this list and the workspace that ships, moves to archive/pages, never deleted">\u2338</button></div>';
         }).join("");
       }).join("");
       Array.prototype.forEach.call(host.querySelectorAll(".mx-file"), function (b) {
         b.onclick = function () { open(b.getAttribute("data-path"), b); };
+      });
+      Array.prototype.forEach.call(host.querySelectorAll(".mx-arc"), function (b) {
+        b.onclick = function (ev) {
+          ev.stopPropagation(); ev.preventDefault();
+          var path = b.getAttribute("data-path"), name = b.getAttribute("data-name");
+          if (!window.confirm("Archive \u201c" + name + "\u201d?\n\n" +
+                "It leaves this list and the workspace that ships, and moves to " +
+                "archive/pages. Nothing is deleted \u2014 it stays on disk and can still be opened.")) return;
+          b.disabled = true;
+          pj("/api/archive", { kind: "page", path: path }).then(function (r) {
+            if (!r || r.error) {
+              b.disabled = false;
+              toast(r && r.error ? r.error : "Could not archive that");
+              return;
+            }
+            all = all.filter(function (f) { return f.path !== path; });
+            var q = root.querySelector("#pg-q");
+            draw(q ? q.value : "");
+            root.querySelector("#pg-sub").textContent = all.length + " pages";
+            toast("Archived \u00b7 " + (r.moved_to || "archive/pages"));
+          }).catch(function () { b.disabled = false; toast("Could not archive that"); });
+        };
       });
     }
 

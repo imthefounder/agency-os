@@ -220,6 +220,51 @@ def make_handler(config, runner, web_dir):
                 "edited": stat.st_mtime,
             })
 
+        def _archive(self, config, body):
+            """Move a page or a run out of the way, and keep it.
+
+            Archiving is the strongest thing this workplace does to something
+            it no longer wants in front of it: the item leaves the lists, and
+            stops being part of the workspace that ships, but it still exists
+            on disk and can still be opened. Nothing is deleted - not here, and
+            not anywhere else in this system.
+            """
+            import shutil
+
+            root = pathlib.Path(config.root).resolve()
+            kind = str(body.get("kind") or "").strip().lower()
+
+            if kind == "page":
+                src = self._edit_target(config, body.get("path"))
+                if src is None:
+                    return self._json({"error": "not a page you can change"}, 400)
+                dest_dir = root / "archive" / "pages"
+                dest = dest_dir / src.name
+            elif kind == "run":
+                runs = (root / "journal" / "runs").resolve()
+                run_id = str(body.get("id") or "").strip()
+                src = (runs / run_id).resolve()
+                # a run id is the name of a folder, never a path of its own
+                if not run_id or src.parent != runs:
+                    return self._json({"error": "not a run"}, 400)
+                dest_dir = root / "archive" / "runs"
+                dest = dest_dir / run_id
+            else:
+                return self._json({"error": "kind must be page or run"}, 400)
+
+            if not src.exists():
+                return self._json({"error": "not found"}, 404)
+            dest_dir.mkdir(parents=True, exist_ok=True)
+            if dest.exists():
+                # already something of that name; keep both rather than choose
+                dest = dest_dir / ("%s.%s" % (dest.name, time.strftime("%Y%m%d-%H%M%S")))
+            shutil.move(str(src), str(dest))
+            moved = dest.relative_to(root).as_posix()
+            return self._json({
+                "ok": True, "kind": kind, "moved_to": moved,
+                "note": "Nothing was deleted. It moved to %s and is still readable." % moved,
+            })
+
         def _file_write(self, config, body):
             target = self._edit_target(config, body.get("path"))
             if target is None:
@@ -437,6 +482,8 @@ def make_handler(config, runner, web_dir):
                 return self._json(row or {"error": "unknown task"}, 200 if row else 404)
             if path == "/api/file":
                 return self._file_write(config, body)
+            if path == "/api/archive":
+                return self._archive(config, body)
             if path == "/api/service_key":
                 from .services import SERVICES, env_name
                 from .config import mask_secret

@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.6.1 - archive, so nothing has to be deleted
+
+* **An archive control on Pages and Runs.** There is no delete in this workplace, and there
+  should not be - a save is an append with a tidy name. But some things should not sit in front
+  of the reader either, and some things should not ship. Archiving is what takes their place: the
+  item leaves the list and leaves the shipped workspace, and moves to `archive/pages/` or
+  `archive/runs/`, where it stays on disk and stays readable. The confirmation says what will
+  happen before it happens, and the answer says what happened after - *"Nothing was deleted. It
+  moved to <path> and is still readable."* A name clash keeps both versions rather than choosing.
+* **`POST /api/archive`** backs it, taking `{kind: "page"|"run", path|id}`. It reuses the same
+  path guard as editing: a page must resolve inside the workplace and inside a writing folder, a
+  run id must be a folder name and never a path. Anything else is refused without moving
+  anything.
+* **The shipped workspace is now the curated one.** 22 scratch files that had been committed to
+  `journal/` - test-output dumps like `final_suite.txt` and `touched.txt`, referenced by no code
+  - are untracked (`git rm --cached`; every file is still on disk). `journal/*.txt`,
+  `journal/archive/`, `archive/pages/` and `archive/runs/` are now ignored, so runtime output
+  cannot re-enter the shipped tree. What ships is the code and the vault; what stays local is
+  runs, outbox, archives and keys.
+
 ## 1.6.0 - the brief opens with the vision
 
 * **New playbook: `skills/company-discovery-prep.md`.** Left alone, a run produced a screening

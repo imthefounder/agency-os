@@ -297,6 +297,22 @@ input::placeholder, textarea::placeholder{ color:var(--muted,#575D67); opacity:1
 }
 .mx-files .mx-file.on u{color:var(--crimson,#9E1B32)}
 
+/* ---- archive: leaves the list, never leaves the disk ---- */
+.mx-filerow{display:flex;align-items:stretch;gap:.2rem;margin:.25rem 0}
+.mx-filerow .mx-file{flex:1 1 auto;margin:0;min-width:0}
+.mx-arc{
+  flex:0 0 auto;width:30px;cursor:pointer;border-radius:var(--radius-sm);
+  background:transparent !important;border:1px solid transparent !important;
+  color:var(--muted,#575D67) !important;font-size:13px;line-height:1;
+}
+.mx-arc:hover{
+  background:rgba(158,27,50,.08) !important;border-color:rgba(158,27,50,.3) !important;
+  color:var(--crimson,#9E1B32) !important;
+}
+.mx-arc:disabled{opacity:.4;cursor:default}
+.mx-arc-run{background:transparent !important;color:var(--muted,#575D67) !important;border:1px solid transparent !important}
+.mx-arc-run:hover{background:rgba(158,27,50,.08) !important;border-color:rgba(158,27,50,.3) !important;color:var(--crimson,#9E1B32) !important}
+
 .mx-editor{
   width:100%;min-height:46vh;resize:vertical;
   padding:.7rem .8rem;border:1px solid var(--line-soft);border-radius:var(--radius-sm);
