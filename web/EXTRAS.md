@@ -20,7 +20,7 @@ below live flat in `web/`, not in a `web/static/` subfolder.
 | File | What it does |
 |---|---|
 | `web/dashboard-extras.css` | Light-theme lock + burgundy button system + styling for the panel |
-| `web/dashboard-extras.js`  | The Help & Customise panel (troubleshooting / customise / change log) |
+| `web/dashboard-extras.js`  | The Help & Customize panel (troubleshooting / customize / change log) |
 
 ## What it provides
 
@@ -32,9 +32,9 @@ below live flat in `web/`, not in a `web/static/` subfolder.
    outrank a bare element selector, so the layer uses `!important` on the defaults
    and re-states the quiet and navigation variants *after* it. Nav tabs are
    explicitly preserved via `aria-current` — the active-tab indicator still works.
-3. **Help & Customise panel** — a launcher button (bottom-right) opening three tabs:
+3. **Help & Customize panel** — a launcher button (bottom-right) opening three tabs:
    - *Troubleshooting* — the real answers to the real failure modes
-   - *Customise* — how to change the workplace by asking, and why it's safe
+   - *Customize* — how to change the workplace by asking, and why it's safe
    - *Change log* — a guided, local (`localStorage`) record with export
 
 ## Notes for whoever maintains this

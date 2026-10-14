@@ -1039,8 +1039,13 @@ def build_parser():
 
     p = sub.add_parser("run", help="route + plan + delegate + review")
     p.add_argument("goal")
-    p.add_argument("--mode", default="team", choices=["single", "team"])
-    p.add_argument("--team", type=int, default=3)
+    # The kernel has three shapes and the dashboard offers all three; the CLI
+    # used to accept two, so `--mode swarm` - the flag the README, the
+    # troubleshooting page and the dashboard all print - was rejected by
+    # argparse. A documented flag that does not exist is a broken promise.
+    p.add_argument("--mode", default="team", choices=["single", "team", "swarm"])
+    # One seat count, two spellings: --team-size is what the docs say.
+    p.add_argument("--team", "--team-size", dest="team", type=int, default=3)
     p.add_argument("--revisions", type=int, default=1)
     p.add_argument("--write", action="store_true", help="save deliverable to outbox/")
     p.add_argument("--json", action="store_true")

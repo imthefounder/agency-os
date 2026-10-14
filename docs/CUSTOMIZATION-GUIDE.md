@@ -25,7 +25,7 @@ That is the whole interface. You brief it like a person; it does the rest.
  setting — before touching anything. If you don't understand the preview, say so, and
  it will explain it in plainer language. That is not a stupid question; it is the point.
 3. **Decide.** Nothing is written until you approve. Approvals are one-time and bound to
- the exact change you saw — approving *one* edit cannot silently authorise a different one.
+ the exact change you saw — approving *one* edit cannot silently authorize a different one.
 4. **Verify.** After the change it runs the health check (`doctor`) and the tests, and tells
  you the result honestly. A failed check is reported as a failure, not buried.
 5. **Log it.** The change is written to your change log with the date, what changed, and how

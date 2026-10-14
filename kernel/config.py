@@ -81,6 +81,18 @@ def mask_secret(value):
         return value[:2] + "*" * 4
     return value[:6] + "..." + value[-4:]
 
+def _grant_rows(raw):
+    """Folders a human granted, as [{"path", "mode"}]. Never raises: a malformed
+    grant must not take the settings page down with it, or she loses the very
+    screen she needs to see what went wrong."""
+    try:
+        from .tools import ToolBox
+        grants = ToolBox.load_grants(raw)
+    except Exception:                       # noqa: BLE001
+        return []
+    return [{"path": path, "mode": mode} for path, mode in sorted(grants.items())]
+
+
 class Config:
     """Runtime configuration: file -> env -> defaults."""
 
@@ -212,6 +224,11 @@ class Config:
                 "retention": self.get("retention"),
                 "throttle": self.get("throttle"),
                 "profile_name": (self.get("profile_name") or ""),
+                # The two consent decisions she made about reach. Read here so the
+                # dashboard can show them; the dashboard can never write them -
+                # only `megha.py access grant` does, which is the whole point.
+                "allow_network": bool(self.get("allow_network", True)),
+                "grants": _grant_rows(self.get("granted_roots")),
             },
         }
 

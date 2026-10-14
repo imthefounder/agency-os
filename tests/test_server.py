@@ -119,6 +119,31 @@ class TestDashboard(AgencyTestCase):
         self.assertEqual(code, 200)
         self.assertIn("MegHA OS", body)
 
+    def test_insights_carries_the_three_numbers_the_command_tab_draws(self):
+        # The Command tab needs all three, and they are not the same number:
+        # max_parallel is the *setting* (the width a run starts at), roster is
+        # how many agents exist, and ceiling is what this machine will actually
+        # carry in one run. Reading the setting as if it were the machine's
+        # limit is how the tab came to say "your machine allows up to 36" with a
+        # box beside it that accepts 62.
+        code, body = self.get("/api/insights")
+        self.assertEqual(code, 200)
+        ins = json.loads(body)
+        for key in ("max_parallel", "roster", "ceiling"):
+            self.assertIn(key, ins)
+        self.assertGreaterEqual(int(ins["roster"]), ROSTER_FLOOR)
+        self.assertGreaterEqual(int(ins["ceiling"]), 1)
+        # 64 is the hard cap the orchestrator applies to a swarm; a promise above
+        # it would be a promise the run would silently drop.
+        self.assertLessEqual(int(ins["ceiling"]), 64)
+
+    def test_the_ceiling_comes_from_the_machine_not_from_the_setting(self):
+        # The same function the run path clamps a swarm with, so the number on
+        # screen and the number of seats that actually run cannot drift.
+        from kernel.supervisor import host_ceiling
+        code, body = self.get("/api/insights")
+        self.assertEqual(json.loads(body)["ceiling"], host_ceiling())
+
 
 if __name__ == "__main__":
     unittest.main()
@@ -217,6 +242,16 @@ class TestDashboardDataRoutes(AgencyTestCase):
             self.get("/api/nonsense")
         self.assertEqual(ctx.exception.code, 404)
 
+    def test_settings_route_carries_her_consent_decisions(self):
+        # What she let it reach, plus whether the web is on. The dashboard shows
+        # those decisions; it must never be able to make them.
+        code, body = self.get("/api/settings")
+        self.assertEqual(code, 200)
+        agency = json.loads(body)["agency"]
+        self.assertIn("grants", agency)
+        self.assertIsInstance(agency["grants"], list)
+        self.assertIn("allow_network", agency)
+
 
 class TestDashboardWiring(unittest.TestCase):
     """No JS runtime here, so guard the wiring itself: each of these strings is a
@@ -294,3 +329,127 @@ class TestDashboardWiring(unittest.TestCase):
         self.assertIn('id="view"', self.html)
         for tab in ("command", "live", "agents", "playbooks", "runs", "approvals"):
             self.assertIn('data-page="%s"' % tab, self.html)
+
+    def test_the_shape_buttons_move_the_number(self):
+        # "Whole bench" that leaves the box at 36 is a dead control: she clicked
+        # it, the number did not move, and the label promised a bench that was
+        # never put on the job. Each shape now writes its own width, and the note
+        # underneath says which number is which.
+        self.assertIn("function widthFor(which)", self.html)
+        self.assertIn('$("#width").value = widthFor(mode)', self.html)
+        self.assertIn("function explainWidth()", self.html)
+        self.assertIn('$("#width").oninput = explainWidth', self.html)
+        # one agent is 1, whole bench is min(roster, ceiling) - never the roster
+        # on its own, because a swarm is clamped to what the host will carry.
+        body = self.html.split("function widthFor(which)")[1].split("function explainWidth")[0]
+        self.assertIn('if (which === "single") return 1;', body)
+        self.assertIn('if (which === "swarm") return Math.min(roster, ceiling);', body)
+
+    def test_write_files_says_what_it_does(self):
+        # A lone checkbox with no context. It now carries a tooltip and a line
+        # under it that states the scope (this workplace folder; a grant
+        # elsewhere) and that nothing is deleted.
+        self.assertIn('id="write-note"', self.html)
+        self.assertIn("nothing is ever deleted", self.html)
+        self.assertIn('title="Lets the agents save what they produce', self.html)
+
+    def test_the_leverage_tab_states_what_it_can_actually_reach(self):
+        # The old copy said it "will not browse the open web on its own, and it
+        # will not reach outside its own folder". Both are false: search is wired
+        # and access grants exist. Claims on that tab have to match the kernel.
+        self.assertIn("What it can reach", self.html)
+        self.assertIn("access grant", self.html)
+        self.assertIn("access revoke", self.html)
+        self.assertIn("it will not grant itself one", self.html)
+        self.assertNotIn("It will not browse the open web on its own", self.html)
+        # ...and the two commands it names as the way in are real commands.
+        sub = self._subcommands()
+        for word in ("access", "web"):
+            self.assertIn(word, sub)
+        for word, action in (("access", "grant"), ("access", "revoke"),
+                             ("web", "check"), ("web", "search"), ("web", "browse")):
+            self.assertIn(action, self._word_choices(sub[word]),
+                          "%s %s is not a thing the CLI can do" % (word, action))
+
+    def test_every_command_the_leverage_tab_prints_is_a_real_command(self):
+        # The tab's header says "every one of these runs". That is a claim, so it
+        # is tested against the parser itself rather than against a list someone
+        # typed once and never re-checked.
+        import re as _re
+        sub = self._subcommands()
+        block = self.html.split("const cheat = [", 1)[1].split("];", 1)[0]
+        cmds = _re.findall(r'"python megha\.py ([^"]+)"', block)
+        self.assertEqual(len(cmds), 12, "the cheat list changed shape")
+        for raw in cmds:
+            words = raw.replace('\\"', "").split()
+            self.assertIn(words[0], sub, "%s is not a command" % raw)
+            # the second word is only an action when it is a bare word - a quoted
+            # argument comes next in most of these
+            if len(words) > 1 and words[1].isalpha():
+                self.assertIn(words[1], self._word_choices(sub[words[0]]),
+                              "%s is not an action of %s" % (raw, words[0]))
+
+    def test_the_swarm_line_on_the_help_page_is_runable_as_printed(self):
+        # It printed `--mode swarm --team-size 36` while the parser accepted
+        # neither: argparse rejected "--mode swarm" outright and --team-size did
+        # not exist. A how-to page whose line cannot run is worse than no page.
+        import re as _re
+        line = _re.search(r'python3 megha\.py run "[^"]*" --mode swarm[^<\n]*', self.html)
+        self.assertIsNotNone(line, "the swarm how-to line is gone")
+        run_parser = self._subcommands()["run"]
+        modes, flags = set(), set()
+        for action in run_parser._actions:
+            if action.dest == "mode":
+                modes = set(getattr(action, "choices", None) or [])
+            flags |= set(action.option_strings)
+        self.assertIn("swarm", modes, "the CLI must accept the mode the page prints")
+        for flag in _re.findall(r"--[a-z-]+", line.group(0)):
+            self.assertIn(flag, flags, "%s is not a flag of `run`" % flag)
+
+    def test_the_dashboard_cannot_grant_itself_a_folder(self):
+        # The gate is the product. If the page could grant a folder, an agent
+        # could ask the page to. Consent stays a terminal-only act.
+        self.assertIn('id="set-reach"', self.html)
+        self.assertIn("it cannot grant anything, on purpose", self.html)
+        self.assertIn("access revoke", self.html)
+        for route in ("/api/access", "/api/grant", "/api/reach"):
+            self.assertNotIn(route, self.dashboard)
+
+    @staticmethod
+    def _subcommands():
+        from kernel.cli import build_parser
+        for action in build_parser()._actions:
+            if action.dest == "command" and getattr(action, "choices", None):
+                return action.choices
+        return {}
+
+    @staticmethod
+    def _word_choices(parser):
+        """The words a subcommand accepts, as positionals or choices."""
+        chosen = set()
+        for action in parser._actions:
+            if action.dest == "help":
+                continue
+            chosen |= set(getattr(action, "choices", None) or [])
+        return chosen
+
+    def test_the_help_panel_uses_american_spelling(self):
+        # She flagged it: the panel is labelled Customize, in the title and the
+        # tab. (The localStorage key keeps its old name on purpose - renaming it
+        # would orphan the change log she has already written.)
+        self.assertNotIn("Customise", self.dashboard)
+        self.assertIn("Help &amp; Customize", self.dashboard)
+
+    def test_the_help_panel_reports_the_address_it_is_served_on(self):
+        # A remembered 8765 is wrong on exactly the machine where she has gone
+        # looking for help: the supervisor steps up to the next free port when
+        # 8765 is taken (which is why hers is on 8766). The panel reads the
+        # address off the page it is running in instead of asserting one.
+        self.assertIn("function here()", self.dashboard)
+        self.assertIn('"The address is <code>" + here() + "</code>', self.dashboard)
+        self.assertNotIn("The address is <code>http://127.0.0.1:8765</code>", self.dashboard)
+        # and the behaviour it describes is the behaviour the supervisor has
+        from kernel.supervisor import ServeSupervisor
+        sup = (ROOT / "kernel" / "supervisor.py").read_text(encoding="utf-8")
+        self.assertIn("port %d was busy - using %d instead", sup)
+        self.assertTrue(ServeSupervisor)

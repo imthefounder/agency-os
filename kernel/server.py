@@ -60,6 +60,24 @@ def state_snapshot():
     return snap
 
 
+def _ceiling():
+    """What this machine will actually carry in one run."""
+    try:
+        from .supervisor import host_ceiling
+        return host_ceiling()
+    except Exception:                                        # noqa: BLE001
+        return 4
+
+
+def _roster_size(config):
+    """How many agents are on the bench at all."""
+    try:
+        from .agents import Roster
+        return len(Roster(config.agents_dir).summary())
+    except Exception:                                        # noqa: BLE001
+        return 0
+
+
 def insights(config, runner=None):
     """What the last N runs actually did. Numbers from the journal, not vibes."""
     from .journal import Journal
@@ -93,6 +111,13 @@ def insights(config, runner=None):
         "avg_duration_s": round(sum(durations) / len(durations), 2) if durations else 0,
         "peak_concurrency": concurrency,
         "max_parallel": config.get("max_parallel"),
+        # max_parallel is the *setting* - the width a run starts at. ceiling is
+        # what this machine will actually carry, and roster is how many agents
+        # are on the bench. The dashboard needs all three: reading the setting
+        # as if it were the machine's limit is how the tab came to say "your
+        # machine allows up to 36" when the box next to it accepts 62.
+        "ceiling": _ceiling(),
+        "roster": _roster_size(config),
         "offline": not bool(config.lanes()),
         "lanes": [{"name": lane["name"], "model": lane["model"],
                    "key_source": lane.get("key_source")} for lane in config.lanes()],

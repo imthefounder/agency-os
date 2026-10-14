@@ -238,7 +238,7 @@
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
   hr.sep{border:0;border-top:1px solid var(--line-soft);margin:1.1rem 0}
 </style>
-<link rel="stylesheet" href="/static/dashboard-extras.css?v=20261014c">
+<link rel="stylesheet" href="/static/dashboard-extras.css?v=20261014d">
 </head>
 <body>
 <header class="bar hound">
@@ -471,7 +471,7 @@ pages.leverage = function (root) {
   root.innerHTML = `
     <div class="head">
       <div><h1>Leverage</h1></div>
-      <div class="sub">How to brief it so the answer is usable, and the commands worth memorising. Everything on this tab is copyable and everything here runs.</div>
+      <div class="sub">How to brief it so the answer is usable, and the commands worth memorizing. Everything on this tab is copyable and everything here runs.</div>
     </div>
 
     <section class="panel">
@@ -523,16 +523,29 @@ pages.leverage = function (root) {
       </div>
     </section>
 
+    <section class="panel">
+      <header><h3>What it can reach</h3><span class="right faint">you decide, one folder at a time</span></header>
+      <div class="body">
+        <table><tbody>
+          <tr><th>Its own folder</th><td>Read and write. The agents, the playbooks, its memory, the journal and everything it produces live in here, as plain files you can open.</td></tr>
+          <tr><th>The open web</th><td>It searches and reads pages: <code>python megha.py web search "&#8230;"</code>, and <code>python megha.py web browse URL</code> to read one. With no search key wired it still searches - through DuckDuckGo and your own browser, best-effort - because being able to look something up should not depend on buying a search API. A Brave, Tavily or Serper key makes it ranked and reliable. <code>python megha.py web check</code> tells you which of the two you have.</td></tr>
+          <tr><th>Other folders on this machine</th><td>Whatever you hand over: <code>python megha.py access grant "C:\\Users\\you\\Documents"</code> lets every agent read that folder, and adding <code>--write</code> lets them change files in it. <code>python megha.py access list</code> shows what you have given, <code>python megha.py access revoke "&#8230;"</code> takes it back. Until you do this, nothing outside its own folder is reachable at all - and an agent cannot grant itself one. Only you can, and only from a terminal.</td></tr>
+        </tbody></table>
+        <p class="faint">Two switches sit over all of it: <code>allow_network</code> in <code>agency.json</code> turns the network off entirely, and anything that would be <i>sent</i> - an email, a message, a post - waits for your approval first.</p>
+      </div>
+    </section>
+
     <section class="panel tight">
       <header><h3>What it will not do</h3></header>
       <div class="body">
         <ul class="tight-list">
-          <li>It will not browse the open web on its own, and it will not reach outside its own folder.</li>
-          <li>It will not spend your money or send anything outward without your yes.</li>
+          <li>It will not reach a folder you have not granted, and it will not grant itself one.</li>
+          <li>It will not send anything outward - mail, message, post - without your approval ticket, and that ticket is tied to one exact payload.</li>
+          <li>It will not spend your money.</li>
           <li>It needs a model key to do real work. Without one it still answers, offline and plain.</li>
           <li>It is not fast. A considered answer takes a minute; you are paying for care, not latency.</li>
         </ul>
-        <p class="faint">Everything it writes stays on your machine, in a folder you can read.</p>
+        <p class="faint">Everything it writes stays on your machine, in a folder you can read. Nothing is ever deleted - it archives.</p>
       </div>
     </section>`;
 
@@ -567,11 +580,12 @@ pages.command = function (root) {
             <label class="row" style="gap:.4rem"><span class="muted" style="font-size:12px">Agents</span>
               <input id="width" type="number" min="1" max="64" value="36" style="width:74px">
             </label>
-            <label class="row" style="gap:.35rem"><input id="write" type="checkbox" style="width:auto"> <span class="muted" style="font-size:12px">Write files</span></label>
+            <label class="row" style="gap:.35rem" title="Lets the agents save what they produce - a file in this workplace folder, not a change to anything else on your machine. A folder outside this one is only written to if you granted it with --write. Nothing is ever deleted."><input id="write" type="checkbox" style="width:auto"> <span class="muted" style="font-size:12px">Write files</span></label>
             <span class="right"></span>
             <button class="primary" id="run">Run it</button>
           </div>
           <p class="faint" style="font-size:12px;margin:.2rem 0 0" id="ceiling"></p>
+          <p class="faint" style="font-size:12px;margin:.15rem 0 0" id="write-note">Tick <b>Write files</b> and they save what they produce, in this workplace folder. A folder outside it is only written to if you granted it first with <code>--write</code>, and nothing is ever deleted.</p>
         </div>
       </section>
       <section class="panel tight">
@@ -594,23 +608,52 @@ pages.command = function (root) {
     const picked = (el && el.dataset && el.dataset.mode) || mode || "team";
     return ["single", "team", "swarm"].indexOf(picked) >= 0 ? picked : "team";
   }
+  // The three shapes, as numbers. One agent is 1. A team starts at the width
+  // this workplace is set to. Whole bench puts every agent on the job, up to as
+  // many as this machine will carry in one run - and that is NOT the size of
+  // the roster, so the box must not pretend the roster fits. Picking a shape
+  // now moves the number, which is the whole point of having the shapes.
+  function widthFor(which) {
+    const ins = grid.insights || {};
+    const ceiling = Math.max(1, Math.min(Number(ins.ceiling) || 64, 64));
+    const roster = Math.max(1, Number(ins.roster) || ceiling);
+    if (which === "single") return 1;
+    if (which === "swarm") return Math.min(roster, ceiling);
+    return Math.max(1, Math.min(Number(ins.max_parallel) || 36, roster, ceiling));
+  }
+  function explainWidth() {
+    if (!$("#width")) return;
+    const ins = grid.insights || {};
+    const ceiling = Math.max(1, Math.min(Number(ins.ceiling) || 64, 64));
+    const roster = Math.max(1, Number(ins.roster) || ceiling);
+    const picked = Math.max(1, Number($("#width").value || 1));
+    if (currentMode() === "single") {
+      $("#ceiling").textContent = "One agent answers on its own. The number is held at 1 while this is selected.";
+    } else if (currentMode() === "swarm") {
+      $("#ceiling").textContent = "Whole bench: " + fmt.n(picked) + " of the " + fmt.n(roster) +
+        " agents go on this job at once, each answering from its own seat. This machine carries " +
+        fmt.n(ceiling) + " in one run, so that is as wide as the box will go.";
+    } else {
+      $("#ceiling").textContent = "A team: " + fmt.n(picked) + ", the width this workplace is set to. " +
+        "This machine carries up to " + fmt.n(ceiling) + " in one run.";
+    }
+  }
   $$(".seg button", root).forEach(b => b.onclick = () => {
     mode = b.dataset.mode;
             $$(".seg button", root).forEach(x => x.classList.toggle("on", x === b));
     $$(".seg button", root).forEach(x => x.setAttribute("aria-pressed", String(x === b)));
     $("#width").disabled = mode === "single";
+    $("#width").value = widthFor(mode);
+    explainWidth();
   });
+  $("#width").oninput = explainWidth;
   api("/api/insights").then(ins => {
     if (!$("#width")) return;          // the page was left while this was in flight
     grid.insights = ins;
-    const cap = ins.max_parallel || 36;
-    $("#width").value = Math.max(1, Math.min(cap, 36));
-    // The sweet spot is read off the same ceiling the stepper uses: a hard-coded
-    // range started above the cap on smaller machines and contradicted itself.
-    const lo = Math.max(2, Math.round(cap * 0.7));
-    $("#ceiling").textContent = "Your machine allows up to " + fmt.n(cap) +
-      " agents at once. " + fmt.n(lo) + " to " + fmt.n(cap) +
-      " is the sweet spot: wide enough to be real, still gentle on the network.";
+    // The shape is the source of truth on arrival, so the number and the note
+    // under it agree with each other the moment the page is usable.
+    $("#width").value = widthFor(mode);
+    explainWidth();
     $("#cmd-note").textContent = ins.offline ? "no keys yet, demo mode" : "";
   }).catch(() => {});
   const drawBench = () => api("/api/agents").then(list => {
@@ -1175,6 +1218,10 @@ pages.settings = function (root) {
         <div class="body" id="set-state"></div>
       </section>
     </div>
+    <section class="panel" style="margin-top:1rem">
+      <header><h3>What it can reach</h3><span class="right faint" id="set-reach-count"></span></header>
+      <div class="body" id="set-reach"></div>
+    </section>
     <div class="row" style="margin-top:1rem">
       <button class="primary" id="save">Save settings</button>
       <button class="ghost" id="reload">Reload</button>
@@ -1197,7 +1244,7 @@ pages.settings = function (root) {
     <p class="muted" style="font-size:12px;margin-top:.5rem">Leave a field empty and it stays as it is. Type <span class="mono">-</span> to clear one.</p>`;
     $("#set-run").innerHTML = `
       <div class="row" style="align-items:flex-end;gap:1rem">
-        <label class="field" style="max-width:200px"><span>Agents at once (ceiling)</span>
+        <label class="field" style="max-width:200px"><span>Agents at once (default)</span>
           <input id="mp" type="number" min="1" max="64" value="${esc(agency.max_parallel || 36)}"></label>
         <label class="field" style="max-width:200px"><span>Keep runs</span>
           <input id="kr" type="number" min="10" max="5000" value="${esc((agency.retention || {}).keep_runs || 400)}"></label>
@@ -1213,6 +1260,21 @@ pages.settings = function (root) {
           <input id="gr" type="number" min="1" max="1000" value="${esc(((agency.throttle || {}).global_rate_per_sec) || 24)}"></label>
       </div>
       <p class="muted" style="font-size:12px">The throttle is what lets thirty agents run at once without your provider answering with a rate-limit error.</p>`;
+    // What she has let it reach. Shown here because consent she cannot see is
+    // not consent - and it stays read-only: only the CLI writes a grant.
+    const grants = agency.grants || [];
+    const net = agency.allow_network !== false;
+    $("#set-reach-count").textContent = grants.length
+      ? grants.length + " folder" + (grants.length === 1 ? "" : "s") + " granted"
+      : "its own folder only";
+    $("#set-reach").innerHTML = `
+      <p class="muted" style="font-size:12px">Agents read and write this workplace folder. Everything else on your machine is closed to them until you hand it over, one folder at a time. This page only shows what you have granted - it cannot grant anything, on purpose. You do that yourself, in a terminal:</p>
+      ${grants.length ? `<table><tbody>${grants.map(g => `<tr><th class="mono" style="font-size:12px">${esc(g.path)}</th><td><span class="pill ok">${esc(g.mode)}</span></td></tr>`).join("")}</tbody></table>`
+        : `<p class="faint" style="font-size:12px">Nothing granted. Right now they can see this folder and nothing else.</p>`}
+      <p class="mono" style="font-size:12px;margin-top:.6rem">python megha.py access grant "C:\\Users\\you\\Documents"</p>
+      <p class="mono" style="font-size:12px">python megha.py access grant "C:\\Users\\you\\Documents" --write   (let them change files in it too)</p>
+      <p class="mono" style="font-size:12px">python megha.py access list   ·   python megha.py access revoke "&#8230;"</p>
+      <p class="muted" style="font-size:12px">The web is ${net ? "reachable" : "switched off"} for them (<span class="mono">allow_network</span> in <span class="mono">agency.json</span>). Anything they would send - mail, message, a post - still waits for your approval first.</p>`;
     const wrapper = $("#set-env");
     wrapper.innerHTML = GROUPS.map(([title, names, blurb]) => `
       <section class="panel" style="margin-bottom:1rem">
@@ -1256,7 +1318,7 @@ pages.settings = function (root) {
 /* ---------------------------- Help ---------------------------- */
 pages.help = function (root) {
   root.innerHTML = `
-    <div class="head"><h1>How to run it</h1><div class="sub">Everything on this page works offline, on your machine.</div></div>
+    <div class="head"><h1>How to run it</h1><div class="sub">Everything here runs on your machine. Nothing is sent anywhere without your yes.</div></div>
     <div class="grid-2">
       <section class="panel"><header><h3>From your desktop</h3></header><div class="body">
         <p><b>Windows:</b> double-click <span class="mono">Start MegHA OS.bat</span>. <b>macOS:</b> double-click <span class="mono">start-megha.command</span>.</p>
@@ -1273,11 +1335,11 @@ python3 megha.py doctor     # health check</pre>
       </div></section>
       <section class="panel"><header><h3>How it behaves</h3></header><div class="body">
         <table><tbody>
-          <tr><th>Staying up</th><td>The supervisor restarts the dashboard if its thread dies, takes the next free port if 8765 is busy, and writes a heartbeat file every 5 seconds.</td></tr>
+          <tr><th>Staying up</th><td>The supervisor restarts the dashboard if its thread dies, writes a heartbeat file every 5 seconds, and opens on 127.0.0.1:8765 by default. If 8765 is already taken it takes the next free port instead - so read the address out of your browser's bar rather than a remembered one.</td></tr>
           <tr><th>Quiet</th><td>An idle workplace waits on an event, not a busy loop: near-zero CPU. Housekeeping runs every 15 minutes.</td></tr>
           <tr><th>Memory</th><td>Run logs are kept in memory in a bounded ring; the journal on disk is bounded by the retention policy.</td></tr>
-          <tr><th>Wide runs</th><td>26–39 agents run at once. The throttle paces the calls per lane so a provider answers instead of rate-limiting you.</td></tr>
-          <tr><th>Leaving the machine</th><td>Nothing outbound happens without an approval ticket, and the ticket is tied to one exact payload.</td></tr>
+          <tr><th>Wide runs</th><td>As wide as this machine will carry in one run - the Agents box on the Command tab shows the number for this one, next to the workplace default. The throttle paces the calls per lane so a provider answers instead of rate-limiting you.</td></tr>
+          <tr><th>Leaving the machine</th><td>A search, or reading a page, goes out whenever the network is on. Anything that would be <i>sent</i> - mail, a message, a post - needs your approval ticket first, and the ticket is tied to one exact payload.</td></tr>
           <tr><th>Deleting</th><td>Never. Retention compresses and archives; it does not remove.</td></tr>
         </tbody></table>
       </div></section>
@@ -1335,6 +1397,6 @@ window.addEventListener("hashchange", () => {
   }, 5000);
 })();
 </script>
-<script src="/static/dashboard-extras.js?v=20261014c"></script>
+<script src="/static/dashboard-extras.js?v=20261014d"></script>
 </body>
 </html>

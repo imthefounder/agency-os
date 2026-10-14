@@ -4,7 +4,7 @@
 
    Adds three surfaces, none of which touch the existing UI:
      * Troubleshooting — the real answers to the real failures
-     * Customise       — how to change the workplace by asking, safely
+     * Customize       — how to change the workplace by asking, safely
      * Change log      — a guided, local record of every change made
    Also pins the theme to light if anything tries to switch it.
    ------------------------------------------------------------------ */
@@ -27,9 +27,21 @@
   });
 
   /* ---- 1. CONTENT ------------------------------------------------- */
+  // The address she is reading this on. The supervisor opens 8765 and steps up
+  // to the next free port when that one is taken - so a hard-coded "8765" is
+  // wrong on exactly the machines where she has gone looking for help. The page
+  // in front of her came from the right address: use that one.
+  function here() {
+    try {
+      var o = String(window.location.origin || "");
+      if (o && o.indexOf("null") === -1) return o.replace(/^https?:\/\//, "");
+    } catch (e) { /* no location: fall back to the default */ }
+    return "127.0.0.1:8765";
+  }
+
   var TROUBLESHOOT = [
     ["The dashboard will not open",
-     "The address is <code>http://127.0.0.1:8765</code>. If nothing is there, the server is not running — start it again with the launcher. If it says the port is busy, it is already running in another window; use that one."],
+     "The address is <code>" + here() + "</code> - the one this page came from. If you have closed it and nothing answers there now, the server is not running: start it again with the launcher. It opens on <b>127.0.0.1:8765</b>, and when 8765 is already taken by another copy it steps up to the next free port instead of failing - which is why the address is not always 8765. Read it out of your browser's bar."],
     ["\u201cPython is not installed\u201d or nothing happens",
      "Install Python from python.org and tick <b>Add Python to PATH</b> during setup. On Windows use <code>python</code> where a guide says <code>python3</code>."],
     ["No model key — is it broken?",
@@ -88,7 +100,7 @@
     var launch = document.createElement("button");
     launch.id = "mx-launch";
     launch.type = "button";
-    launch.innerHTML = '<span class="mx-q">?</span> Help &amp; Customise';
+    launch.innerHTML = '<span class="mx-q">?</span> Help &amp; Customize';
 
     var overlay = document.createElement("div");
     overlay.id = "mx-overlay";
@@ -96,13 +108,13 @@
     var modal = document.createElement("div");
     modal.id = "mx-modal";
     modal.setAttribute("role", "dialog");
-    modal.setAttribute("aria-label", "Help and customisation");
+    modal.setAttribute("aria-label", "Help and customization");
     modal.innerHTML =
-      '<div id="mx-head"><h2>Help &amp; Customise</h2>' +
+      '<div id="mx-head"><h2>Help &amp; Customize</h2>' +
       '<button id="mx-close" type="button" aria-label="Close">\u2715</button></div>' +
       '<div id="mx-tabs">' +
         '<button type="button" data-pane="trouble" class="mx-on">Troubleshooting</button>' +
-        '<button type="button" data-pane="cust">Customise</button>' +
+        '<button type="button" data-pane="cust">Customize</button>' +
         '<button type="button" data-pane="log">Change log</button>' +
       '</div>' +
       '<div id="mx-body"></div>';

@@ -23,22 +23,25 @@ install. If it fails, it names the failing check — search that phrase below.
 
 **Symptom:** you double-clicked the launcher, the window is open, but no browser tab appears.
 
-* Open a browser yourself and go to **http://127.0.0.1:8765** — exactly that address.
+* Open a browser yourself and go to **http://127.0.0.1:8765** — the default address.
  `127.0.0.1` is *your own machine*; nothing is on the internet. If you paste the address
  into a search bar it will not work; it must be the address bar.
+* **8765 is the default, not a fixed address.** If something is already serving on 8765 the
+ supervisor takes the next free port instead of failing, and says so in the launcher window
+ (`port 8765 was busy - using 8766 instead`). Read the address out of your browser's address
+ bar — or out of that line — rather than assuming 8765.
 * The dashboard binds to `127.0.0.1` only, on purpose. It is not reachable from a phone or
  another computer, and that is the design, not a fault.
 
-**Symptom:** "address already in use" or "port 8765 is busy".
-
-Something else took the port — often a previous run still alive in another window.
+**Symptom:** you want it on a port you choose.
 
 ```bash
 python3 megha.py serve --port 8766
 ```
 
-Then use **http://127.0.0.1:8766**. To find and stop the old one, close the other MegHA OS
-window, or on Windows: `netstat -ano | findstr :8765`, then `taskkill /PID <pid> /F`.
+Then use **http://127.0.0.1:8766**. To find and stop a copy you have lost track of, close
+the other MegHA OS window, or on Windows: `netstat -ano | findstr :8765`, then
+`taskkill /PID <pid> /F`.
 
 ---
 

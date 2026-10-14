@@ -1,4 +1,50 @@
-﻿## 1.8.1 - three pages the owner no longer wanted, and the links that pointed at them
+﻿## 1.8.2 - the controls that did nothing, and the claims that were not true
+
+* **"Whole bench" moved nothing.** The three shapes above the job box - One agent, A team,
+  Whole bench - only recoloured themselves. The Agents box sat at 36 whichever you picked,
+  so the button that reads as "use everyone" did not use everyone. Each shape now writes
+  its own number (1, the width this workplace is set to, or the whole bench) and the note
+  under the box says which one you are looking at.
+* **The number was labelled a ceiling and was a default.** `max_parallel` is the width a
+  run *starts* at; what the machine will actually carry is computed from its cores. The
+  Command tab read the setting as the machine's limit and told her "your machine allows up
+  to 36 agents at once" on a box that carries 62. Both numbers are on the wire now
+  (`ceiling` and `roster` on `/api/insights`), and the note reads "Whole bench: 62 of the
+  66 agents go on this job at once ... this machine carries 62 in one run, so that is as
+  wide as the box will go". The Settings field that called itself "Agents at once
+  (ceiling)" is now "Agents at once (default)".
+* **"Write files" now says what it does.** It was a bare checkbox with no context around
+  it. It carries its own answer: writes land in this workplace folder, a folder outside it
+  needs your `--write` grant first, and nothing is ever deleted.
+* **The Leverage tab denied two capabilities it has.** "It will not browse the open web on
+  its own, and it will not reach outside its own folder" was written before `megha.py web`
+  and `megha.py access grant` existed. The tab now carries *What it can reach* - this
+  folder, the open web (keyless search off DuckDuckGo and the machine's own browser, or
+  provider-ranked with a key), and any folder she hands over, read-only unless she adds
+  `--write`. *What it will not do* keeps the parts that are true, including the one that
+  matters most: it cannot grant itself a folder.
+* **Consent she cannot see is not consent.** Settings gained *What it can reach*: the
+  granted folders, the network switch, and the exact command to add or revoke one. It is
+  read-only on purpose - if the page could grant a folder, an agent could ask the page to.
+  Verified end to end: read refused, granted, read allowed, write refused on a read-only
+  grant, allowed after `--write`, revoked, refused again.
+* **`--mode swarm` did not exist.** The README, the troubleshooting page and the dashboard
+  all printed `run "..." --mode swarm --team-size 36`; argparse accepted neither `swarm`
+  nor `--team-size`. Both work now, and a new test walks the twelve commands the Leverage
+  tab prints against the parser itself, so a documented command that cannot run fails the
+  suite instead of failing her.
+* **The Help panel said "Customise", and remembered its own address.** It is Customize,
+  and the address is now the one you are actually reading it on: the supervisor steps up
+  to the next free port when 8765 is taken, which is exactly why a remembered 8765 is
+  wrong on the machine where she opens the troubleshooting page.
+  `docs/TROUBLESHOOTING.md` says the same instead of claiming 8765 is "exactly that
+  address".
+* **A stale dashboard can no longer be served.** The extras assets moved to
+  `?v=20261014d`.
+
+Verified: `python3 megha.py test` - 429 tests, 0 failures; `doctor` 16/16.
+
+## 1.8.1 - three pages the owner no longer wanted, and the links that pointed at them
 
   `vault/notes/getting-the-most-out-of-megha.md` were removed by the owner.** All
   three are still in git history (`32328e4` and earlier) if any is ever wanted back.
