@@ -72,6 +72,34 @@ SANITISE = [
 ]
 
 
+def clean_description(text, limit=150):
+    """One line of prose for a YAML value.
+
+    Source libraries are markdown, so a heading, a blockquote or an emoji can
+    end up as the description. Written raw, `# Title` is a YAML COMMENT: the
+    field parses as empty and the skill looks broken.
+    """
+    s = re.sub(r"\s+", " ", str(text or "")).strip()
+    s = re.sub(r"^[#>*\-\s]+", "", s)
+    s = re.sub(r"^[\U0001F000-\U0001FAFF\u2600-\u27BF]+\s*", "", s)
+    s = re.sub(r"[*_`]+", "", s)
+    s = s.replace("#", " ").strip()
+    s = re.sub(r"\s*:\s*:+\s*", ": ", s)
+    s = re.sub(r"\s+>\s+", ": ", s)                 # a mid-string blockquote
+    s = re.sub(r"\s+[|]+\s+", ", ", s)
+    s = re.sub(r"\s+", " ", s).strip()
+    if len(s) > limit:
+        cut = s[:limit]
+        dot = cut.rfind(". ")
+        s = (cut[:dot + 1] if dot > 40 else cut).strip()
+    return s or "imported playbook"
+
+
+def yaml_quote(value):
+    """Always quote: descriptions contain ':' and bare values break the parse."""
+    return '"%s"' % str(value).replace("\\", "\\\\").replace('"', '\\"')
+
+
 def sanitise(text):
     """Imported material follows the same hygiene rules as everything else.
 
@@ -195,7 +223,7 @@ def looks_like_skill(meta, body):
 
 def convert_agent(path, meta, body):
     name = slug(meta.get("name") or path.stem.replace(".agent", ""))
-    description = str(meta.get("description") or "").strip()
+    description = clean_description(meta.get("description") or "")
     role = (description.split(".")[0][:90] if description
             else "imported specialist")
     topics = meta.get("topics")
@@ -247,7 +275,7 @@ def convert_skill(path, meta, body):
     front = [
         "---",
         "name: %s" % name,
-        "description: %s" % description.replace("\n", " ")[:150],
+        "description: %s" % yaml_quote(clean_description(description)),
         "triggers: [%s]" % ", ".join(triggers[:8]),
         "imported_from: %s" % path.name,
         "---",

@@ -6,6 +6,7 @@ imported_from: algorithmic-art.md
 ---
 # Algorithmic Art & Generative Aesthetics
 
+Algorithmic philosophies are computational aesthetic movements expressed through code. In the the platform ecosystem, this is used to visualize the assistant evolution, social capital growth, and real-time resonance data.
 
 ## ALGORITHMIC PHILOSOPHY CREATION
 
@@ -16,13 +17,13 @@ imported_from: algorithmic-art.md
 ## P5.JS IMPLEMENTATION
 
 - **Seeded Randomness**: `randomSeed(seed)` and `noiseSeed(seed)` are mandatory for reproducibility.
-- **LoLo Morphing**: Use vertex shaders or noise-offset polygons to animate the LoLo pet's transition from Byte to Teratitan.
+- **the assistant Morphing**: Use vertex shaders or noise-offset polygons to animate the the assistant pet's transition from Byte to Teratitan.
 - **Performance**: Optimize for 60fps in the Datapad environment.
 
 ---
 
 name: frontend-design
-description: Create distinctive, production-grade frontend interfaces with high design quality. Use this skill when the user asks to build web components, pages, artifacts, posters, or applications (Dashboards, Datapad components, LoLo HUDs).
+description: Create distinctive, production-grade frontend interfaces with high design quality. Use this skill when the user asks to build web components, pages, artifacts, posters, or applications (Dashboards, Datapad components, the assistant HUDs).
 license: Complete terms in LICENSE.txt
 ---
 
@@ -31,6 +32,7 @@ license: Complete terms in LICENSE.txt
 Focus on creating distinctive, memorable interfaces that avoid generic components.
 
 ## Design Thinking
+- **Tone**: Brutalist, Cyberpunk, Minimalist Luxury, or Industrial/Utilitarian (the platform default).
 - **Typography**: Space Grotesk, Lora, Monospace (for technical data).
 - **Motion**: CSS-only reveal animations, staggered delays, high-impact page loads.
 - **Complexity**: Match implementation to vision. A "Bunker" HUD needs density; a "Wellness" screen needs whitespace.
@@ -38,6 +40,7 @@ Focus on creating distinctive, memorable interfaces that avoid generic component
 ---
 
 name: ad-tech-brokerage
+description: Management of technical protocols for real-time ad injection, inventory pooling, and self-serve ad marketplace payload injection. Use this when architecting content distribution routes or implementing real-time bidding (RTB) logic.
 license: Proprietary
 ---
 
@@ -45,28 +48,32 @@ license: Proprietary
 
 The core mechanism for turning attention into verifiable revenue.
 
-## AdPush™ Protocol
+## real-time ad injection Protocol
 - **Injection Points**: Identifying 100ms windows for brand payload delivery.
-- **Payload Management**: Managing the `AdOn` JSON structure across edge nodes.
+- **Payload Management**: Managing the `self-serve ad marketplace` JSON structure across edge nodes.
 
+## inventory pooling Marketplace
 - **Inventory Valuation**: Calculating Dynamic Pricing based on Resonance Scores.
 - **Yield Optimization**: Balancing creator earnings with brand ROI.
 
 ---
 
 name: social-capital-economics
+description: Orchestrating the triple-currency economy (platform credits, XP, $USD) and the creator scoring. Use this for tokenomics, liquidity engineering, and gamified growth loops.
 license: Proprietary
 ---
 
 # Social Capital Mechanics
 
+Managing the "Score That Matters" across the the platform network.
 
 ## The Triple Currency Model
+1. **platform credits**: Utility/Governance token. Velocity-sensitive.
 2. **XP**: Loyalty/Participation. Non-transferable "True Influence".
 3. **$USD**: Fiat bridge for premium transactions and sponsorships.
 
-## SCCS Logic
-- **Routing Priority**: Higher SCCS = better distribution routes.
+## creator scoring Logic
+- **Routing Priority**: Higher creator scoring = better distribution routes.
 - **Risk Assessment**: Penalizing inorganic engagement or "botting" via algorithmic friction.
 
 ---
@@ -116,13 +123,17 @@ Handling legal, academic, and business documents with precision.
 ---
 
 name: brand-guidelines
+description: Applying the platform's official brand colors and typography. (Industrial, Cyber-Professional, Transparent).
 license: Proprietary
 ---
 
+# the platform Brand Identity
 
 ## Colors
 - **Prime Black**: `#141413`
+- **Resonance Green**: `#788c5d` (the platform Green)
 - **Neutral Silver**: `#b0aea5`
+- **Sovereign Gold**: `#d97757` (the platform Accent)
 
 ## Typography
 - **Headings**: Poppins / Monospace
@@ -137,11 +148,12 @@ license: Proprietary
 
 # Cultural Resonance Engineering (CMO Mastery)
 
+The art of making the platform feel like an inevitable utility in a specific lifestyle.
 
 ## Resonance Domains
 1. **Diverse Audience Architecture**: Indexing $2T+ buying power via Black DIS factors.
 2. **Viral Coefficient Engineering**: Seeding content into distribution routes for organic spread.
-3. **Trend Arbitrage**: Positioning AdPush™ as the solution to monetize cultural moments.
+3. **Trend Arbitrage**: Positioning real-time ad injection as the solution to monetize cultural moments.
 
 ## Narrative Sculpting
 - **Shift**: Creator as "Infrastructure Operator" vs. "User".

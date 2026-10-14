@@ -4,8 +4,10 @@ description: imported playbook
 triggers: [imported, playbook]
 imported_from: SKILL.md
 ---
+# SKILL: API Security Best Practices (the platform Standard)
 
 ## Overview
+A comprehensive security framework for the platform's backend, focusing on protecting creator earnings, sensitive marketplace transactions, and user data against the OWASP API Top 10.
 
 ## 🛡️ The 10-Point Hardening Guide
 
@@ -20,6 +22,7 @@ imported_from: SKILL.md
 9. **Improper Inventory Management**: Maintain up-to-date OpenAPI/Swagger documentation for all "Shadow APIs" or deprecated endpoints.
 10. **Unsafe Consumption of APIs**: Validate all data received from third-party services (auth providers, payment gateways) before persisting.
 
+## Implementation in the platform
 - **Middleware**: Use `auth-middleware.ts` to enforce these rules globally.
 - **Validation**: Use Zod for all API request bodies.
 - **Auditing**: Log all failed authorization attempts to Sentry/Datadog with correlation IDs.

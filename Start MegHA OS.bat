@@ -1,6 +1,6 @@
 @echo off
 REM MegHA OS - double-click this.
-REM It checks Python, verifies the install, then opens the dashboard in your browser.
+REM First run: a short welcome interview, then your keys. After that: straight to work.
 REM Your keys live in .env next to this file. Nothing else is needed.
 
 title MegHA OS
@@ -20,20 +20,25 @@ echo.
 echo   MegHA OS - starting your workplace...
 echo.
 
+if not exist "profile\self.md" (
+  echo   First run: a few questions about you and your work, then your model keys.
+  echo.
+  python megha.py init
+)
+
 python megha.py doctor
 if errorlevel 1 (
   echo.
-  echo   The install check reported a problem above. Nothing was started.
+  echo   The install check reported a problem above.
   echo.
   pause
   exit /b 1
 )
 
 echo.
-echo   Opening http://127.0.0.1:8765  -  leave this window open.
-echo   Close it (or press Ctrl-C) to stop.
+echo   Opening the dashboard. Leave this window open all day.
+echo   It keeps itself alive and tidy, and only stops when you close it.
 echo.
 
-start "" http://127.0.0.1:8765
-python megha.py serve
+python megha.py serve --open
 pause

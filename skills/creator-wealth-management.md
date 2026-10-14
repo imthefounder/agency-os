@@ -8,6 +8,7 @@ imported_from: SKILL.md
 
 ## Core Thesis
 
+Every creator on the platform is a **one-person hedge fund**. Their content is their portfolio. Their audience is their market. Their engagement is their alpha. Their revenue is their dividend. The platform provides the **Bloomberg Terminal** that lets creators manage their content wealth with the same sophistication Goldman Sachs provides to billionaires.
 
 **The Paradigm Shift:**
 | Traditional Finance | Creator Wealth Management |
@@ -23,6 +24,7 @@ imported_from: SKILL.md
 | Retirement Plan | Financial Independence Number (FIN) |
 | Tax Optimization | Revenue Leakage Prevention |
 | Budget | Creator Resource Allocation Model |
+| Financial Advisor | the platform Wealth Engine AI |
 
 ---
 
@@ -98,7 +100,7 @@ class CreatorPortfolioDiagnostic:
                 'ad_slot_fill_rate': filled / available,
                 'average_cpm': total_ad_revenue / (impressions / 1000),
                 'brand_safety_score': 0_to_100,
-                'sccs_score': social_capital_credit_score,
+                'creator_score': creator_score,
                 'tier': 'emerging|growth|premium|elite',
             },
 

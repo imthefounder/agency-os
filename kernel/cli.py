@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import getpass
 import json
 import time
 import pathlib
@@ -19,7 +20,7 @@ from .agents import Roster, hire as hire_agent
 from .skills import SkillLibrary
 from .tools import ToolBox
 
-VERSION = "1.0.0"
+from . import __version__ as VERSION   # single source of truth: kernel/__init__.py
 
 
 def root_of(args):
@@ -31,6 +32,91 @@ def _print_json(payload):
 
 
 # ----------------------------------------------------------------- commands
+def _ask(prompt, default=""):
+    """Read one line; Ctrl-D or Ctrl-C leaves her value alone instead of dying."""
+    try:
+        return input(prompt)
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return default
+
+
+def _keys_wizard(config):
+    """Her keys, pasted once. They land in this folder's .env and nowhere else.
+
+    Printed back to her, always masked: a key she has already saved never
+    reappears on screen, and this file is never committed.
+    """
+    from .config import PROVIDER_PRESETS
+    snapshot = {row["name"]: row for row in config.settings_snapshot()["settings"]}
+    ui.head("Your keys (BYOK)")
+    ui.bullet("Nothing here is shared with us. Each key is written to .env in this folder,")
+    ui.bullet("which is gitignored. Press Enter to skip or keep a value as it is.")
+    order = ["deepseek", "openai", "anthropic", "gemini", "groq", "cerebras",
+             "openrouter", "mistral", "nvidia", "moonshot"]
+    updates = {}
+    for name in order:
+        if name not in PROVIDER_PRESETS:
+            continue
+        _base, env_name, _style = PROVIDER_PRESETS[name]
+        row = snapshot.get(env_name) or {}
+        shown = row.get("masked") or "not set"
+        if row.get("set"):
+            shown = "%s (%s)" % (shown, row.get("source") or "set")
+        try:
+            value = getpass.getpass("  %-11s %-34s > " % (name, shown))
+        except (EOFError, KeyboardInterrupt):
+            print()
+            break
+        except Exception:                                    # noqa: BLE001
+            value = input("  %-11s %-34s > " % (name, shown))
+        if value.strip():
+            updates[env_name] = value.strip()
+    extra = _ask("\n  Set up Telegram, email or Slack now? [y/N] ").strip().lower()
+    if extra.startswith("y"):
+        for label, env_name in (("Telegram bot token", "TELEGRAM_BOT_TOKEN"),
+                                ("Telegram chat id", "TELEGRAM_CHAT_ID"),
+                                ("Mail host (IMAP)", "IMAP_HOST"),
+                                ("Mail user (IMAP)", "IMAP_USER"),
+                                ("Mail password (IMAP)", "IMAP_PASS"),
+                                ("Mail host (SMTP)", "SMTP_HOST"),
+                                ("Mail user (SMTP)", "SMTP_USER"),
+                                ("Mail password (SMTP)", "SMTP_PASS"),
+                                ("Slack webhook url", "SLACK_WEBHOOK_URL")):
+            value = _ask("  %-20s > " % label)
+            if value == "":
+                continue
+            if value.strip():
+                updates[env_name] = value.strip()
+    if not updates:
+        ui.bullet("nothing changed; add keys any time with: megha.py keys")
+        return 0
+    report = config.write_env(updates)
+    ui.ok("saved %d setting(s) to %s" % (len(report.get("written", [])), config.env_path()))
+    for name in report.get("written", []):
+        ui.bullet("%s: set" % name)
+    for name in report.get("refused", []):
+        ui.warn("%s: refused (not a writable name)" % name)
+    ui.bullet("check them with: megha.py providers --probe")
+    return 0
+
+
+def cmd_keys(args):
+    """Her keys, in the terminal or read-only as JSON."""
+    config = Config(root_of(args))
+    if getattr(args, "json", False):
+        snap = config.settings_snapshot()
+        _print_json({"env_path": str(config.env_path()),
+                     "settings": snap.get("settings", snap)})
+        return 0
+    if not sys.stdin.isatty():
+        ui.warn("no terminal to ask in; paste keys in the dashboard Settings page, "
+                "or edit .env by hand. Nothing was changed.")
+        return 0
+    _keys_wizard(config)
+    return 0
+
+
 def cmd_init(args):
     from .onboarding import run_init
     answers = None
@@ -42,6 +128,14 @@ def cmd_init(args):
           % (len(result["profile_files"]), result["facts_added"]))
     for path in result["profile_files"]:
         ui.bullet(path)
+    config = Config(root_of(args))
+    if args.yes or not sys.stdin.isatty():
+        if config.describe()["offline"]:
+            ui.bullet("no model key yet: run `megha.py keys`, or edit .env, or use the "
+                    "dashboard Settings page. Until then I answer in demo mode.")
+        return 0
+    if _ask("\n  Add your model keys now? [Y/n] ").strip().lower() in ("", "y", "yes"):
+        _keys_wizard(config)
     return 0
 
 
@@ -51,7 +145,10 @@ def cmd_doctor(args):
     checks = []
 
     def add(name, ok, detail=""):
-        checks.append({"check": name, "ok": bool(ok), "detail": detail})
+        # ok may be True, False, or None. None means "worth knowing, not a
+        # defect" (no key in .env yet), so it must survive the coercion.
+        checks.append({"check": name, "ok": None if ok is None else bool(ok),
+                       "detail": detail})
 
     add("python >= 3.8", sys.version_info >= (3, 8), sys.version.split()[0])
     for rel in ("agents", "profile", "kernel", "skills", "web/index.html"):
@@ -67,7 +164,7 @@ def cmd_doctor(args):
     add("memory wired", True, "%d facts, %d profile docs" % (stats["facts"],
                                                              stats["profile_files"]))
     desc = config.describe()
-    add("model provider", not desc["offline"],
+    add("model provider", None if desc["offline"] else True,
         "%s / %s%s" % (desc["provider"], desc["model"],
                        "" if not desc["offline"] else " (offline demo mode — add a key to .env)"))
     box = ToolBox(config, memory=memory)
@@ -101,15 +198,25 @@ def cmd_doctor(args):
     ui.header("MegHA OS doctor", "root: %s" % root)
     for row in checks:
         line = "%-34s %s" % (row["check"], row["detail"])
-        if row["ok"]:
+        if row["ok"] is None:
+            ui.warn(line)
+        elif row["ok"]:
             ui.ok(line)
         else:
             ui.fail(line)
-    failed = [c for c in checks if not c["ok"]]
+    failed = [c for c in checks if c["ok"] is False]
+    notes = [c for c in checks if c["ok"] is None]
     print()
     if failed:
         ui.warn("%d check(s) need attention" % len(failed))
         return 1
+    # A note is not a defect: a fresh install with no key yet is healthy, and
+    # the launcher treats a non-zero doctor as "do not open the dashboard".
+    if notes:
+        ui.ok("all %d checks passed" % (len(checks) - len(notes)))
+        for n in notes:
+            ui.warn("%s: %s" % (n["check"], n["detail"]))
+        return 0
     ui.ok("all %d checks passed" % len(checks))
     return 0
 
@@ -334,8 +441,52 @@ def cmd_runs(args):
 
 
 def cmd_serve(args):
-    from .server import serve
-    serve(root_of(args), port=args.port, host=args.host, open_browser=args.open)
+    """Serve the dashboard. Supervised by default: it does not exit on its own."""
+    root = root_of(args)
+    if getattr(args, "no_supervise", False):
+        from .server import serve
+        serve(root, port=args.port, host=args.host, open_browser=args.open)
+        return 0
+    from .supervisor import ServeSupervisor
+    sup = ServeSupervisor(root, port=args.port, host=args.host,
+                          open_browser=args.open).start()
+    print("  leave this window open - close it (or ctrl-c) to stop MegHA OS")
+    sup.wait(timeout=getattr(args, "timeout", None))
+    return 0
+
+
+def cmd_retention(args):
+    """Show or apply the retention policy. Archiving moves data; it never deletes."""
+    config = Config(root_of(args))
+    from .retention import survey, apply as retention_apply
+    if args.apply:
+        report = retention_apply(config, dry_run=False)
+        print(ui.bold("retention applied"))
+        print("  runs archived:      %d" % len(report.get("moved") or []))
+        print("  approvals archived: %d" % int(report.get("pending_archived") or 0))
+        print("  sent archived:      %d" % int(report.get("sent_archived") or 0))
+        print("  moved:              %.1f MB (still on disk, compressed)"
+              % (report.get("freed_bytes", 0) / 1048576.0))
+        print("  archive:            %s" % report.get("archive"))
+        return 0
+    row = survey(config)
+    if getattr(args, "json", False):
+        print(json.dumps(row, indent=2, default=str))
+        return 0
+    settings = row.get("settings") or {}
+    ui.header("retention", "what the journal is allowed to grow into")
+    print("  policy:      keep %s runs / %s days (compress over %s KB)"
+          % (settings.get("keep_runs"), settings.get("keep_days"),
+             settings.get("compress_over_kb")))
+    print("  runs live:   %d (%.1f MB)"
+          % (row.get("runs_total", 0), row.get("runs_live_bytes", 0) / 1048576.0))
+    print("  to archive:  %d run(s), %.1f MB"
+          % (row.get("runs_to_archive", 0), row.get("runs_to_archive_bytes", 0) / 1048576.0))
+    print("  approvals:   %d pending, %d to archive"
+          % (row.get("pending", 0), row.get("pending_to_archive", 0)))
+    print("  oldest run:  %s" % row.get("oldest"))
+    print("  archive to:  %s" % settings.get("archive"))
+    print(ui.dim("  nothing is ever deleted - cold runs are compressed and moved"))
     return 0
 
 
@@ -454,6 +605,24 @@ def cmd_test(args):
     return 0 if result.wasSuccessful() else 1
 
 
+def cmd_vault(args):
+    """Measure the knowledge vault. Read-only unless --log is given."""
+    from . import vault as vault_mod
+    root = root_of(args)
+    path = args.path or str(root / vault_mod.DEFAULT_REL)
+    if not pathlib.Path(path).is_dir():
+        print("  no vault at %s" % path)
+        return 1
+    if args.log:
+        vault_mod.append_log(path, args.log)
+    if args.json:
+        _print_json(vault_mod.analyse(path))
+        return 0
+    ui.header("Vault", "the workplace's own knowledge base - read-only")
+    print(vault_mod.report(path))
+    return 0
+
+
 # ----------------------------------------------------------------- parser
 def cmd_import(args):
     """Turn an existing pile of agent markdown into staff."""
@@ -499,24 +668,12 @@ def cmd_providers(args):
     config = Config(root_of(args))
     lanes = config.lanes()
     offline = config.offline_requested()
-    rows = []
-    for lane in lanes:
-        row = {"provider": lane["name"], "model": lane["model"],
-               "key_present": True,
-               "key_source": lane.get("key_source", "?")}
-        if args.probe and not offline:
-            client = LLM(config)
-            client.use_lane(lane)
-            started = time.time()
-            try:
-                reply = client._request(
-                    [{"role": "user", "content": "Reply with one word: pong"}],
-                    lane["model"], 0.0, 8, False, 30)
-                row.update(ok=True, ms=int((time.time() - started) * 1000),
-                           reply=str(reply)[:40])
-            except Exception as exc:                      # noqa: BLE001
-                row.update(ok=False, error="%s" % str(exc)[:180])
-        rows.append(row)
+    if args.probe and not offline:
+        rows = LLM(config).probe()
+    else:
+        rows = [{"provider": lane["name"], "model": lane["model"],
+                 "key_present": True,
+                 "key_source": lane.get("key_source", "?")} for lane in lanes]
     if args.json:
         _print_json({"lanes": rows, "offline": offline,
                      "chain": [r["provider"] for r in rows]})
@@ -734,10 +891,14 @@ def build_parser():
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_runs)
 
-    p = sub.add_parser("serve", help="local dashboard")
+    p = sub.add_parser("serve", help="local dashboard (supervised: stays up)")
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--open", action="store_true")
+    p.add_argument("--no-supervise", action="store_true",
+                   help="plain serve_forever loop, no supervisor")
+    p.add_argument("--timeout", type=float, default=None,
+                   help="stop after N seconds (scripts/tests only)")
     p.set_defaults(func=cmd_serve)
 
     p = sub.add_parser("demo", help="run the whole workplace, no keys needed")
@@ -793,10 +954,28 @@ def build_parser():
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_config)
 
+    p = sub.add_parser("retention",
+                       help="show or apply the journal retention policy")
+    p.add_argument("--apply", action="store_true",
+                   help="archive the cold tail now (moves and compresses, never deletes)")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_retention)
+
     p = sub.add_parser("test", help="run the test suite")
     p.add_argument("--verbose", action="store_true")
     p.set_defaults(func=cmd_test)
 
+    p = sub.add_parser("vault", help="measure the knowledge vault (read-only)")
+    p.add_argument("path", nargs="?", default=None,
+                   help="vault folder (default: the repo's vault/)")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--log", metavar="TEXT",
+                   help="append a maintenance entry to the vault's log.md")
+    p.set_defaults(func=cmd_vault)
+
+    p = sub.add_parser("keys", help="paste your own provider keys (BYOK)")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_keys)
     return parser
 
 

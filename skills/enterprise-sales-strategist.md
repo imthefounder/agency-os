@@ -37,6 +37,7 @@ class EnterpriseConsultingEngine:
 
 1.  **Phase 1: Diagnosis (Consultative Inquiry)**
     - Never pitch features. Diagnose the brand’s "Structural Engagement Deficiency" (SED).
+    - Use the **Bridge of Belief**: Map their current reality to the future state where the platform is their Content Infrastructure.
 
 2.  **Phase 2: Consensus Mapping**
     - Identify the **Economic Buyer** vs. the **Technical Champion**.
@@ -44,7 +45,9 @@ class EnterpriseConsultingEngine:
 
 3.  **Phase 3: The "Infrastructural" Close**
     - Transition the conversation from "Ad Buy" (Budget: Petty Cash) to "Technology Investment" (Budget: Capex/OpEx Strategic).
+    - Frame the platform as the **Enterprise Content Gateway**.
 
+### ⚖️ QUALITY STANDARDS: THE the platform METRIC
 - **Latency**: <24hr response time to enterprise RFPs.
 - **Standard**: Zero "pitchy" language; 100% "consultative discovery" tone.
 - **IP Protection**: Every deal must integrate with the `IP-Legal-Strategist` framework for copyright sovereignty.

@@ -1,0 +1,242 @@
+/* ------------------------------------------------------------------
+   MegHA OS — dashboard extras
+   Additive layer. Nothing in index.html is rewritten; delete the two
+   tag lines to remove this entirely.
+
+   What it does:
+     1. Locks the theme to LIGHT at the CSS level (dark tokens are
+        re-declared to the light values, so it stays light even if
+        the script never runs).
+     2. Buttons become BURGUNDY (--crimson-deep #7A1226) with Alabama
+        crimson (#9E1B32) as the hover/accent.
+     3. Styles the Help & Customize panel (launcher + modal + tabs).
+   ------------------------------------------------------------------ */
+
+/* 1. LIGHT ONLY — neutralise the dark token block ------------------- */
+html[data-theme="dark"]{
+  --crimson:#9E1B32; --crimson-deep:#7A1226; --crimson-bright:#C4253F;
+  --gold:#8A6A1F;
+  --ink:#14151A; --muted:#575D67; --faint:#7A808A;
+  --bg:#FFFFFF; --surface:#F5F5F6; --surface-2:#EDEEF0;
+  --line:#DDDFE4; --line-soft:#EAEBEF;
+  --ok:#15612F; --warn:#7A4A00; --bad:#96201F; --info:#1A4E7A;
+  --hound:rgba(158,27,50,.055);
+  --shadow:0 1px 2px rgba(20,21,26,.06),0 8px 24px rgba(20,21,26,.06);
+}
+html,body{ background:var(--bg,#fff) !important; color:var(--ink,#14151A); }
+
+/* 2. BURGUNDY BUTTONS ------------------------------------------------ */
+/* Action buttons are burgundy. The app's own class rules (.primary, .ghost)
+   outrank a bare element selector, so the defaults carry !important and the
+   quiet + navigation variants are re-stated AFTER, winning on both order and
+   specificity. Nav tabs are re-stated last so the active indicator survives. */
+
+/* default action button -> burgundy */
+button, .btn, [role="button"], input[type="submit"], input[type="button"], a.btn{
+  background:var(--crimson-deep,#7A1226) !important;
+  color:#fff !important;
+  border:1px solid var(--crimson-deep,#7A1226) !important;
+  border-radius:var(--radius-sm,6px);
+  font-weight:600;
+}
+button:hover, .btn:hover, [role="button"]:hover, input[type="submit"]:hover{
+  background:var(--crimson,#9E1B32) !important;
+  border-color:var(--crimson,#9E1B32) !important;
+  color:#fff !important;
+}
+button:disabled, .btn:disabled{
+  background:var(--faint,#7A808A) !important; border-color:var(--faint,#7A808A) !important; cursor:not-allowed;
+}
+/* segmented / toggle: chosen = solid burgundy, unchosen = burgundy outline */
+button[aria-pressed="true"]{
+  background:var(--crimson-deep,#7A1226) !important; color:#fff !important;
+  border-color:var(--crimson-deep,#7A1226) !important;
+}
+button[aria-pressed="false"]{
+  background:transparent !important; color:var(--crimson-deep,#7A1226) !important;
+  border-color:var(--crimson-deep,#7A1226) !important;
+}
+
+/* --- quiet variants, stated last so they win on order --------------- */
+button.ghost, .ghost, .btn-ghost, button.secondary, .btn-secondary, button.link{
+  background:transparent !important; color:var(--crimson-deep,#7A1226) !important;
+  border-color:var(--crimson-deep,#7A1226) !important;
+}
+button.ghost:hover, .ghost:hover, button.secondary:hover{
+  background:rgba(122,18,38,.09) !important; color:var(--crimson-deep,#7A1226) !important;
+}
+
+/* --- navigation tabs are not action buttons: leave their look alone -- */
+/* The current page must outrank a hover, not the other way round. When the
+   hover is the pink one and the current state is the grey one, parking the
+   cursor on a menu item makes the sidebar look like two pages are open. So:
+   current = tinted + a crimson bar, hover = plain grey. */
+nav button[aria-current="page"]{
+  background:rgba(122,18,38,.10) !important; color:var(--crimson-deep,#7A1226) !important;
+  border-color:transparent !important;
+  box-shadow:inset 3px 0 0 var(--crimson-deep,#7A1226) !important;
+}
+nav button[aria-current="false"]{
+  background:transparent !important; color:var(--muted,#575D67) !important;
+  border-color:transparent !important; box-shadow:none !important;
+}
+nav button[aria-current="false"]:hover{
+  background:var(--surface-2,#EDEEF0) !important; color:var(--crimson-deep,#7A1226) !important;
+}
+
+/* 3. HELP & CUSTOMIZE — launcher + modal ---------------------------- */
+#mx-launch{
+  position:fixed; right:20px; bottom:20px; z-index:9000;
+  display:inline-flex; align-items:center; gap:8px;
+  padding:11px 16px; font:600 13px/1 var(--sans,system-ui);
+  background:var(--crimson-deep,#7A1226); color:#fff;
+  border:1px solid var(--crimson-deep,#7A1226); border-radius:999px;
+  box-shadow:var(--shadow); cursor:pointer;
+}
+#mx-launch:hover{ background:var(--crimson,#9E1B32); border-color:var(--crimson,#9E1B32); }
+#mx-launch .mx-q{
+  width:17px; height:17px; border-radius:50%; background:#fff; color:var(--crimson-deep,#7A1226);
+  display:grid; place-items:center; font-size:11px; font-weight:800;
+}
+/* As a full-width pill it floated over the bottom-right of the content and sat
+   on top of a Bench tag. It is a circle by default and expands on hover or
+   keyboard focus, so it stays discoverable without covering the work.
+   (font-size:0 hides the bare text node; the ? keeps its own size.) */
+#mx-launch{ font-size:0 !important; padding:0; width:46px; height:46px; justify-content:center; gap:0; }
+#mx-launch .mx-q{ width:22px; height:22px; font-size:12px; }
+#mx-launch:hover, #mx-launch:focus-visible{
+  font-size:13px !important; width:auto; height:auto; padding:11px 16px; border-radius:999px; gap:8px;
+}
+#mx-launch:hover .mx-q, #mx-launch:focus-visible .mx-q{ width:17px; height:17px; font-size:11px; }
+
+#mx-overlay{
+  position:fixed; inset:0; z-index:9001; display:none;
+  background:rgba(20,21,26,.44); backdrop-filter:blur(2px);
+}
+#mx-overlay.mx-open{ display:block; }
+#mx-modal{
+  position:fixed; z-index:9002; top:50%; left:50%; transform:translate(-50%,-50%);
+  width:min(760px,92vw); max-height:84vh; display:none; flex-direction:column;
+  background:var(--bg,#fff); color:var(--ink,#14151A);
+  border:1px solid var(--line,#DDDFE4); border-radius:var(--radius,10px);
+  box-shadow:0 24px 64px rgba(20,21,26,.28); overflow:hidden;
+  font:400 14px/1.6 var(--sans,system-ui);
+}
+#mx-modal.mx-open{ display:flex; }
+#mx-head{
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:16px 20px; border-bottom:1px solid var(--line,#DDDFE4); background:var(--surface,#F5F5F6);
+}
+#mx-head h2{ margin:0; font:600 16px/1.3 var(--serif,Georgia,serif); }
+#mx-close{
+  background:transparent!important; border:1px solid var(--line,#DDDFE4)!important; color:var(--ink,#14151A)!important;
+  width:30px; height:30px; border-radius:var(--radius-sm,6px); cursor:pointer; font-size:15px; line-height:1;
+}
+#mx-tabs{ display:flex; gap:4px; padding:12px 20px 0; border-bottom:1px solid var(--line,#DDDFE4); }
+#mx-tabs button{
+  background:transparent!important; border:1px solid transparent!important; color:var(--muted,#575D67)!important;
+  padding:8px 12px; border-radius:var(--radius-sm,6px) var(--radius-sm,6px) 0 0; cursor:pointer; font-weight:600;
+}
+#mx-tabs button.mx-on{
+  background:var(--bg,#fff)!important; color:var(--crimson-deep,#7A1226)!important;
+  border-color:var(--line,#DDDFE4)!important; border-bottom-color:var(--bg,#fff)!important;
+  margin-bottom:-1px;
+}
+#mx-body{ padding:20px; overflow:auto; }
+#mx-body h3{ font:600 14px/1.4 var(--sans,system-ui); margin:18px 0 6px; color:var(--crimson-deep,#7A1226); }
+#mx-body h3:first-child{ margin-top:0; }
+#mx-body p{ margin:0 0 10px; color:var(--muted,#575D67); }
+#mx-body code{
+  font:400 12.5px/1.5 var(--mono,Consolas,monospace); background:var(--surface-2,#EDEEF0);
+  padding:1px 6px; border-radius:4px; color:var(--ink,#14151A);
+}
+#mx-body .mx-tip{
+  border-left:3px solid var(--crimson,#9E1B32); background:var(--surface,#F5F5F6);
+  padding:12px 14px; border-radius:0 var(--radius-sm,6px) var(--radius-sm,6px) 0; margin:0 0 14px;
+}
+#mx-pane{ display:none; } #mx-pane.mx-on{ display:block; }
+/* --- the change-log tab: inputs and a table, both inside #mx-body --- */
+/* (the earlier build targeted #mx-log, an id that never existed in the DOM,
+     so the log's inputs and table rendered unstyled.) */
+#mx-body input{
+  width:100%; padding:9px 10px; font:400 13px/1.5 var(--sans,system-ui);
+  border:1px solid var(--line,#DDDFE4); border-radius:var(--radius-sm,6px);
+  color:var(--ink,#14151A); background:var(--bg,#fff); box-sizing:border-box;
+}
+#mx-body input:focus{ outline:2px solid var(--crimson,#9E1B32); outline-offset:1px; border-color:var(--crimson,#9E1B32); }
+#mx-body table{ width:100%; border-collapse:collapse; margin-top:12px; font-size:13px; }
+#mx-body th, #mx-body td{ text-align:left; padding:7px 9px; border-bottom:1px solid var(--line-soft,#EAEBEF); vertical-align:top; }
+#mx-body th{ color:var(--muted,#575D67); font-weight:600; }
+#mx-body .mx-empty{ color:var(--faint,#7A808A); font-style:italic; }
+#mx-body .mx-row-actions button{ padding:3px 8px; font-size:12px; }
+
+/* 4. THE BRIEFING (top of the Command page) -------------------------- */
+/* Answers the one question you actually have when you sit down: what needs
+   me? Built from real endpoints, so it is a measurement, not a greeting. */
+.mx-brief{ margin:0 0 20px; }
+.mx-brief-load{ color:var(--faint,#7A808A); font-size:13px; padding:8px 0; }
+.mx-verdict{
+  font:400 15px/1.55 var(--sans,system-ui); color:var(--ink,#14151A);
+  padding:12px 16px; border-radius:var(--radius,10px);
+  background:var(--surface,#F5F5F6);
+  border-left:3px solid var(--crimson,#9E1B32);
+}
+.mx-verdict b{ color:var(--crimson-deep,#7A1226); }
+.mx-cards{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:10px; }
+@media (max-width:860px){ .mx-cards{ grid-template-columns:repeat(2,1fr); } }
+.mx-card{
+  position:relative; overflow:hidden;
+  background:var(--bg,#fff); border:1px solid var(--line,#DDDFE4);
+  border-radius:var(--radius,10px); padding:12px 14px; box-shadow:var(--shadow);
+}
+.mx-card::before{ content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--line,#DDDFE4); }
+.mx-card.ok::before{ background:var(--ok,#15612F); }
+.mx-card.warn::before{ background:var(--crimson,#9E1B32); }
+.mx-card u{
+  display:block; text-decoration:none; font:600 11px/1.2 var(--sans,system-ui);
+  letter-spacing:.06em; text-transform:uppercase; color:var(--muted,#575D67);
+}
+.mx-card b{ display:block; font:600 26px/1.15 var(--serif,Georgia,serif); color:var(--ink,#14151A); margin:5px 0 2px; }
+.mx-card s{ display:block; text-decoration:none; font-size:12px; color:var(--faint,#7A808A); }
+
+/* 5. THE VAULT PAGE -------------------------------------------------- */
+.mx-list{ margin:4px 0 14px; padding-left:18px; }
+.mx-list li{ font-size:12.5px; color:var(--muted,#575D67); margin:2px 0; }
+.tag{
+  display:inline-block; vertical-align:middle; font:600 11px/1 var(--sans,system-ui);
+  padding:3px 7px; border-radius:999px;
+  background:rgba(158,27,50,.10); color:var(--crimson-deep,#7A1226);
+}
+
+/* 7. POLISH — found by looking at the rendered page, not by reading it --- */
+/* An empty count pill still paints its background, which made an idle rail
+   item read as "selected" next to the real current page. */
+nav .count:empty{ display:none; }
+/* The fixed Help pill sat on top of the bottom-right of the content. */
+main{ padding-bottom:88px !important; }
+/* 12px grey on white is where contrast slips first. The card sub-lines and
+   the placeholders move to the muted token, which is held to AA. */
+.mx-card s{ color:var(--muted,#575D67); }
+input::placeholder, textarea::placeholder{ color:var(--muted,#575D67); opacity:1; }
+/* The header's small-caps labels ("Supervisor", "Uptime") sat at ~3.9:1 in
+   --faint, and the houndstooth behind them ate the rest. Muted is 6.0:1. */
+.bar u, header u{ color:var(--muted,#575D67) !important; }
+
+/* 6. LIGHT-ONLY, INCLUDING "auto" ------------------------------------ */
+/* The app's own stylesheet darkens html[data-theme="auto"] inside a
+   prefers-color-scheme:dark media query. That is the block that made a
+   dark-mode OS render a dark workplace. Same selector, same media query,
+   loaded later — so the light tokens win even with JavaScript disabled. */
+@media (prefers-color-scheme:dark){
+  html[data-theme="auto"]{
+    --crimson:#9E1B32; --crimson-deep:#7A1226; --crimson-bright:#C4253F;
+    --gold:#8A6A1F;
+    --ink:#14151A; --muted:#575D67; --faint:#7A808A;
+    --bg:#FFFFFF; --surface:#F5F5F6; --surface-2:#EDEEF0;
+    --line:#DDDFE4; --line-soft:#EAEBEF;
+    --ok:#15612F; --warn:#7A4A00; --bad:#96201F; --info:#1A4E7A;
+    --hound:rgba(158,27,50,.055);
+    --shadow:0 1px 2px rgba(20,21,26,.06),0 8px 24px rgba(20,21,26,.06);
+  }
+  html[data-theme="auto"], html[data-theme="auto"] body{ background:#fff !important; color:#14151A !important; }
+}

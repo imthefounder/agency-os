@@ -1,5 +1,35 @@
 # Changelog
 
+## 1.2.0 - the vault, a briefing, and two lies removed
+
+* **The vault: a self-maintaining knowledge base.** `vault/` holds plain markdown
+  pages joined by double-bracket links, with five agents looking after it. The
+  split is the point: the agents that *analyse* it cannot write to it. Only the
+  ingestor (new pages) and the linker (links) may change anything, and the curator
+  may only *propose* removals - because nothing here is ever deleted.
+  `python3 megha.py vault` prints the health report. The number worth watching is
+  the **orphan rate**: the share of pages nothing links to.
+* **A dashboard that says what needs you.** Command now opens with a briefing
+  measured from this machine - approvals waiting, runs recorded and how many came
+  back clean, who is on staff, and the vault's health. A new **Vault** page shows
+  the same data in full: pages, links, orphan rate, stubs, broken links.
+* **Light theme only.** The palette was contrast-checked against a white ground
+  and the dark variants never were, so there is now one theme. The control reads
+  `Light` and is disabled, rather than quietly doing something else.
+* **Two false successes removed.** A run in which every agent failed was being
+  filed as `ok`; it is now `failed`. And when the critic could not run - or
+  answered in a shape we could not parse - the review reported `pass` with a score
+  of 0. It now reports `unreviewed`. A green light from nobody is worse than an
+  honest blank.
+* **Abandoned renders no longer throw.** Leaving a page while its fetch was still
+  in flight produced unhandled promise rejections across the dashboard. Every
+  async renderer now checks its target still exists before painting.
+* **Contrast and layout fixes**, found by looking at the rendered page rather than
+  reading the source: the header's small-caps labels sat below AA on the
+  houndstooth; an empty count pill made an idle sidebar item look selected; the
+  Help button floated over a Bench tag (it is a circle now, and expands on hover).
+* **369 tests pass**, `doctor` 16/16.
+
 ## 1.1.1 - renamed to MegHA OS, and her keys only
 
 * **The product is MegHA OS.** `megha.py` is the launcher; `agency.py` stays as a

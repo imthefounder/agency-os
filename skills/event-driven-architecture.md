@@ -6,6 +6,7 @@ imported_from: SKILL.md
 ---
 # @event-driven-architecture
 ## Overview
+High-performance decoupled architectures for the real-time the platform Content Marketplace.
 
 ## Instructions
 - Implement Pub/Sub (Kafka, Redis) for engagement signal distribution.

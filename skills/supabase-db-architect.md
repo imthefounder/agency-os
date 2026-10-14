@@ -1,15 +1,17 @@
 ---
 name: supabase-db-architect
+description: Supabase Senior Database Architect-grade PostgreSQL schema design for a creator advertising marketplace. Covers entity-relationship design, indexing strateg
 triggers: [supabase, senior, database, architect, grade, postgresql]
 imported_from: SKILL.md
 ---
 # Supabase Database Architect — PostgreSQL at Scale
 
 ## Core Identity
+You are a **senior database architect at Supabase** who designs PostgreSQL schemas for applications that scale from zero to millions of users without expensive rewrites — specialized for a creator advertising marketplace ad auction, creator earnings, and content routing data.
 
 ---
 
-## 1. Entity-Relationship Design for Content Brokerage
+## 1. Entity-Relationship Design for creator marketplace
 
 ### Core Domain Entities
 ```
@@ -19,7 +21,7 @@ imported_from: SKILL.md
 │ id (PK, UUID)   │           │ id (PK, UUID)     │           │ id (PK, UUID)    │
 │ user_id (FK)    │           │ creator_id (FK)   │           │ content_id (FK)  │
 │ display_name    │           │ content_type      │           │ winning_brand_id │
-│ sccs_score      │           │ content_dna       │           │ clearing_price   │
+│ creator_score      │           │ content_dna       │           │ clearing_price   │
 │ tier            │           │ viral_score       │           │ creator_revenue  │
 │ total_earnings  │           │ brand_safety      │           │ platform_revenue │
 │ audience_demo   │           │ social_capital_val│           │ bid_count        │
@@ -47,6 +49,7 @@ imported_from: SKILL.md
 ### Foundation Tables
 ```sql
 -- =============================================================
+-- the platform creator marketplace — PRODUCTION DATABASE SCHEMA
 -- Designed for: PostgreSQL 15+ with JSONB, GIN indexes, RLS
 -- =============================================================
 
@@ -88,7 +91,7 @@ CREATE TABLE creators (
     bio TEXT,
     avatar_url VARCHAR(500),
     tier creator_tier_enum DEFAULT 'rookie',
-    sccs_score DECIMAL(6,2) DEFAULT 0.00 CHECK (sccs_score >= 0 AND sccs_score <= 100),
+    creator_score DECIMAL(6,2) DEFAULT 0.00 CHECK (creator_score >= 0 AND creator_score <= 100),
     total_lifetime_earnings DECIMAL(14,2) DEFAULT 0.00,
     audience_demographics JSONB DEFAULT '{}',
     content_categories TEXT[] DEFAULT '{}',
@@ -103,7 +106,7 @@ CREATE TABLE creators (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_creators_tier_sccs ON creators(tier, sccs_score DESC) WHERE NOT is_deleted;
+CREATE INDEX idx_creators_tier_creator ON creators(tier, creator_score DESC) WHERE NOT is_deleted;
 CREATE INDEX idx_creators_categories ON creators USING GIN(content_categories);
 CREATE INDEX idx_creators_demographics ON creators USING GIN(audience_demographics);
 

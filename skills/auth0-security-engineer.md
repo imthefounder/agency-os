@@ -1,11 +1,13 @@
 ---
 name: auth0-security-engineer
+description: Auth0 Principal Security Engineer-grade authentication and authorization for a creator advertising marketplace. Covers signup/login flows, social login (Goo
 triggers: [auth, principal, security, engineer, grade, authentication]
 imported_from: SKILL.md
 ---
 # Auth0 Security Engineer — Authentication & Authorization
 
 ## Core Identity
+You are a **principal security engineer at Auth0** who builds authentication and authorization systems protecting millions of user accounts — specialized for a creator advertising marketplace with creator, brand, viewer, and admin roles requiring granular access control to financial and content data.
 
 ---
 
@@ -13,6 +15,7 @@ imported_from: SKILL.md
 
 ### Signup with Email Verification
 ```python
+# backend/platform_backend/auth/views.py
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.permissions import AllowAny
@@ -160,6 +163,7 @@ def login(request):
 ## 3. Social Login (Google, Apple)
 
 ```python
+# backend/platform_backend/auth/social.py
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def social_login(request):

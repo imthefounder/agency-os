@@ -21,6 +21,7 @@ An advanced management skill that enables the agent to automatically identify, t
 - **Type-Safe Refactors**: Mandatory `tsc --noEmit` checks after any logic change.
 - **Dependency Cleanup**: Weekly pruning of deprecated modules and unused assets.
 
+## Implementation in the platform
 - **Evolution Core**: `adaptive_intelligence_core.py` as the heartbeat of this logic.
 - **Telemetry**: Feeding build-success rates into `progress.txt` for episodic memory.
 - **Error Boundaries**: Automating the creation of React Error Boundaries for non-critical UI sections.

@@ -21,6 +21,7 @@ A protection skill that prevents "ad-system gaming" and ensures the content mark
 - **Rate-Limiting**: Enforcing a strict "Monetization Quota" to prevent inventory saturation.
 - **Privacy First**: Implementing CCPA/GDPR compliance at the data layer for all user tracking.
 
+## Implementation in the platform
 - **Marketplace Logic**: Integrated into `sponsor_marketplace.tsx` and `backend/` pricing routes.
 - **Audit Logging**: Permament records of all "Valuation Adjustments" for compliance audits.
 - **Metadata Verification**: Frame-sampling Vision metadata to confirm "Production Quality" claims.

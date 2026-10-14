@@ -1,5 +1,7 @@
 ---
 name: capital-allocation-intelligence
+description: Investment analysis and capital allocation frameworks for the platform. Synthesized from The Intelligent Investor (Graham), Berkshire Hathaway Letters (Buf
+triggers: [investment, analysis, capital, allocation, frameworks]
 imported_from: SKILL.md
 ---
 # Capital Allocation Intelligence: Investment-Grade Financial Thinking for Founders
@@ -71,12 +73,14 @@ class MoatAnalysis:
     "In business, I look for economic castles protected by unbreachable moats."
     — Warren Buffett
     
+    From Berkshire Hathaway Letters, applied to the platform.
     """
 
     MOAT_TYPES = {
         'network_effects': {
             'definition': 'Product gets better as more people use it',
             'strength': 'STRONGEST — extremely hard to replicate',
+            'platform_assessment': {
                 'score': 9,  # out of 10
                 'evidence': [
                     'More creators → better brand matching → more brands → more creators',
@@ -90,6 +94,7 @@ class MoatAnalysis:
         'switching_costs': {
             'definition': 'It\'s painful for customers to switch to a competitor',
             'strength': 'STRONG — creates retention',
+            'platform_assessment': {
                 'score': 7,
                 'evidence': [
                     'Creator reputation and earnings history stored on platform',
@@ -103,6 +108,7 @@ class MoatAnalysis:
         'cost_advantages': {
             'definition': 'Can deliver same product cheaper than competitors',
             'strength': 'MODERATE — can be copied with scale',
+            'platform_assessment': {
                 'score': 6,
                 'evidence': [
                     'AI-driven matching reduces manual sales cost',
@@ -115,10 +121,11 @@ class MoatAnalysis:
         'intangible_assets': {
             'definition': 'Brand, patents, regulatory licenses',
             'strength': 'MODERATE — takes time to build',
+            'platform_assessment': {
                 'score': 8,
                 'evidence': [
                     'Patent portfolio on content valuation algorithms',
-                    'Trademark on "Content Brokerage™"',
+                    'Trademark on "creator marketplace"',
                     '"The fair platform" brand reputation with creators',
                     'Trade secrets in matching algorithms and pricing models'
                 ],
@@ -128,16 +135,18 @@ class MoatAnalysis:
         'efficient_scale': {
             'definition': 'Market only supports limited competitors profitably',
             'strength': 'MODERATE — depends on market structure',
+            'platform_assessment': {
                 'score': 5,
                 'evidence': [
                     'Creator economy may support 2-3 major platforms',
-                    'First mover in "transparent Content Brokerage" category',
+                    'First mover in "transparent creator marketplace" category',
                 ],
                 'defense': 'Move fast to establish category leadership'
             }
         }
     }
 
+    # the platform Overall Moat Score
     MOAT_SCORECARD = {
         'composite_score': 7.0,  # out of 10
         'strongest_moat': 'Network effects + Intangible assets (patents + brand)',

@@ -1,10 +1,13 @@
 ---
 name: design-innovation-strategist
+description: Design thinking and innovation frameworks for the platform's product development. Synthesized from Innovation by Design (Lockwood/Papke), FIRO-Theory (inte
+triggers: [design, thinking, innovation, frameworks, product]
 imported_from: SKILL.md
 ---
 # Design Innovation Strategist: Design Thinking at Every Level
 
 ## Core Principle
+Design is not decoration — it's **problem-solving at every scale**. From the pixel on the screen (First Order) to the organizational culture itself (Fifth Order), design thinking drives innovation. The platform doesn't just design products; it designs an **entire economic system** for creators — which requires mastery of all five orders of design.
 
 ---
 
@@ -16,12 +19,14 @@ class FiveOrdersOfDesign:
     """
     Richard Buchanan's orders of design, extended to Fifth Order
     (organizational design) by Lockwood & Papke.
+    Every the platform product decision maps to one or more orders.
     """
 
     ORDERS = {
         'first_order': {
             'name': 'Symbolic & Visual Communication',
             'scope': 'Graphics, typography, icons, visual language',
+            'platform_application': [
                 'Brand identity system (logo, colors, typography)',
                 'Dashboard data visualizations',
                 'Content valuation visual language (how do we show $?)',
@@ -33,6 +38,7 @@ class FiveOrdersOfDesign:
         'second_order': {
             'name': 'Material Objects & Artifacts',
             'scope': 'Physical and digital products as objects',
+            'platform_application': [
                 'Mobile app as artifact (how does it feel in hand?)',
                 'Dashboard as workspace (is it a tool or a toy?)',
                 'API as developer product (is it intuitive?)',
@@ -44,6 +50,7 @@ class FiveOrdersOfDesign:
         'third_order': {
             'name': 'Activities & Organized Services',
             'scope': 'Processes, interactions, service experiences',
+            'platform_application': [
                 'Creator onboarding journey (signup → first earnings)',
                 'Brand campaign creation flow',
                 'Content upload and valuation process',
@@ -56,6 +63,7 @@ class FiveOrdersOfDesign:
         'fourth_order': {
             'name': 'Complex Systems & Environments',
             'scope': 'Ecosystems, platforms, multi-stakeholder systems',
+            'platform_application': [
                 'The entire marketplace as an ecosystem (creators + brands + consumers)',
                 'Economic incentive design (how do we align all parties?)',
                 'Platform governance (rules, moderation, dispute resolution)',
@@ -67,6 +75,7 @@ class FiveOrdersOfDesign:
         'fifth_order': {
             'name': 'Organizational Culture & Transformation',
             'scope': 'Culture, values, organizational DNA',
+            'platform_application': [
                 'Company culture design (see ceo-operating-system skill)',
                 'Creator community culture (norms, values, behaviors)',
                 'Brand partner relationship culture',

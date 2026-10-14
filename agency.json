@@ -5,7 +5,7 @@
   "model": null,
   "offline": false,
   "autonomy": "propose",
-  "max_agent_calls": 40,
+  "max_agent_calls": 120,
   "max_tokens_per_run": 200000,
   "max_revisions": 1,
   "team_size": 3,
@@ -14,5 +14,19 @@
   "allow_network": false,
   "allow_shell": false,
   "memory_chars": 9000,
-  "context_facts": 12
+  "context_facts": 12,
+  "max_parallel": 36,
+  "http_logs": false,
+  "throttle": {
+    "rate_per_sec": 6,
+    "burst": 12,
+    "global_rate_per_sec": 24
+  },
+  "retention": {
+    "keep_runs": 400,
+    "keep_days": 30,
+    "keep_pending": 200,
+    "compress_after_days": 7,
+    "archive": "journal/archive"
+  }
 }

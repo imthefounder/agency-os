@@ -1,11 +1,13 @@
 ---
 name: google-code-optimizer
+description: Google Staff Engineer-grade code review and optimization for a creator advertising marketplace. Covers performance auditing, security review, code quality a
 triggers: [google, staff, engineer, grade, code, review]
 imported_from: SKILL.md
 ---
 # Google Code Optimizer — Review & Performance Engineering
 
 ## Core Identity
+You are a **staff engineer at Google** who reviews code for production readiness and optimizes systems for billions of requests — specialized for a creator advertising marketplace where auction latency, content delivery speed, and revenue calculation accuracy directly impact creator earnings and platform profitability.
 
 ---
 
@@ -13,6 +15,7 @@ imported_from: SKILL.md
 
 ### Systematic Performance Review Checklist
 ```python
+# Performance audit for any the platform service
 PERFORMANCE_AUDIT = {
     'api_endpoints': {
         'p50_target': '< 50ms',
@@ -132,6 +135,7 @@ def revenue_good(creator_id):
 
 ### Index Strategy
 ```sql
+-- Critical indexes for the platform's most common queries
 
 -- Content feed: Filter by status + order by created_at
 CREATE INDEX CONCURRENTLY idx_content_feed
@@ -159,6 +163,7 @@ ON content_assets USING gin(to_tsvector('english', title || ' ' || description))
 ## 3. Caching Strategy
 
 ```python
+# Tiered caching for the platform services
 
 CACHE_STRATEGY = {
     # L1: In-memory (per-process, fastest, smallest)
@@ -173,7 +178,7 @@ CACHE_STRATEGY = {
         'content_metadata': {'ttl': 300, 'key': 'content:{id}:meta'},
         'creator_profile': {'ttl': 600, 'key': 'creator:{id}:profile'},
         'feed_page': {'ttl': 60, 'key': 'feed:{user_id}:page:{cursor}'},
-        'sccs_score': {'ttl': 3600, 'key': 'sccs:{creator_id}'},
+        'creator_score': {'ttl': 3600, 'key': 'creator scoring:{creator_id}'},
         'auction_result': {'ttl': 86400, 'key': 'auction:{id}:result'},
     },
 

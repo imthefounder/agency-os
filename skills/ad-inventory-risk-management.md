@@ -1,11 +1,13 @@
 ---
 name: ad-inventory-risk-management
+description: Risk management frameworks for the platform's ad inventory, adapted from Two Sigma, Bridgewater, and Goldman Sachs compliance methodologies. Covers creator
+triggers: [risk, management, frameworks, inventory, adapted]
 imported_from: SKILL.md
 ---
 # Ad Inventory Risk Management & Platform Governance
 
 ## Core Principle
-In the Content Brokerage, **risk is bi-directional**: creators risk losing revenue, advertisers risk wasting budget, and the platform risks reputational damage. This skill provides the quantitative frameworks to manage all three simultaneously.
+In the creator marketplace, **risk is bi-directional**: creators risk losing revenue, advertisers risk wasting budget, and the platform risks reputational damage. This skill provides the quantitative frameworks to manage all three simultaneously.
 
 ---
 

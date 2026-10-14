@@ -7,6 +7,7 @@ imported_from: SKILL.md
 # SKILL: Agent Orchestration (Multi-Agent Optimization)
 
 ## Overview
+A framework for coordinating multiple specialized AI agents with sub-100ms latency targets to manage a creator advertising marketplace and self-evolution core.
 
 ## 🚀 The Multi-Agent Protocol
 
@@ -19,8 +20,10 @@ imported_from: SKILL.md
    - **Coding Agent**: Handles file refactoring and test-driven development.
    - **Data Analyst Agent**: Performs quantitative analysis in Python/SQL.
 3. **Synthesis & Quality Control**:
+   - **Review Phase**: Final verification of all sub-agent outputs against the "the platform Standard".
    - **Token Efficiency**: Intelligent caching of recurring reasoning patterns.
 
+## Implementation in the platform
 - **Self-Evolution**: Use `adaptive_intelligence_core.py` as the primary orchestrator for backend updates.
 - **Async Execution**: Dispatch long-running tasks (e.g., massive log scraping) to background threads.
 - **Isolated Memory**: Each agent maintains its own "episodic memory" via task-specific `findings.md`.

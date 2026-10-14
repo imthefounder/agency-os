@@ -6,6 +6,7 @@ imported_from: SKILL.md
 ---
 # @distributed-systems
 ## Overview
+Scale the platform's bidding and content services horizontally across multiple regions.
 
 ## Instructions
 - Use Eventual Consistency for non-critical analytics, Strong Consistency for bidding/ledger.

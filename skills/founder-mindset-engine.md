@@ -1,5 +1,6 @@
 ---
 name: founder-mindset-engine
+description: Psychological resilience, cognitive performance, and interpersonal mastery for the the platform founding team. Synthesized from Meditations (Marcus Aureliu
 triggers: [psychological, resilience, cognitive, performance, interpersonal, mastery]
 imported_from: SKILL.md
 ---

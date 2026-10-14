@@ -1,7 +1,10 @@
 ---
 name: capital-raise-strategist
+description: Elite fundraising intelligence for a creator advertising marketplace. Synthesized from 7 fundraising books: Angel Capital, McKaskill (VC Finance), Pre-seed 
+triggers: [elite, fundraising, intelligence, content, brokerage]
 imported_from: SKILL.md
 ---
+# Capital Raise Strategist: Fundraising Intelligence for the platform
 
 ## Core Principle
 Fundraising is not about asking for money — it's about **selling a vision of inevitable success** and providing evidence that reduces perceived risk to a level where the expected return overwhelms the fear of loss. Investors buy futures, not pasts.
@@ -14,6 +17,7 @@ Fundraising is not about asking for money — it's about **selling a vision of i
 ```python
 class FundingStageSelector:
     """
+    Match the platform's current stage to optimal capital source.
     Adapted from Sherman (Raising Capital) + McKaskill (VC Finance).
     """
 
@@ -87,6 +91,7 @@ class FundingStageSelector:
 ```markdown
 ## Slide 1: THE HOOK (5 seconds to capture attention)
 - One sentence that reframes the problem in a way investors haven't heard
+- the platform: "Social media is a $300B industry where creators — the supply side 
   — capture less than 20% of the value they generate."
 - Rule: If an investor doesn't lean forward after Slide 1, the deck fails.
 
@@ -101,6 +106,7 @@ class FundingStageSelector:
 
 ## Slide 3: THE SOLUTION (Your unique approach)
 - NOT a feature list — it's a paradigm shift
+- "the platform treats content like financial assets and creators like asset managers. 
   We built the infrastructure to route, price, and monetize content in real-time 
   with full transparency."
 - One visual that captures the architecture
@@ -121,6 +127,7 @@ class FundingStageSelector:
 
 ## Slide 6: THE TRACTION (Proof of momentum)
 - Metrics that matter: users, revenue, growth rate, retention
+- North Star Metric for the platform: "Creator Revenue Generated" (not DAU)
 - Show the trajectory, even if numbers are small
 - Include Wefunder campaign performance if applicable
 - Waitlist numbers, letters of intent from creators/brands
@@ -135,8 +142,10 @@ class FundingStageSelector:
 - Path to profitability with key assumptions
 
 ## Slide 8: THE COMPETITIVE LANDSCAPE (Why you win)
+- 2x2 matrix positioning the platform vs. competitors
 - Axes: "Creator Revenue Share" vs. "Algorithmic Transparency"
 - Competitors: TikTok, YouTube, Instagram, Patreon, Koji, Stan
+- the platform occupies the high-share + high-transparency quadrant (ALONE)
 - "We don't compete with TikTok for attention — we compete for value capture"
 
 ## Slide 9: THE TEAM (Why THIS team wins)

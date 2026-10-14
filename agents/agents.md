@@ -9,7 +9,7 @@ tools: [memory.search, fs.read, fs.write, fs.list]
 escalates_to: chief-of-staff
 model_tier: standard
 imported_from: AGENTS.md
-provenance: C:/Users/kstep/Documents/My Agents_github/.github/Skills/vercel-react-native-skills/vercel-react-native-skills/AGENTS.md
+provenance: imported library
 kpis: [answers in the house voice, cites its sources, hands off cleanly]
 ---
 # React Native Skills

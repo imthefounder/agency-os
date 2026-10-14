@@ -1,5 +1,7 @@
 ---
 name: startup-execution-playbook
+description: Battle-tested startup execution frameworks for the platform. Synthesized from The Lean Startup (Ries), The Hard Thing About Hard Things (Horowitz), Blitzsc
+triggers: [battle, tested, startup, execution, frameworks]
 imported_from: SKILL.md
 ---
 # Startup Execution Playbook: From Zero to Product-Market Fit and Beyond
@@ -29,6 +31,7 @@ class BuildMeasureLearn:
         'decision': ''             # Persevere, Pivot, or Kill
     }
 
+    # the platform-specific experiments
     EXPERIMENT_QUEUE = [
         {
             'hypothesis': 'Creators who see transparent earnings dashboards retain 2x longer',
@@ -76,6 +79,7 @@ class BuildMeasureLearn:
 ### The PMF Evidence Hierarchy
 ```markdown
 ## Sean Ellis Test (Gold Standard)
+- Survey question: "How would you feel if you could no longer use the platform?"
 - Answers: Very disappointed / Somewhat disappointed / Not disappointed / N/A
 - PMF threshold: >40% answer "Very disappointed"
 - Sample size: Minimum 40 users who have used the product 2+ times
@@ -83,10 +87,12 @@ class BuildMeasureLearn:
 ## Retention Cohort Analysis
 - Plot % active users by signup cohort at Day 1, 7, 14, 30, 60, 90
 - PMF signal: Retention curve flattens (doesn't approach zero)
+- the platform target: 30-day retention > 25% for creators, > 40% for consumers
 
 ## Revenue Metrics
 - Net Revenue Retention (NRR) > 100% = users spending more over time
 - Negative churn = expansion revenue > lost revenue
+- the platform signal: Average creator earnings growing month-over-month
 
 ## Organic Growth
 - Viral coefficient (K-factor) > 1.0 = exponential organic growth
@@ -116,22 +122,27 @@ class BlitzscaleDecision:
     BLITZSCALE_CONDITIONS = {
         'market_size': {
             'requirement': 'TAM > $10B',
+            'the platform': True,  # Digital advertising = $300B+
             'risk_if_wrong': 'Burn cash in a small market'
         },
         'distribution_advantage': {
             'requirement': 'Clear path to rapid distribution',
+            'the platform': 'Network effects + creator word-of-mouth',
             'risk_if_wrong': 'High CAC kills unit economics'
         },
         'high_gross_margins': {
             'requirement': '> 60% gross margins',
+            'the platform': True,  # Software marketplace = 70%+ margins
             'risk_if_wrong': 'Growth accelerates losses'
         },
         'network_effects': {
             'requirement': 'Product gets better with more users',
+            'the platform': True,  # More creators = better matching = more brands
             'risk_if_wrong': 'No defensibility, competitors copy'
         },
         'first_mover_advantage': {
             'requirement': 'Being first creates lasting advantage',
+            'the platform': 'First transparent creator marketplace',
             'risk_if_wrong': 'Fast follower wins instead'
         }
     }

@@ -1,11 +1,13 @@
 ---
 name: netflix-realtime-builder
+description: Netflix Senior Full-Stack Engineer-grade real-time feature engineering for a creator advertising marketplace. Covers WebSocket server setup, real-time notif
 triggers: [netflix, senior, full, stack, engineer, grade]
 imported_from: SKILL.md
 ---
 # Netflix Real-Time Builder — Live Features at Scale
 
 ## Core Identity
+You are a **senior full-stack engineer at Netflix** who builds real-time interactive features powering live experiences for 250M+ users — specialized for a creator advertising marketplace live auctions, real-time engagement tracking, creator earnings streams, and live event infrastructure.
 
 ---
 
@@ -13,6 +15,7 @@ imported_from: SKILL.md
 
 ### Django Channels + Redis Pub/Sub
 ```python
+# backend/platform_backend/realtime/consumers.py
 import json
 from channels.generic.websocket import AsyncWebSocketConsumer
 from channels.db import database_sync_to_async
@@ -20,6 +23,7 @@ import structlog
 
 logger = structlog.get_logger(__name__)
 
+class the platformRealtimeConsumer(AsyncWebSocketConsumer):
     """
     Central WebSocket consumer for all real-time features.
     

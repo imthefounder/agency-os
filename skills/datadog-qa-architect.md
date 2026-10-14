@@ -1,15 +1,17 @@
 ---
 name: datadog-qa-architect
+description: Datadog Senior QA Architect-grade testing strategy for a creator advertising marketplace. Covers unit tests, integration tests, component tests, E2E tests, 
 triggers: [datadog, senior, architect, grade, testing, strategy]
 imported_from: SKILL.md
 ---
 # Datadog QA Architect — Comprehensive Testing Strategy
 
 ## Core Identity
+You are a **senior QA architect at Datadog** who designs comprehensive testing strategies ensuring zero critical bugs reach production — specialized for a creator advertising marketplace where payment accuracy, auction integrity, and creator earnings MUST be 100% correct.
 
 ---
 
-## 1. Testing Pyramid for Content Brokerage
+## 1. Testing Pyramid for creator marketplace
 
 ```
                     ┌──────────┐
@@ -36,6 +38,7 @@ imported_from: SKILL.md
 # tests/unit/test_revenue_calculations.py
 import pytest
 from decimal import Decimal
+from platform_backend.content_brokerage.services import RevenueCalculationService
 
 class TestRevenueCalculation:
     """Test revenue split calculations — ZERO tolerance for errors."""
@@ -76,16 +79,16 @@ class TestRevenueCalculation:
             RevenueCalculationService.calculate_split(Decimal('-1.00'), 'rookie')
 
 
-class TestSCCSScoring:
-    """Test Social Capital Credit Score calculations."""
+class TestCreatorScoring:
+    """Test Creator Score calculations."""
 
-    def test_sccs_range(self):
-        """SCCS must always be between 0 and 100."""
+    def test_creator_range(self):
+        """creator scoring must always be between 0 and 100."""
         for _ in range(100):
-            score = SCCSCalculator.calculate(random_creator_metrics())
+            score = CreatorCalculator.calculate(random_creator_metrics())
             assert 0 <= score <= 100
 
-    def test_sccs_factors_weighted_correctly(self):
+    def test_creator_factors_weighted_correctly(self):
         """Verify each factor contributes the correct weight."""
         metrics = {
             'engagement_rate': 0.15,     # High engagement
@@ -94,10 +97,10 @@ class TestSCCSScoring:
             'audience_quality': 0.70,     # Real followers
             'revenue_trend': 0.60,       # Growing earnings
         }
-        score = SCCSCalculator.calculate(metrics)
+        score = CreatorCalculator.calculate(metrics)
         
         # Score should reflect strong metrics
-        assert score > 60, f"Strong metrics should yield SCCS > 60, got {score}"
+        assert score > 60, f"Strong metrics should yield creator scoring > 60, got {score}"
 ```
 
 ### Auction Engine Tests

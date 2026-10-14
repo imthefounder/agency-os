@@ -1,11 +1,13 @@
 ---
 name: content-alpha-signals
+description: Alpha signal discovery and ML-powered content prediction for a creator advertising marketplace. Adapted from Citadel's quantitative research and Point72's M
 triggers: [alpha, signal, discovery, powered, content, prediction]
 imported_from: SKILL.md
 ---
 # Content Alpha Signals & ML Prediction Engine
 
 ## Core Thesis
+An **alpha signal** in traditional finance is information that predicts future returns before the market prices it in. In a creator advertising marketplace, alpha signals predict **content engagement value** before advertisers and the algorithm fully price it — allowing the platform to:
 1. Surface undervalued content to advertisers (marketplace efficiency)
 2. Boost emerging creators before they go viral (creator empowerment)
 3. Price ad inventory more accurately (revenue optimization)
@@ -22,7 +24,7 @@ CREATOR_FEATURES = {
     'follower_growth_7d': 'Net follower delta over last 7 days',
     'account_age_days': 'Days since account creation',
     'verification_status': 'Boolean: is creator verified',
-    'sccs_score': 'Social Capital Credit Score (0-100)',
+    'creator_score': 'Creator Score (0-100)',
 
     # Performance History
     'avg_engagement_rate_30d': 'Mean engagement rate over last 30 days',

@@ -6,6 +6,7 @@ imported_from: SKILL.md
 ---
 # @yield-optimization
 ## Overview
+Maximum revenue generation per impression for the the platform creator marketplace Marketplace.
 
 ## Instructions
 - Implement dynamic pricing surcharges based on "Scarcity Multipliers."

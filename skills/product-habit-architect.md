@@ -1,13 +1,17 @@
 ---
 name: product-habit-architect
+description: Product engagement and habit-formation architecture for the platform. Synthesized from Hooked (Eyal), INSPIRED (Cagan), and acquisition funnel psychology. 
+triggers: [product, engagement, habit, formation, architecture]
 imported_from: SKILL.md
 ---
-# Product Habit Architect: Ethical Engagement for the Content Brokerage
+# Product Habit Architect: Ethical Engagement for the creator marketplace
 
 ## Core Principle
+Products that change behavior **build habits**, and habits are built through repeated cycles of trigger → action → reward → investment. But the platform builds habits around **economic empowerment**, not dopamine addiction. The hook is: "Your content just earned money" — the most natural, ethical trigger on Earth.
 
 ---
 
+## 1. The Hook Model Applied to the platform (Eyal)
 
 ### The Four-Phase Engagement Cycle
 ```python
@@ -15,6 +19,7 @@ class HookModel:
     """
     Building habit-forming products ethically.
     From Nir Eyal's Hooked framework.
+    CRITICAL: the platform's hooks are economic empowerment, not dopamine manipulation.
     """
 
     # Creator Hook Cycle
@@ -117,6 +122,7 @@ class ProductDiscovery:
                 'Concierge MVP (manually perform the service before coding)',
                 'Demand test (landing page with signup → measure conversion)'
             ],
+            'platform_test': 'Will creators switch from their current platform for better economics?'
         },
         'usability_risk': {
             'question': 'Can users figure out how to use it?',
@@ -126,6 +132,7 @@ class ProductDiscovery:
                 'Time-on-task benchmarking',
                 'Think-aloud protocol'
             ],
+            'platform_test': 'Can a creator upload content and see earnings in < 5 minutes?'
         },
         'feasibility_risk': {
             'question': 'Can engineering build this with current resources?',
@@ -135,6 +142,7 @@ class ProductDiscovery:
                 'Third-party dependency evaluation',
                 'Performance feasibility (can we hit <100ms at scale?)'
             ],
+            'platform_test': 'Can we build real-time content valuation that scales to 1M creators?'
         },
         'business_viability_risk': {
             'question': 'Does this work for our business model?',
@@ -144,6 +152,7 @@ class ProductDiscovery:
                 'Revenue impact projection',
                 'Stakeholder alignment check'
             ],
+            'platform_test': 'Does this feature increase Profit per Creator?'
         }
     }
 

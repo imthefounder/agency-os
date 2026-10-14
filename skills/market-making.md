@@ -6,6 +6,7 @@ imported_from: SKILL.md
 ---
 # @market-making
 ## Overview
+Expertise in calculating spreads and managing inventory risk in the the platform Content Bidding Marketplace.
 
 ## Instructions
 - Compute bid-ask spreads based on engagement liquidity scores.

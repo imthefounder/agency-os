@@ -6,6 +6,7 @@ imported_from: SKILL.md
 ---
 # @risk-management
 ## Overview
+Comprehensive risk assessment and mitigation framework for the platform's ad inventory and creator ecosystems.
 
 ## Instructions
 - Identify risk factors: advertiser budget depletion, creator fraud, brand non-safety, market liquidity.

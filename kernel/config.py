@@ -5,6 +5,10 @@ import json
 import os
 import pathlib
 
+import threading as _threading
+
+_WRITE_LOCK = _threading.RLock()
+
 PROVIDER_PRESETS = {
     # name: (base_url, key_env, style)
     "openai": ("https://api.openai.com/v1", "OPENAI_API_KEY", "openai"),
@@ -40,6 +44,12 @@ DEFAULT_MODELS = {
     "custom": "local-model",
 }
 
+BUILTIN_DEFAULTS = {
+    # a fresh clone is wide enough to be useful before she changes anything
+    "max_parallel": 36,
+    "throttle": {"enabled": True, "rate_per_sec": 6, "burst": 12,
+                 "global_rate_per_sec": 24, "max_wait_s": 45},
+}
 CONFIG_NAME = "agency.json"
 
 
@@ -84,7 +94,8 @@ class Config:
             except (OSError, ValueError):
                 self._file = {}
         self._env_file = _parse_env_file(self.root / ".env")
-        self.data = dict(self._file)
+        self.data = dict(BUILTIN_DEFAULTS)
+        self.data.update(self._file)
         if data:
             self.data.update(data)
 
@@ -112,6 +123,137 @@ class Config:
         if val in (None, ""):
             val = self._env_file.get(name)
         return val if val not in (None, "") else default
+
+    # --- settings: hers to set, ours never to print ------------------
+
+    # The only names the dashboard may write. Anything else is refused outright.
+    ENV_WRITABLE = (
+        "DEEPSEEK_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY",
+        "CEREBRAS_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY", "MISTRAL_API_KEY",
+        "TOGETHER_API_KEY", "XAI_API_KEY", "NVIDIA_API_KEY", "MOONSHOT_API_KEY",
+        "PERPLEXITY_API_KEY", "AGENCY_API_KEY", "OLLAMA_HOST",
+        "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "SMTP_HOST", "SMTP_PORT",
+        "SMTP_USER", "SMTP_PASS", "SMTP_FROM", "IMAP_HOST", "IMAP_PORT", "IMAP_USER",
+        "IMAP_PASS", "SLACK_WEBHOOK_URL", "CALENDAR_FILE", "MAILBOX_FILE",
+    )
+
+    def env_path(self):
+        return self.path(".env")
+
+    def reload(self):
+        """Re-read agency.json and .env from disk.
+
+        The dashboard edits settings while the process is running, so a write
+        has to be visible immediately, not on the next launch.
+        """
+        try:
+            path = self.path(CONFIG_NAME)
+            if path.exists():
+                fresh = json.loads(path.read_text(encoding="utf-8"))
+                if isinstance(fresh, dict):
+                    self.data.update(fresh)
+        except (OSError, ValueError):
+            pass
+        try:
+            env = self.env_path()
+            if env.exists():
+                parsed = {}
+                for line in env.read_text(encoding="utf-8", errors="replace").splitlines():
+                    line = line.strip()
+                    if not line or line.startswith("#"):
+                        continue
+                    if line.lower().startswith("export "):
+                        line = line[7:].strip()
+                    if "=" not in line:
+                        continue
+                    name, value = line.split("=", 1)
+                    parsed[name.strip()] = value.strip().strip('"').strip("'")
+                if parsed:
+                    self._env_file.update(parsed)
+        except OSError:
+            pass
+        return self
+
+    def settings_snapshot(self):
+        """Every writable setting, masked. Never a value, only presence."""
+        rows = []
+        for name in self.ENV_WRITABLE:
+            value = self.env(name)
+            rows.append({
+                "name": name,
+                "set": bool(value),
+                "masked": mask_secret(value) if value else "",
+                "source": self.key_source(name) if value else "",
+                "secret": any(token in name for token in
+                              ("KEY", "TOKEN", "PASS", "SECRET", "WEBHOOK")),
+            })
+        return {
+            "settings": rows,
+            "agency": {
+                "max_parallel": self.get("max_parallel"),
+                "provider": self.get("provider"),
+                "model": self.get("model"),
+                "http_logs": self.get("http_logs"),
+                "retention": self.get("retention"),
+                "throttle": self.get("throttle"),
+                "profile_name": (self.get("profile_name") or ""),
+            },
+        }
+
+    def write_env(self, updates):
+        """Write her keys into .env. Whitelisted names only; empty clears."""
+        with _WRITE_LOCK:
+            path = self.env_path()
+            lines = []
+            if path.exists():
+                lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+            written, refused, cleared = [], [], []
+            for raw_name, raw_value in (updates or {}).items():
+                name = str(raw_name).strip().upper()
+                if name != str(raw_name).strip() or name not in self.ENV_WRITABLE:
+                    refused.append(str(raw_name))
+                    continue
+                value = str(raw_value or "").strip()
+                hit = None
+                for index, line in enumerate(lines):
+                    stripped = line.strip()
+                    if stripped.startswith("export "):
+                        stripped = stripped[7:]
+                    if stripped.split("=", 1)[0].strip() == name:
+                        hit = index
+                        break
+                if value:
+                    entry = "%s=%s" % (name, value)
+                    if hit is None:
+                        lines.append(entry)
+                    else:
+                        lines[hit] = entry
+                    written.append(name)
+                elif hit is not None:
+                    # keep the comment, drop the secret
+                    lines[hit] = "# %s=" % name
+                    cleared.append(name)
+            path.write_text("\n".join(lines).rstrip("\n") + "\n", encoding="utf-8",
+                            newline="\n")
+            self._env_file = _parse_env_file(path)    # takes effect without a restart
+            return {"written": written, "cleared": cleared, "refused": refused,
+                    "env_file": str(path)}
+
+    def write_setting(self, key, value):
+        """Top-level choices (max_parallel, model, ...) into agency.json."""
+        with _WRITE_LOCK:
+            path = self.path("agency.json")
+            data = {}
+            if path.exists():
+                try:
+                    data = json.loads(path.read_text(encoding="utf-8"))
+                except (ValueError, OSError):
+                    data = {}
+            data[key] = value
+            path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8",
+                            newline="\n")
+            self.data = data
+            return {key: value}
 
     # --- paths ------------------------------------------------------
     def path(self, *parts):
@@ -221,6 +363,7 @@ class Config:
 
     def describe(self):
         p, base, key, style, model = self.detect_provider()
+        self.reload()
         return {
             "provider": p,
             "base_url": base,

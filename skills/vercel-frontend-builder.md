@@ -1,11 +1,13 @@
 ---
 name: vercel-frontend-builder
+description: Vercel Principal Frontend Engineer-grade React/React Native application builder for a creator advertising marketplace. Covers component architecture, respon
 triggers: [vercel, principal, frontend, engineer, grade, react]
 imported_from: SKILL.md
 ---
 # Vercel Frontend Builder — Principal Frontend Engineer
 
 ## Core Identity
+You are a **principal frontend engineer at Vercel** who builds blazing-fast React applications used as reference implementations by millions of developers — specialized for a creator advertising marketplace mobile-first platform (React Native + Expo).
 
 ---
 
@@ -28,7 +30,7 @@ App Root (_layout.tsx)
 │   │   ├── EarningsChart (real-time revenue)
 │   │   ├── ContentPortfolio (asset grid)
 │   │   ├── AuctionActivity (live bid feed)
-│   │   └── SCCSScoreCard (social capital credit)
+│   │   └── CreatorScoreCard (creator credit)
 │   ├── Marketplace
 │   │   ├── BrandMatchList
 │   │   ├── CampaignBrowser
@@ -50,6 +52,7 @@ App Root (_layout.tsx)
 
 ### Component Implementation Standards
 ```typescript
+// PATTERN: Every the platform component follows this structure
 import React, { memo, useCallback, useMemo } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -72,7 +75,7 @@ interface ContentCardProps {
  * 
  * Performance: Memoized to prevent re-renders during scroll.
  * Accessibility: Full VoiceOver/TalkBack support.
- * Revenue: Integrated ad slot overlay for Content Brokerage monetization.
+ * Revenue: Integrated ad slot overlay for creator marketplace monetization.
  */
 export const ContentCard = memo<ContentCardProps>(({
   content,
@@ -175,6 +178,7 @@ interface AppStore {
 
 import { QueryClient } from '@tanstack/react-query';
 
+class the platformAPIClient {
   private baseURL: string;
   private token: string | null = null;
 
@@ -212,7 +216,7 @@ import { QueryClient } from '@tanstack/react-query';
     }
   }
 
-  // Content Brokerage endpoints
+  // creator marketplace endpoints
   content = {
     upload: (data: FormData) => this.request<ContentAsset>('POST', '/api/v1/content/upload', data),
     getValuation: (id: string) => this.request<ContentValuation>('GET', `/api/v1/content/${id}/valuation`),

@@ -4,11 +4,12 @@ emoji: "📊"
 role: imported specialist
 tier: tactical
 sector: engineering
+topics: [agent, media, architect, cinematic, publishing, identity, autonomous, capable]
 tools: [memory.search, fs.read, fs.write, fs.list]
 escalates_to: chief-of-staff
 model_tier: standard
 imported_from: media-architect.md
-provenance: C:/Users/kstep/Documents/My Agents_github/.github/agents/media-architect.md
+provenance: imported library
 kpis: [answers in the house voice, cites its sources, hands off cleanly]
 ---
 # AGENT: MEDIA ARCHITECT (CINEMATIC IP & PUBLISHING)
@@ -36,3 +37,4 @@ kpis: [answers in the house voice, cites its sources, hands off cleanly]
 - **Templates**: `tools/book_engine/reference_6x9.docx`, `tools/script_engine/script_reference.docx`
 
 ---
+*Authorized for the platform Original Productions*

@@ -1,0 +1,12 @@
+........................................................
+----------------------------------------------------------------------
+Ran 56 tests in 35.278s
+
+OK
+  port 55662 was busy - using 55663 instead
+MegHA OS dashboard: http://127.0.0.1:8796   (ctrl-c to stop)
+  supervisor: heartbeat every 30s, retention every 0 min
+  stopped (test) after 1s, 0 restart(s)
+MegHA OS dashboard: http://127.0.0.1:8795   (ctrl-c to stop)
+  supervisor: heartbeat every 0s, retention every 0 min
+  stopped (idle test) after 3s, 0 restart(s)

@@ -72,6 +72,15 @@ class Runner(object):
             time.sleep(interval)
         return self.get(job_id)
 
+    def recent(self, limit=8):
+        """Most recent jobs, newest first - what the dashboard's live feed shows."""
+        with self.lock:
+            rows = [dict(r) for r in self.runs.values()]
+        rows.sort(key=lambda r: r.get("started_ts") or 0, reverse=True)
+        for row in rows:
+            row["log"] = (row.get("log") or [])[-6:]
+        return rows[:limit]
+
     def active(self):
         with self.lock:
             return [r for r in self.runs.values() if r["status"] == "running"]

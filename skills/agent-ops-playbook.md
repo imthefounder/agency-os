@@ -10,7 +10,7 @@ tools: [memory.search, fs.read, fs.write, fs.list]
 escalates_to: chief-of-staff
 model_tier: standard
 imported_from: agent-ops-playbook.md
-provenance: C:/Users/kstep/Documents/My Agents_github/.github/Skills/agent-ops-playbook.md
+provenance: imported library
 kpis: [answers in the house voice, cites its sources, hands off cleanly]
 triggers: [agent, playbook]
 ---

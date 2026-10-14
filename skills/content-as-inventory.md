@@ -7,6 +7,7 @@ imported_from: SKILL.md
 # SKILL: Content-As-Inventory (Asset Lifecycle Management)
 
 ## Overview
+A hybrid skill combining Quantitative Finance principles with Social Media Metadata. This skill treats every piece of content as a tradeable, depreciating, or appreciating financial asset within the the platform Brokerage.
 
 ## 📈 Asset Valuation Framework
 
@@ -21,6 +22,7 @@ imported_from: SKILL.md
 - **Liquidation**: Automatic ad-slot fills for high-liquidity assets.
 - **Archiving**: Moving depreciated assets to long-tail search indexing.
 
+## Implementation in the platform
 - **Marketplace Logic**: Treat `ContentID` as a ticker symbol for tracking valuation.
 - **Metadata Deep-Dive**: Sampling vision data to update the "Contextual Relevance Score".
 - **Smart Contracts**: Logic for revenue-sharing automation based on asset performance.

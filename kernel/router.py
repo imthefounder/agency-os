@@ -163,10 +163,12 @@ class Router(object):
                 else (None, 0.0, [])
         return best
 
-    def team(self, task, size=3):
+    def team(self, task, size=3, floor=3.0):
+        """Best N distinct agents. `floor` is the "stop when it gets weak" line;
+        a swarm passes a low floor because it wants breadth, not just top picks."""
         picked, seen = [], set()
         for score, agent, reasons in self.rank(task):
-            if score < 3.0 and picked:
+            if floor and score < floor and picked:
                 break
             if agent.name in seen:
                 continue

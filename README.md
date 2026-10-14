@@ -57,7 +57,7 @@ answer labelled as such.
 
 ## What this is
 
-A workforce of 52 agents — a curated core of 29 you would write by hand, plus
+A workforce of 42 agents — a curated core of 29 you would write by hand, plus
 23 imported from existing markdown libraries. A chief of staff, a deal scout, a diligence
 analyst, an LP-relations lead, a memo writer, a summit producer, a critic, and
 twenty-five more — that share one memory of who you are and what you are working
@@ -106,6 +106,7 @@ Every command below is real and tested.
 | `python3 megha.py ask "one small task"` | One agent, one answer |
 | `python3 megha.py run "a real goal" --mode team` | Route, plan, delegate, review, deliver |
 | `python3 megha.py team "a real goal"` | Shorthand for a team run |
+| `python3 megha.py run "a goal" --mode swarm --team-size 36` | Put the whole bench on it, 36 agents at once |
 | `python3 megha.py skills` | The playbooks and what triggers them |
 | `python3 megha.py memory show` | Everything currently known about you |
 | `python3 megha.py memory search "lp update"` | Ask memory a question |
@@ -131,6 +132,12 @@ Every command below is real and tested.
 | `python3 megha.py schedule install` | Let the OS run the queue every 15 minutes |
 | `python3 megha.py schedule show` | Is the tick installed? |
 | `python3 megha.py schedule remove` | Undo it |
+| `python3 megha.py keys` | Paste or change your model keys; they land in `.env`, nowhere else |
+| `python3 megha.py vault` | The workplace's own knowledge base: pages, links, orphans, broken links |
+| `python3 megha.py vault --json` | The same numbers, machine-readable |
+| `python3 megha.py vault --log "what you did"` | Record a maintenance pass in `vault/log.md` |
+| `python3 megha.py retention` | What would be archived, and why nothing is ever deleted |
+| `python3 megha.py retention apply` | Archive cold runs and staged items now (moves, never deletes) |
 | `python3 megha.py team "a goal"` | Same as `run --mode team` |
 
 Every command takes `--json` where it makes sense, so the whole thing can be
@@ -152,7 +159,21 @@ and a full set of instructions. Read any of them; there is nothing hidden.
 
 The roster ships preloaded for a venture partner working at the intersection of
 cultural leadership and technology. Change one file and the workforce changes
-with it — `profile/goals.md` is the fastest way to re-aim all 28 at once.
+with it — `profile/goals.md` is the fastest way to re-aim all 29 at once.
+
+## The vault (the workplace's own knowledge base)
+
+`vault/` holds plain markdown pages joined by double-bracket links, and five
+agents look after it. The split is what matters: the agents that *analyse* the
+vault cannot write to it. Only the ingestor (new pages) and the linker (links)
+may change anything, and the curator may only *propose* removals — which it
+does, because nothing here is ever deleted.
+
+`python3 megha.py vault` measures it and prints the health report. The number
+worth watching is the **orphan rate**: the share of pages nothing links to. A
+rising orphan rate means ingesting is running without linking, which is how a
+knowledge base quietly stops being useful while still looking busy. The cure is
+a linking pass, not more notes.
 
 ## How a run actually goes
 
@@ -236,7 +257,7 @@ routes, and profile integrity.
 ```
 megha.py             one entry point
 kernel/               loader, router, orchestrator, memory, tools, journal, server
-agents/               28 markdown agents
+agents/ 42 markdown agents
 skills/               playbooks, matched by trigger
 profile/              who you are — the part that makes this yours
 tests/                offline test suite
@@ -312,9 +333,9 @@ python3 megha.py import "path/to/your/agents"
 
 What is on staff now, and where each member came from:
 
-* **23 agents** imported into a roster of 52: 12 from
+* **13 agents** imported into a roster of 42: 12 from
   `My Agents_github/.github/agents` (the CTO, CFO, CLO, CMO, CCO and sales
-* **117 playbooks** imported into a library of 129, from
+* **127 playbooks** imported into a library of 139, from
   `My Agents_github/.github/Skills` and the `Fortune 100 AI Prompt Library`.
 * Three files that arrived named `*-playbook` / `*-guide` were re-filed from the
   roster into the playbook library: a playbook is a play, not a person.
@@ -339,5 +360,5 @@ MIT. Fork it, rename it, ship it, sell it. Attribution is polite, not required.
 
 The workforce ships pointed at a real person's real world as a worked example:
 a partner at a venture firm who runs a fund built on cultural leaders. Replace
-`profile/` with your own life and the same 28 agents are aimed at you. That is
+`profile/` with your own life and the same 29 agents are aimed at you. That is
 the entire configuration story.

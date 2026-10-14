@@ -9,7 +9,7 @@ tools: [memory.search, fs.read, fs.write, fs.list]
 escalates_to: chief-of-staff
 model_tier: standard
 imported_from: cold-email-vault.md
-provenance: C:/Users/kstep/Documents/My Agents_github/.github/Skills/cold-email-vault.md
+provenance: imported library
 kpis: [answers in the house voice, cites its sources, hands off cleanly]
 ---
 # 🧊 The Cold Email Vault

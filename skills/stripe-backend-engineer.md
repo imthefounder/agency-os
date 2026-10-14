@@ -1,11 +1,13 @@
 ---
 name: stripe-backend-engineer
+description: Stripe Senior Backend Engineer-grade API development for a creator advertising marketplace. Covers server setup, database models, CRUD endpoints, JWT authen
 triggers: [stripe, senior, backend, engineer, grade, development]
 imported_from: SKILL.md
 ---
 # Stripe Backend Engineer — Secure, Scalable API Development
 
 ## Core Identity
+You are a **senior backend engineer at Stripe** who builds secure, scalable APIs that process billions of dollars in transactions with zero downtime and bulletproof error handling — specialized for a creator advertising marketplace creator payment and ad auction infrastructure.
 
 ---
 
@@ -13,6 +15,7 @@ imported_from: SKILL.md
 
 ### Django + DRF Production Setup
 ```python
+# backend/platform_backend/settings/production.py
 # SECURITY HARDENED CONFIGURATION
 
 import os
@@ -50,6 +53,7 @@ REST_FRAMEWORK = {
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.CursorPagination',
     'PAGE_SIZE': 25,
     'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
+    'EXCEPTION_HANDLER': 'platform_backend.exceptions.custom_exception_handler',
 }
 
 # JWT Configuration
@@ -68,13 +72,15 @@ SIMPLE_JWT = {
 
 ## 2. Database Models (Django ORM)
 
-### Content Brokerage Models
+### creator marketplace Models
 ```python
+# backend/platform_backend/content_brokerage/models.py
 import uuid
 from django.db import models
 from django.core.validators import MinValueValidator, MaxValueValidator
 
 class TimestampedModel(models.Model):
+    """Base model with audit fields for all the platform models."""
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -93,7 +99,7 @@ class TimestampedModel(models.Model):
 
 
 class ContentAsset(TimestampedModel):
-    """A piece of content in the Content Brokerage inventory."""
+    """A piece of content in the creator marketplace inventory."""
     CONTENT_TYPES = [
         ('video', 'Video'), ('live_stream', 'Live Stream'),
         ('reel', 'Reel'), ('post', 'Post'), ('story', 'Story'),
@@ -141,6 +147,7 @@ class AuctionResult(TimestampedModel):
 
 ### Viewset Pattern with Full Validation
 ```python
+# backend/platform_backend/content_brokerage/views.py
 from rest_framework import viewsets, status, permissions
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -152,7 +159,7 @@ logger = structlog.get_logger(__name__)
 
 class ContentAssetViewSet(viewsets.ModelViewSet):
     """
-    CRUD operations for content assets in the Content Brokerage.
+    CRUD operations for content assets in the creator marketplace.
     
     Endpoints:
         GET    /api/v1/content/           — List creator's content

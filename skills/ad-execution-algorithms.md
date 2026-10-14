@@ -1,11 +1,13 @@
 ---
 name: ad-execution-algorithms
+description: Campaign execution, delivery pacing, and portfolio optimization algorithms for a creator advertising marketplace. Adapted from Virtu Financial's execution s
 triggers: [campaign, execution, delivery, pacing, portfolio, optimization]
 imported_from: SKILL.md
 ---
 # Ad Execution & Campaign Portfolio Optimization
 
 ## Core Thesis
+In traditional finance, **execution quality** determines whether a great trade idea actually makes money — bad fills, slippage, and poor timing destroy alpha. In a creator advertising marketplace, execution quality determines whether an advertiser's budget translates into real engagement and whether creators receive fair, timely revenue.
 
 **Bad execution = wasted ad spend + underpaid creators + lost platform revenue.**
 

@@ -26,6 +26,7 @@ A systems-thinking approach to agent reasoning where findings are persisted dire
 - **Error Log**: 3-Strike rule for failures.
 - **Learnings**: Knowledge to persist for the next session.
 
+## Integration in the platform
 - **Continuous Intelligence**: All complex implementations (e.g., ad inventory market-making) MUST start by initializing these three files in `docs/plans/{feature_name}/`.
 - **Session Recovery**: In a new chat, the agent's first action is to read the latest `progress.md`.
 

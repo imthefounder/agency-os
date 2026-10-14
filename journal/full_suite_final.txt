@@ -1,0 +1,14 @@
+........................................................................................................................................................................  dashboard thread is not alive - restart 1 in 1s
+  port 8813 was busy - using 8814 instead
+  dashboard back up: http://127.0.0.1:8814
+  stopped (requested) after 2s, 1 restart(s)
+..  stopped (requested) after 2s, 0 restart(s)
+...........  port 61463 was busy - using 61464 instead
+......MegHA OS dashboard: http://127.0.0.1:8796   (ctrl-c to stop)
+  supervisor: heartbeat every 30s, retention every 30s
+  stopped (test) after 1s, 0 restart(s)
+.MegHA OS dashboard: http://127.0.0.1:8795   (ctrl-c to stop)
+  supervisor: heartbeat every 0.4s, retention every 30s
+  stopped (idle test) after 3s, 0 restart(s)
+.................F...E............................................................F....F................................................................EXIT=1
+16:58:28

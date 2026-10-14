@@ -1,11 +1,13 @@
 ---
 name: content-market-making
+description: Ad inventory market-making algorithms adapted from Jane Street and Virtu Financial for a creator advertising marketplace. Covers spread calculation, invento
 triggers: [inventory, market, making, algorithms, adapted, from]
 imported_from: SKILL.md
 ---
 # Content Market Making & Ad Execution Algorithms
 
 ## Core Principle
+The platform acts as the **market maker** between advertisers (buyers) and creators (sellers). Like Jane Street provides liquidity in financial markets, the platform provides **liquidity in the attention economy** — always ready to match ad demand with content supply at fair prices.
 
 ---
 

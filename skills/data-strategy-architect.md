@@ -1,13 +1,17 @@
 ---
 name: data-strategy-architect
+description: Data strategy, analytics architecture, and data monetization for the platform. Synthesized from Creating Value with Data Analytics, Lean Analytics, and dat
 triggers: [data, strategy, analytics, architecture, data, monetization]
 imported_from: SKILL.md
 ---
+# Data Strategy Architect: Data as the platform's Most Defensible Asset
 
 ## Core Principle
+Data is not a byproduct — it is the **primary product**. Every creator interaction, brand match, content valuation, and marketplace transaction generates data that compounds into the platform's most defensible moat: **an intelligence advantage that no competitor can replicate without years of similar transactions**.
 
 ---
 
+## 1. Data Maturity Model for the platform
 
 ### The Five Stages of Data Sophistication
 ```python
@@ -26,6 +30,7 @@ class DataMaturityModel:
                 'Decisions based on intuition + anecdotes',
                 'No central data warehouse'
             ],
+            'platform_status': 'GRADUATING FROM THIS STAGE',
             'key_action': 'Implement basic event tracking + analytics dashboard'
         },
         'stage_2_descriptive': {
@@ -36,6 +41,7 @@ class DataMaturityModel:
                 'Cohort analysis and funnel tracking',
                 'SQL access for ad-hoc queries'
             ],
+            'platform_target': 'ACHIEVE BY END OF SEED STAGE',
             'key_action': 'Build core metrics dashboard + automated reporting'
         },
         'stage_3_diagnostic': {
@@ -46,6 +52,7 @@ class DataMaturityModel:
                 'User behavior segmentation',
                 'Attribution modeling for growth channels'
             ],
+            'platform_target': 'ACHIEVE BY SERIES A',
             'key_action': 'Implement A/B testing + cohort analysis + attribution'
         },
         'stage_4_predictive': {
@@ -56,6 +63,7 @@ class DataMaturityModel:
                 'Recommendation engines',
                 'Real-time scoring and classification'
             ],
+            'platform_target': 'ACHIEVE BY SERIES B',
             'key_action': 'Deploy ML models for content valuation + creator-brand matching'
         },
         'stage_5_prescriptive': {
@@ -66,7 +74,8 @@ class DataMaturityModel:
                 'Self-improving AI systems',
                 'Data products sold to external customers'
             ],
-            'key_action': 'Fully automated Content Brokerage with self-optimizing algorithms'
+            'platform_target': 'ACHIEVE BY SERIES C',
+            'key_action': 'Fully automated creator marketplace with self-optimizing algorithms'
         }
     }
 ```

@@ -6,6 +6,7 @@ imported_from: SKILL.md
 ---
 # @agent-orchestration-multi-agent
 ## Overview
+Orchestrate multiple specialized agents for complex, parallel tasks in the the platform ecosystem.
 
 ## Instructions
 - Define clear roles and responsibilities for each agent (Bidding, Valuation, Fraud, Risk).

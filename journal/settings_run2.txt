@@ -1,0 +1,16 @@
+.................E......
+======================================================================
+ERROR: test_a_wide_run_finishes_offline (tests.test_settings_byok.TestSwarm.test_a_wide_run_finishes_offline)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\kstep\Documents\agency-os\tests\test_settings_byok.py", line 269, in test_a_wide_run_finishes_offline
+    self.assertGreaterEqual(meta["stats"]["agents_used"], 26)
+  File "C:\Users\kstep\AppData\Local\hermes\hermes-agent\.hermes-runtime\python\cpython-3.11-windows-x86_64-none\Lib\unittest\case.py", line 1275, in assertGreaterEqual
+    if not a >= b:
+           ^^^^^^
+TypeError: '>=' not supported between instances of 'list' and 'int'
+
+----------------------------------------------------------------------
+Ran 24 tests in 19.787s
+
+FAILED (errors=1)

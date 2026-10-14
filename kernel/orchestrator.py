@@ -45,7 +45,11 @@ class Agency(object):
         self.llm = LLM(self.config)
         self.budget = {
             "max_tokens": int(self.config.get("max_tokens_per_run", 200000)),
-            "max_agent_calls": int(self.config.get("max_agent_calls_per_run", 24)),
+            # agency.json ships `max_agent_calls`; both names work so a setting
+            # she edits is never silently ignored. The default fits a full
+            # 39-agent swarm plus synthesis, review and one revision.
+            "max_agent_calls": int(self.config.get("max_agent_calls_per_run")
+                                   or self.config.get("max_agent_calls") or 96),
         }
         self._agent_calls = 0
         self._budget_lock = threading.Lock()
@@ -130,8 +134,31 @@ class Agency(object):
         return {"agent": agent.name, "text": text, "tools": tool_log}
 
     # --- planning ---------------------------------------------------
-    def plan(self, goal, team_size=3):
-        """Decompose a goal into subtasks assigned to the best-fitting agents."""
+    def lens_task(self, agent, goal):
+        """One agent's seat on a wide brief: its own angle, not the whole brief."""
+        topics = ", ".join(agent.topics[:4]) if getattr(agent, "topics", None) else ""
+        return ("%s\n\n--- YOUR SEAT ---\n"
+                "You are %s (%s), sector: %s.\n"
+                "Answer only from this seat: what you can see that the others "
+                "cannot. Be specific and concrete; no preamble, no restating the "
+                "brief, no \"as an AI\".%s"
+                % (goal, agent.role, agent.name, agent.sector,
+                   ("\nYour standing topics: %s." % topics) if topics else ""))
+
+    def plan(self, goal, team_size=3, mode="team"):
+        """Decompose a goal into subtasks assigned to the best-fitting agents.
+
+        mode="swarm" flips the shape: instead of 2-6 subtasks, every one of the
+        N best-fitting agents gets the brief from its own seat, and they all run
+        at once. Breadth, not decomposition.
+        """
+        if mode == "swarm":
+            size = max(2, min(int(team_size or self.config.get("max_parallel", 32) or 32), 64))
+            picked = self.router.team(goal, size=size, floor=0.0)
+            rows = [{"agent": agent.name, "task": self.lens_task(agent, goal)}
+                    for agent, _score, _why in picked]
+            if rows:
+                return rows
         lead = self.roster.get("chief-of-staff") or (self.roster.agents[0]
                                                     if self.roster.agents else None)
         suggestions = self.router.team(goal, size=max(team_size, 3))
@@ -175,11 +202,18 @@ class Agency(object):
                                     % (REVIEW_RUBRIC, goal, deliverable[:6000])),
                 max_tokens=700)
         except LLMError as exc:
-            return {"score": 0, "verdict": "pass", "issues": ["critic unavailable: %s" % exc],
-                    "must_fix": []}
+            # The critic could not run, so nothing was reviewed. Reporting "pass"
+            # here would put a green verdict on a deliverable no one checked —
+            # the one thing a review column must never do.
+            return {"score": 0, "verdict": "unreviewed",
+                    "issues": ["critic unavailable: %s" % exc],
+                    "must_fix": [], "critic_unavailable": True}
         if not isinstance(parsed, dict):
-            return {"score": 6, "verdict": "pass", "issues": ["critic reply unparseable"],
-                    "must_fix": []}
+            # The critic answered, but not in a shape we could read, so nothing
+            # was actually reviewed. "pass" here would be a green light from a
+            # reviewer whose notes we never received.
+            return {"score": 0, "verdict": "unreviewed", "issues": ["critic reply unparseable"],
+                    "must_fix": [], "critic_unavailable": True}
         parsed.setdefault("score", 6)
         parsed.setdefault("verdict", "pass")
         parsed.setdefault("issues", [])
@@ -188,6 +222,7 @@ class Agency(object):
 
     # --- the run ----------------------------------------------------
     def run(self, goal, mode="team", team_size=3, max_revisions=1, write=False):
+        self._parallel_workers = 0
         started = time.time()
         run = self.journal.new_run(goal, mode)
         run.log("goal", goal=goal, mode=mode, provider=self.llm.provider,
@@ -212,7 +247,14 @@ class Agency(object):
                         tools=turn["tools"])
                 outputs.append(turn)
             else:
-                plan = self.plan(goal, team_size=team_size)
+                plan = self.plan(goal, team_size=team_size, mode=mode)
+                # A wide plan needs headroom: the ceiling guards against a runaway
+                # loop, not against an agent count the human just asked for.
+                needed = len(plan) + 4      # rows, then synthesis, review, one revision
+                if int(self.budget.get("max_agent_calls") or 0) < needed:
+                    self.say("  ceiling is %s calls, this plan needs about %s: raise "
+                             "max_agent_calls in Settings if it stops early"
+                             % (self.budget.get("max_agent_calls"), needed), "warn")
                 self.say("plan: %d subtask(s)" % len(plan))
                 run.log("plan", plan=plan)
                 outputs.extend(self.execute_plan(plan, goal, run))
@@ -263,6 +305,15 @@ class Agency(object):
         stats = self.llm.stats()
         stats["duration_s"] = round(time.time() - started, 2)
         stats["agents_used"] = sorted(set(run.agents_used))
+        stats["parallel_workers"] = int(getattr(self, "_parallel_workers", 0) or 0)
+        # A run in which every agent failed has produced nothing, and must not be
+        # filed as a success. "ok" beside an empty deliverable is exactly the kind
+        # of small lie this workplace is not allowed to tell.
+        if status == "ok" and not [t for t in outputs if (t.get("text") or "").strip()]:
+            status = "failed"
+            run.log("error", error="no agent produced output")
+        if status == "ok" and getattr(self, "_partial", None):
+            status = "partial"
         meta = run.finish(status=status, summary=deliverable[:400], stats=stats,
                           deliverable=deliverable, review=verdict)
         return {"run_id": run.id, "status": status, "deliverable": deliverable,
@@ -287,7 +338,8 @@ class Agency(object):
             return []
 
         self._aborted = None
-        workers = int(max_workers or self.config.get("max_parallel", 3) or 1)
+        self._partial = None
+        workers = int(max_workers or self.config.get("max_parallel", 32) or 1)
         workers = max(1, min(workers, len(rows)))
         results = [None] * len(rows)
 
@@ -305,7 +357,12 @@ class Agency(object):
                 self.say("  %s %s failed: %s" % (agent.emoji, agent.name,
                                                  detail), "warn")
                 if "budget exceeded" in str(exc):
-                    self._aborted = detail       # stop the run, not just the row
+                    if "max_tokens" in detail:
+                        self._aborted = detail           # money: stop the whole run
+                    else:
+                        # Her ceiling. Stop, and report it as a stop: the run did
+                        # not finish. What already landed is still written out.
+                        self._aborted = detail
                 return
             run.agents_used.append(agent.name)
             run.log("agent", agent=agent.name, task=row.get("task"),
@@ -327,19 +384,72 @@ class Agency(object):
 
         if self._aborted:
             raise RuntimeError(self._aborted)
+        if getattr(self, "_partial", None):
+            run.log("partial", reason=self._partial, completed=sum(
+                1 for t in results if t and not t.get("error")))
 
         turns = [t for t in results if t]
+        # Publish the real fan-out width with the run: the HTTP-layer gauge
+        # cannot see an offline run, but the board can see its own pool.
+        self._parallel_workers = max(int(workers),
+                                     int(getattr(self, "_parallel_workers", 0) or 0))
         run.log("parallel", rows=len(rows), workers=workers,
                 ok=sum(1 for t in turns if not t.get("error")),
                 failed=sum(1 for t in turns if t.get("error")))
         return turns
 
+    SYNTH_GROUP = 8      # contributions per reduce pass
+
+    def _reduce(self, goal, turns, label, run):
+        """One merge pass: ask the lead to fuse this batch into one section."""
+        lead = self.roster.get("chief-of-staff")
+        bundle = "\n\n".join("### FROM %s\n%s" % (t.get("agent"), t.get("text", ""))
+                              for t in turns)
+        prompt = ("GOAL: %s\n\nReduce these %d contributions into ONE section "
+                  "(%s). Keep every concrete detail, number, name and decision; "
+                  "drop only repetition and throat-clearing. No meta-commentary, "
+                  "no \"as an AI\".\n\n%s" % (goal, len(turns), label, bundle[:11000]))
+        text = self.llm.complete(self.build_messages(lead, prompt), max_tokens=2200)
+        run.log("reduce", label=label, inputs=len(turns), chars=len(text))
+        return {"agent": "synthesis:%s" % label, "text": text, "tools": []}
+
     def synthesize(self, goal, outputs, run):
+        """Merge the contributions. Wide runs are reduced in groups and then
+        merged again, so nothing is lost to a prompt ceiling."""
         if not outputs:
             return "No agent produced output."
         if len(outputs) == 1:
             return outputs[0]["text"]
         lead = self.roster.get("chief-of-staff")
+        usable = [t for t in outputs if not t.get("error") and t.get("text")]
+        if not usable:
+            return "No agent produced output."
+        if (len(usable) > self.SYNTH_GROUP and lead is not None
+                and not self.llm.offline):
+            groups = [usable[i:i + self.SYNTH_GROUP]
+                      for i in range(0, len(usable), self.SYNTH_GROUP)]
+            partials = []
+            for index, group in enumerate(groups, 1):
+                try:
+                    partials.append(self._reduce(
+                        goal, group, "batch %d of %d" % (index, len(groups)), run))
+                except LLMError as exc:
+                    run.log("reduce_failed", batch=index, error=str(exc))
+                    partials.append({"agent": "raw-batch-%d" % index,
+                                     "text": "\n\n".join(
+                                         t.get("text", "") for t in group)})
+            if len(partials) == 1:
+                body = partials[0]["text"]
+            else:
+                try:
+                    body = self._reduce(goal, partials,
+                                        "final merge of %d batch summaries" % len(partials),
+                                        run)["text"]
+                except LLMError:
+                    body = "\n\n".join(p["text"] for p in partials)
+            return ("# %s\n\n_MegHA OS assembled this from %d agent contributions "
+                    "in %d reduce pass(es)._\n\n%s"
+                    % (goal, len(usable), len(groups) + 1, body))
         bundle = "\n\n".join(
             "### FROM %s\n%s" % (t["agent"], t["text"]) for t in outputs)
         if lead is None or self.llm.offline:
@@ -349,7 +459,7 @@ class Agency(object):
                   "Merge them into ONE deliverable that stands alone: no "
                   "meta-commentary, no \"as an AI\", no duplicated headings. "
                   "Keep every concrete detail, drop the rest.\n\n%s"
-                  % (goal, bundle[:9000]))
+                  % (goal, bundle[:11000]))
         try:
             return self.llm.complete(self.build_messages(lead, prompt),
                                      max_tokens=2200)
@@ -416,6 +526,7 @@ class Agency(object):
         stats = self.llm.stats()
         stats["duration_s"] = round(time.time() - started, 2)
         stats["agents_used"] = [agent.name]
+        stats["parallel_workers"] = int(getattr(self, "_parallel_workers", 0) or 0)
         result = {"agent": agent.name, "text": turn["text"], "tools": turn["tools"],
                   "stats": stats}
         if run is not None:

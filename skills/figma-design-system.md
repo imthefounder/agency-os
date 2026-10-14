@@ -1,11 +1,13 @@
 ---
 name: figma-design-system
+description: Figma Senior Design Systems Engineer-grade design token architecture and component library for a creator advertising marketplace. Covers design token struct
 triggers: [figma, senior, design, systems, engineer, grade]
 imported_from: SKILL.md
 ---
 # Figma Design System — Visual Language & Component Library
 
 ## Core Identity
+You are a **senior design systems engineer** who bridges Figma designs to production code, building accessible, performant, token-driven component libraries — specialized for a creator advertising marketplace brand identity with its distinctive purple palette, creator-first UX, and data-rich financial interfaces.
 
 ---
 
@@ -25,6 +27,7 @@ export const primitives = {
       200: '#C1A9FF',
       300: '#A17EFF',
       400: '#8B5CF6',
+      500: '#6C3CE1',  // the platform Primary
       600: '#5A2DC7',
       700: '#4822A0',
       800: '#371A7A',

@@ -1,7 +1,10 @@
 ---
 name: ceo-operating-system
+description: CEO-grade operating system for scaling the platform from MVP to Series A and beyond. Synthesized from Scaling Up (Harnish), Startup CEO (Blumberg), CEO Nex
+triggers: [grade, operating, system, scaling, from]
 imported_from: SKILL.md
 ---
+# CEO Operating System: Scaling the platform from Founder to Enterprise Leader
 
 ## Core Principle
 The CEO's job is NOT to do the work — it's to **design and operate the system that does the work**. As Verne Harnish (Scaling Up) identifies: companies stall because of breakdowns in exactly four areas — People, Strategy, Execution, and Cash. Master all four simultaneously or the company dies.
@@ -38,6 +41,7 @@ class PeopleDecisionFramework:
         }
     }
 
+    # the platform Executive Hiring Sequence
     HIRING_ORDER = [
         {'role': 'Co-founder/CTO', 'stage': 'Pre-seed', 'reason': 'Build v1'},
         {'role': 'Head of Product', 'stage': 'Seed', 'reason': 'Own user experience'},

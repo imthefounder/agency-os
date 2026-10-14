@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import json
 import pathlib
+import re
+import sys
 import threading
 import time
 import urllib.parse
@@ -19,11 +21,96 @@ from .jobs import TEMPLATES as TEMPLATE_NAMES
 from .orchestrator import Agency
 from .runner import Runner
 
+STATE = {"started": None, "port": None, "host": None, "restarts": 0,
+         "last_restart": None, "stopped": False, "pid": None, "tick": None}
+
+
+AT_AGENT = re.compile(r"^@([a-z0-9_\-]+)\s*", re.I)
+
+
+def parse_at_agent(text, agent=None, roster=None):
+    """`@chief-of-staff draft the memo` aims a job at one person, in the text.
+
+    Typing the name is more deliberate than a dropdown left over from the last
+    job, so the text wins. An @ that is not on the roster is left alone: it is
+    probably part of the brief. Returns (agent_name_or_None, brief).
+    """
+    raw = str(text or "")
+    match = AT_AGENT.match(raw.strip())
+    if not match:
+        return (agent or None), raw
+    name = match.group(1).lower()
+    if roster is not None and roster.get(name) is None:
+        return (agent or None), raw
+    brief = raw.strip()[match.end():].strip()
+    return name, (brief or raw.strip())
+
+
+def state_snapshot():
+    import os
+    snap = dict(STATE)
+    snap["uptime_s"] = round(time.time() - snap["started"], 1) if snap.get("started") else 0
+    snap["threads"] = threading.active_count()
+    snap["pid"] = os.getpid()
+    try:
+        from .supervisor import process_usage
+        snap.update(process_usage())
+    except Exception:                                        # noqa: BLE001
+        pass
+    return snap
+
+
+def insights(config, runner=None):
+    """What the last N runs actually did. Numbers from the journal, not vibes."""
+    from .journal import Journal
+    runs = Journal(config.root).list_runs(limit=200)
+    by_status = {}
+    tokens = 0
+    per_day = {}
+    agents = {}
+    durations = []
+    for row in runs:
+        status = str(row.get("status") or "unknown")
+        by_status[status] = by_status.get(status, 0) + 1
+        stats = row.get("stats") or {}
+        tokens += int(stats.get("total_tokens") or 0)
+        if stats.get("duration_s"):
+            durations.append(float(stats["duration_s"]))
+        for name in stats.get("agents_used") or []:
+            agents[name] = agents.get(name, 0) + 1
+        day = str(row.get("started") or "")[:10]
+        if day:
+            per_day[day] = per_day.get(day, 0) + 1
+    concurrency = max([max(int((row.get("stats") or {}).get("max_concurrent") or 0),
+                       int((row.get("stats") or {}).get("parallel_workers") or 0))
+                   for row in runs] or [0])
+    return {
+        "runs": len(runs),
+        "by_status": by_status,
+        "tokens": tokens,
+        "per_day": dict(sorted(per_day.items())[-14:]),
+        "top_agents": sorted(agents.items(), key=lambda kv: -kv[1])[:12],
+        "avg_duration_s": round(sum(durations) / len(durations), 2) if durations else 0,
+        "peak_concurrency": concurrency,
+        "max_parallel": config.get("max_parallel"),
+        "offline": not bool(config.lanes()),
+        "lanes": [{"name": lane["name"], "model": lane["model"],
+                   "key_source": lane.get("key_source")} for lane in config.lanes()],
+    }
+
 
 def make_handler(config, runner, web_dir):
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "MegHAOS/1.0"
+        protocol_version = "HTTP/1.1"      # keep-alive: a dashboard is many small reads
+        timeout = 30                       # a stalled client cannot pin a thread forever
+
+        def _roster(self):
+            # imported here, not at module level: agents.py reaches back into
+            # config, and a top-level import would close the loop.
+            from .agents import Roster
+            return Roster(config.agents_dir)
 
         def log_message(self, fmt, *args):
             if config.get("http_logs"):
@@ -47,6 +134,11 @@ def make_handler(config, runner, web_dir):
             self.send_response(200)
             self.send_header("content-type", ctype)
             self.send_header("content-length", str(len(body)))
+            # no-cache, not no-store: the browser revalidates every load, so an
+            # edited dashboard shows up on refresh instead of a heuristically
+            # cached copy. (Heuristic caching served a stale page during the
+            # design pass and cost ten minutes of chasing a CSS rule.)
+            self.send_header("cache-control", "no-cache")
             self.end_headers()
             self.wfile.write(body)
 
@@ -59,6 +151,37 @@ def make_handler(config, runner, web_dir):
                 return json.loads(raw)
             except ValueError:
                 return {k: v[0] for k, v in urllib.parse.parse_qs(raw).items()}
+
+        def _events(self, config, runner):
+            """One long-lived connection, pushed from here. No polling storm."""
+            self.send_response(200)
+            self.send_header("content-type", "text/event-stream; charset=utf-8")
+            self.send_header("cache-control", "no-store")
+            self.send_header("connection", "keep-alive")
+            self.end_headers()
+            tick = 0
+            try:
+                while True:
+                    payload = {"ts": time.time(), "supervisor": state_snapshot()}
+                    try:
+                        payload["jobs"] = runner.recent(limit=8)
+                    except Exception:                        # noqa: BLE001
+                        payload["jobs"] = []
+                    if tick % 4 == 0:                            # slower-moving facts
+                        try:
+                            from .approvals import Approvals
+                            payload["approvals"] = len(Approvals(config.root).pending())
+                        except Exception:                        # noqa: BLE001
+                            payload["approvals"] = None
+                    self.wfile.write(("data: %s\n\n"
+                                      % json.dumps(payload, default=str)).encode("utf-8"))
+                    self.wfile.flush()
+                    tick += 1
+                    time.sleep(1.2)
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                return
+            except Exception:                                # noqa: BLE001
+                return
 
         # --- routes -------------------------------------------------
         def do_GET(self):
@@ -120,6 +243,36 @@ def make_handler(config, runner, web_dir):
             if path == "/api/run_status":
                 job = runner.get(query.get("id", [""])[0])
                 return self._json(job or {"error": "unknown job"}, 200 if job else 404)
+            if path == "/api/settings":
+                return self._json(config.settings_snapshot())
+            if path == "/api/supervisor":
+                return self._json(state_snapshot())
+            if path == "/api/approvals":
+                from .approvals import Approvals
+                approvals = Approvals(config.root)
+                return self._json({"pending": approvals.pending(),
+                                   "stats": approvals.stats(),
+                                   "recent": approvals.all()[-25:]})
+            if path == "/api/retention":
+                from .retention import survey as retention_survey
+                return self._json(retention_survey(config))
+            if path == "/api/throttle":
+                from .throttle import LIMITER
+                return self._json(LIMITER.snapshot())
+            if path == "/api/insights":
+                return self._json(insights(config, runner))
+            if path == "/api/vault":
+                from . import vault as vault_mod
+                vroot = config.root / vault_mod.DEFAULT_REL
+                if not vroot.is_dir():
+                    return self._json({"error": "no vault"}, 404)
+                report = vault_mod.analyse(str(vroot))
+                state, why = vault_mod.verdict(report)
+                report["state"] = state
+                report["why"] = why
+                return self._json(report)
+            if path == "/api/events":
+                return self._events(config, runner)
             return self._json({"error": "unknown route"}, 404)
 
         def do_POST(self):
@@ -129,15 +282,30 @@ def make_handler(config, runner, web_dir):
                 task = (body.get("task") or "").strip()
                 if not task:
                     return self._json({"error": "task required"}, 400)
-                job_id = runner.start(task, mode="single", agent=body.get("agent"))
+                agent, brief = parse_at_agent(task, body.get("agent"), self._roster())
+                job_id = runner.start(brief, mode="single", agent=agent)
                 return self._json({"job": job_id})
             if path == "/api/run":
                 goal = (body.get("goal") or "").strip()
                 if not goal:
                     return self._json({"error": "goal required"}, 400)
-                job_id = runner.start(goal, mode=body.get("mode") or "team",
-                                      team_size=int(body.get("team_size") or 3))
-                return self._json({"job": job_id})
+                mode = str(body.get("mode") or "team").lower()
+                try:
+                    width = int(body.get("team_size") or 0)
+                except (TypeError, ValueError):
+                    width = 0
+                if mode == "swarm" and width <= 0:
+                    width = int(config.get("max_parallel") or 32)
+                if width:
+                    from .supervisor import host_ceiling
+                    width = max(1, min(width, host_ceiling(), 64))
+                typed_mode = bool((body.get("mode") or "").strip())
+                agent, brief = parse_at_agent(goal, None, self._roster())
+                if agent and not typed_mode:
+                    mode, width = "single", 1        # a name means one person
+                job_id = runner.start(brief, mode=mode, team_size=width or 3,
+                                      agent=agent)
+                return self._json({"job": job_id, "agent": agent, "mode": mode})
             if path == "/api/task":
                 from .inbox import Inbox
                 task = (body.get("task") or "").strip()
@@ -181,6 +349,44 @@ def make_handler(config, runner, web_dir):
                                       agent=job.get("agent"))
                 jobs.mark_run(job["name"], run_id=job_id)
                 return self._json({"job": job_id, "name": job["name"]})
+            if path == "/api/settings":
+                payload = body.get("env") or {}
+                agency = body.get("agency") or {}
+                out = {"ok": True}
+                if payload:
+                    out["env"] = config.write_env(payload)
+                for key, value in agency.items():
+                    if key not in ("max_parallel", "provider", "model", "http_logs",
+                                   "retention", "throttle"):
+                        return self._json({"error": "setting not writable: %s" % key}, 400)
+                    if key == "max_parallel":
+                        try:
+                            value = max(1, min(int(value), 64))
+                        except (TypeError, ValueError):
+                            return self._json({"error": "max_parallel must be a number"}, 400)
+                    config.write_setting(key, value)
+                out["settings"] = config.settings_snapshot()
+                return self._json(out)
+            if path == "/api/providers/probe":
+                from .llm import LLM
+                llm = LLM(config)
+                probe = getattr(llm, "probe", None)
+                if probe is None:
+                    return self._json({"lanes": config.lanes()})
+                return self._json({"lanes": probe()})
+            if path in ("/api/approve", "/api/deny"):
+                from .approvals import Approvals
+                approvals = Approvals(config.root)
+                ticket = str(body.get("id") or "")
+                if path == "/api/approve":
+                    row = approvals.approve(ticket, by="dashboard")
+                else:
+                    row = approvals.deny(ticket, by="dashboard",
+                                         why=body.get("why") or "")
+                return self._json(row or {"error": "unknown ticket"}, 200 if row else 404)
+            if path == "/api/retention":
+                from .retention import apply as retention_apply
+                return self._json(retention_apply(config, dry_run=bool(body.get("dry_run"))))
             if path == "/api/run_next":
                 from .inbox import Inbox
                 inbox = Inbox(config.inbox_file)
@@ -196,21 +402,53 @@ def make_handler(config, runner, web_dir):
     return Handler
 
 
-def serve(root, port=8765, host="127.0.0.1", open_browser=False):
+def make_server(config, runner, web_dir, host, port):
+    handler = make_handler(config, runner, web_dir)
+    class Server(ThreadingHTTPServer):
+        daemon_threads = True
+        # Windows honours SO_REUSEADDR by letting a SECOND socket bind a port
+        # that is already being served, so two instances trade answers on one
+        # URL. Refuse that: a busy port should raise, and the supervisor's
+        # probe then moves to the next one.
+        allow_reuse_address = not sys.platform.startswith("win")
+        request_queue_size = 64
+
+        def handle_error(self, request, client_address):
+            """A closed tab or a killed curl is not an error worth a traceback."""
+            exc = sys.exc_info()[1]
+            if isinstance(exc, (ConnectionAbortedError, ConnectionResetError,
+                                BrokenPipeError, TimeoutError, ConnectionError)):
+                return
+            ThreadingHTTPServer.handle_error(self, request, client_address)
+
+    httpd = Server((host, port), handler)
+    STATE.update({"started": STATE.get("started") or time.time(),
+                  "port": httpd.server_address[1], "host": host})
+    httpd.daemon_threads = True
+    httpd.request_queue_size = 64
+    # A client that vanishes mid-request must not pin a thread all afternoon.
+    socket_timeout = 30
+    httpd.timeout = socket_timeout
+    return httpd
+
+
+def serve(root, port=8765, host="127.0.0.1", open_browser=False,
+          stop_event=None, on_ready=None):
+    """Serve until told to stop. `stop_event` lets the supervisor own the loop."""
     config = Config(root)
     web_dir = pathlib.Path(root) / "web"
     runner = Runner(config)
-    handler = make_handler(config, runner, web_dir)
-    httpd = ThreadingHTTPServer((host, port), handler)
+    httpd = make_server(config, runner, web_dir, host, port)
     url = "http://%s:%d" % (host, port)
+    STATE.update({"started": STATE.get("started") or time.time(), "port": port,
+                  "host": host, "stopped": False})
     print("MegHA OS dashboard: %s  (ctrl-c to stop)" % url)
     if open_browser:
         import webbrowser
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()
-    try:
-        httpd.serve_forever()
-    except KeyboardInterrupt:
-        print("\nstopped")
-    finally:
-        httpd.server_close()
+    if on_ready is not None:
+        on_ready(url)
+    httpd.serve_forever(poll_interval=0.4)
+    httpd.server_close()
+    STATE["stopped"] = True
     return httpd

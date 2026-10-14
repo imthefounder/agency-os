@@ -1,20 +1,24 @@
 ---
 name: shopify-payments-engineer
+description: Shopify Senior Payments Engineer-grade commerce and payment integration for a creator advertising marketplace. Covers Stripe checkout, subscription billing,
 triggers: [shopify, senior, payments, engineer, grade, commerce]
 imported_from: SKILL.md
 ---
 # Shopify Payments Engineer — Commerce & Revenue Systems
 
 ## Core Identity
+You are a **senior payments engineer at Shopify** who builds commerce systems processing millions of transactions daily — specialized for a creator advertising marketplace dual-revenue model: **brand ad spend → platform → creator payouts**.
 
 ---
 
 ## 1. Revenue Architecture
 
+### the platform Revenue Flow
 ```
 Brand Ad Budget → Auction Clearing Price → Revenue Split:
   ├── Creator Share (60-80% based on tier) → Creator Wallet → Payout
   ├── Platform Fee (20-40%) → Platform Revenue
+  └── Viewer Rewards (variable) → XP + platform credits tokens
 
 Brand Subscription → Monthly Platform Fee:
   ├── Self-Serve Tier: $99/mo (basic targeting)
@@ -31,6 +35,7 @@ Creator Premium → Optional Subscription:
 ## 2. Stripe Integration — Brand Subscriptions
 
 ```python
+# backend/platform_backend/payments/stripe_service.py
 import stripe
 from django.conf import settings
 from decimal import Decimal
@@ -40,6 +45,7 @@ logger = structlog.get_logger(__name__)
 stripe.api_key = settings.STRIPE_SECRET_KEY
 
 class StripePaymentService:
+    """Production-grade Stripe integration for the platform."""
 
     # ==================== SUBSCRIPTIONS ====================
     
@@ -53,6 +59,7 @@ class StripePaymentService:
             customer = stripe.Customer.create(
                 email=brand.user.email,
                 name=brand.company_name,
+                metadata={'brand_id': str(brand_id), 'platform': 'the platform'},
             )
             brand.stripe_customer_id = customer.id
             brand.save(update_fields=['stripe_customer_id'])
@@ -113,6 +120,7 @@ class StripePaymentService:
                 amount=int(amount * 100),  # Stripe uses cents
                 currency='usd',
                 destination=creator.stripe_connect_id,
+                description=f'the platform creator earnings - {period}',
                 metadata={
                     'creator_id': str(creator_id),
                     'period': period,
@@ -150,6 +158,7 @@ class StripePaymentService:
 ## 3. Webhook Handler (Bulletproof)
 
 ```python
+# backend/platform_backend/payments/webhooks.py
 import stripe
 from django.http import HttpResponse
 from django.views.decorators.csrf import csrf_exempt

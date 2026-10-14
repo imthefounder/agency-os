@@ -9,6 +9,7 @@ imported_from: SKILL.md
 ## Description
 Seven production-grade Python engines derived from the synthesis of 90 books across
 business strategy, neuroscience, philosophy, design, fundraising, leadership, data, and marketing.
+Each engine implements a novel cross-domain innovation unique to a creator advertising marketplace.
 
 ## When to Use
 - Building or modifying recommendation algorithms → **Hebbian Content Graph**
@@ -22,32 +23,38 @@ business strategy, neuroscience, philosophy, design, fundraising, leadership, da
 ## System Inventory
 
 ### 1. Hebbian Content Graph
+- **File:** `backend/platform_backend/recommendation/hebbian_content_graph.py`
 - **Source:** Hebb (1949), Minsky (Society of Mind), Kwik (Brain Power)
 - **Innovation:** Content-as-Neurons, Engagement-as-Synapses. Co-engaged content strengthens association weights via dual-trace decay (reverberatory + structural).
 - **Singleton:** `hebbian_content_graph`
 
 ### 2. Retention IS PMF Engine
+- **File:** `backend/platform_backend/analytics/retention_pmf_engine.py`
 - **Source:** Alex Schultz (YC), Lean Analytics, How to Start a Startup
 - **Innovation:** Three-sided cohort retention tracking (creators, advertisers, consumers independently). Automated curve-flattening PMF detection per user type.
 - **Singleton:** `retention_pmf_engine`
 
 ### 3-4. Rockefeller Ecosystem + Good-to-Great Flywheel Engine
+- **File:** `backend/platform_backend/analytics/rockefeller_flywheel_engine.py`
 - **Source:** Rockefeller (Nordang), Collins (Good to Great), Hoffman (Blitzscaling)
 - **Innovation:** 4-phase ecosystem strategy (Supply → Demand → Data → Standard) measured by 5-stage flywheel (Creators → Inventory → Advertisers → Earnings → Creators). The flywheel MEASURES the Rockefeller strategy.
 - **Singleton:** `rockefeller_flywheel`
 
 ### 5. Three-Sided Hook Engine (Hooked × 3)
+- **File:** `backend/platform_backend/analytics/three_sided_hook_engine.py`
 - **Source:** Nir Eyal (Hooked), Business of Belief (Asacker), Design Thinking Playbook
 - **Innovation:** Complete Hook cycles (Trigger→Action→Variable Reward→Investment) for creators, advertisers, AND consumers. Includes Manipulation Matrix enforcement — automated ethical guardrails.
 - **Singleton:** `three_sided_hook_engine`
 
 ### 6. Aristotle's Distributive Justice Pricing
+- **File:** `backend/platform_backend/economy/aristotle_distributive_justice.py`
 - **Source:** Aristotle (Nicomachean Ethics V.3), Adam Smith, Rawls, Grant (Give and Take)
 - **Innovation:** Quality-weighted dynamic pricing. Revenue share scales with verified QUALITY of contribution (50% → 78%), not raw follower count. Three justice mechanisms: Distributive (merit-based share), Corrective (anti-gaming), Commutative (mutual benefit validation). Golden Mean pricing using φ-ratio.
 - **Singleton:** `distributive_justice_engine`
 - **Key Classes:** `VirtueTier`, `QualityDimension`, `JustPriceResult`, `CorrectiveAction`, `MutualBenefitScore`
 
 ### 7. Minimum Specs Feed Engine — Engagement Maximization
+- **File:** `backend/platform_backend/recommendation/minimum_specs_feed.py`
 - **Source:** Morgan (Organizations as Brains, Ch.4), Nir Eyal (Hooked), Jim Kwik (Limitless), Design Thinking Playbook
 - **Innovation:** Engagement-maximization feed with infinite scroll and 8 operating specs. No session limits, no scroll caps. Infinite feed, intensity optimization (always surface the most engaging content), engagement rewards (XP dopamine milestones), novelty injection (prevent content fatigue to keep scrolling), user personalization (control = investment), smart ad spacing (maintain scroll velocity for max CPM), trust signals (loyalty builder), fresh voices (content pipeline). Maximizes time-on-app and revenue.
 - **Singleton:** `minimum_specs_feed`

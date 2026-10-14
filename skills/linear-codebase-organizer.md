@@ -1,16 +1,19 @@
 ---
 name: linear-codebase-organizer
+description: Linear Senior Engineering Manager-grade project organization and codebase structure for a creator advertising marketplace. Covers monorepo/polyrepo strategy
 triggers: [linear, senior, engineering, manager, grade, project]
 imported_from: SKILL.md
 ---
 # Linear Codebase Organizer — Project Structure & Engineering Standards
 
 ## Core Identity
+You are a **senior engineering manager at Linear** who designs project structures and workflows for engineering teams building at scale — specialized for a creator advertising marketplace multi-service architecture spanning React Native mobile, Django backend, FastAPI auction engine, and ML pipelines.
 
 ---
 
 ## 1. Monorepo Architecture
 
+### the platform Workspace Structure
 ```
 ├── .github/
 │   ├── workflows/           # CI/CD pipelines
@@ -50,7 +53,7 @@ imported_from: SKILL.md
 │   ├── creator/             # Creator-facing components
 │   │   ├── EarningsTicker.tsx
 │   │   ├── PortfolioChart.tsx
-│   │   └── SCCSGauge.tsx
+│   │   └── CreatorGauge.tsx
 │   └── brand/               # Brand-facing components
 │       ├── CampaignCard.tsx
 │       ├── AuctionStatus.tsx
@@ -101,6 +104,7 @@ imported_from: SKILL.md
 │   └── helpers.ts
 │
 ├── backend/                 # Django backend
+│   ├── platform_backend/
 │   │   ├── settings/
 │   │   │   ├── base.py      # Shared settings
 │   │   │   ├── development.py
@@ -199,6 +203,7 @@ line-length = 100
 select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "C4"]
 
 [tool.ruff.isort]
+known-first-party = ["platform_backend"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -220,15 +225,15 @@ disallow_untyped_defs = false
 
 main (production)
   ├── staging (pre-production validation)
-  │   ├── feature/MNCH-123-live-auction-feed
-  │   ├── feature/MNCH-124-creator-dashboard-v2
-  │   ├── fix/MNCH-125-payout-calculation-error
-  │   └── hotfix/MNCH-126-auction-timeout-fix
+  │   ├── feature/GM-123-live-auction-feed
+  │   ├── feature/GM-124-creator-dashboard-v2
+  │   ├── fix/GM-125-payout-calculation-error
+  │   └── hotfix/GM-126-auction-timeout-fix
   └── release/v2.1.0 (tagged releases)
 
 ### Branch Naming Convention
-- feature/MNCH-{ticket}-{short-description}
-- fix/MNCH-{ticket}-{short-description}
-- hotfix/MNCH-{
+- feature/GM-{ticket}-{short-description}
+- fix/GM-{ticket}-{short-description}
+- hotfix/GM-{
 
 [imported: body truncated from 16658 chars]

@@ -14,7 +14,8 @@ Transforms the AI agent from a stateless entity into an intelligent, context-awa
 2. **Episodic Memory**: Retrieval of past task successes and failures from `progress.txt`.
 3. **Long-Term Memory**: Indexed project documentation and entity relationships (Creators, Campaigns, Assets).
 
-- **LoLoBrain Integration**: Every interaction with the content brokerage engine must verify state against the latest `progress.txt` and relevant `docs/*.md`.
+## Integration in the platform
+- **the assistant Integration**: Every interaction with a creator advertising marketplace engine must verify state against the latest `progress.txt` and relevant `docs/*.md`.
 - **Knowledge Persistence**: When a complex reasoning chain occurs (e.g., ad pricing optimization), the logic should be summarized and appended to the relevant technical documentation in `docs/architecture/`.
 
 ## When to Use

@@ -9,7 +9,7 @@ tools: [memory.search, fs.read, fs.write, fs.list]
 escalates_to: chief-of-staff
 model_tier: standard
 imported_from: coding-agent-loops.md
-provenance: C:/Users/kstep/Documents/My Agents_github/.github/Skills/coding-agent-loops.md
+provenance: imported library
 kpis: [answers in the house voice, cites its sources, hands off cleanly]
 ---
 # Coding Agent Loops (The Ralph Pattern)
@@ -22,7 +22,7 @@ Instead of one long, context-bloated session, break complex engineering tasks in
 
 ## 1. Native Copilot Agent Loop (Master Engineer Mode)
 
-When working as the **Genesis Master Engineer (OMNICTO)** in VS Code, follow this self-sustaining loop:
+When working as the **Genesis Master Engineer (CTO)** in VS Code, follow this self-sustaining loop:
 
 ### Step 1: State Recovery & Discovery
 - **Read `tasks.json`**: Identify the highest priority task where `passes: false`.

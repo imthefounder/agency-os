@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# MegHA OS - double-click this on macOS (.command) or run ./start-megha.sh
-# Checks Python, verifies the install, then opens the dashboard.
+# MegHA OS - double-click this on macOS (.command) or run ./start-megha.command
+# First run: a short welcome interview, then your keys. After that: straight to work.
 set -e
 cd "$(dirname "$0")"
 
@@ -17,17 +17,22 @@ fi
 echo
 echo "  MegHA OS - starting your workplace..."
 echo
+
+if [ ! -f "profile/self.md" ]; then
+  echo "  First run: a few questions about you and your work, then your model keys."
+  echo
+  "$PY" megha.py init
+fi
+
 if ! "$PY" megha.py doctor; then
   echo
-  echo "  The install check reported a problem above. Nothing was started."
+  echo "  The install check reported a problem above."
   read -r -p "Press return to close."
   exit 1
 fi
 
-URL="http://127.0.0.1:8765"
 echo
-echo "  Opening $URL  -  leave this window open."
-echo "  Press Ctrl-C to stop."
+echo "  Opening the dashboard. Leave this window open all day."
+echo "  It keeps itself alive and tidy, and only stops when you close it."
 echo
-( sleep 2; (open "$URL" 2>/dev/null || xdg-open "$URL" 2>/dev/null) & ) &
-exec "$PY" megha.py serve
+exec "$PY" megha.py serve --open

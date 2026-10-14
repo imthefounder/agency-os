@@ -6,6 +6,7 @@ imported_from: SKILL.md
 ---
 # @algorithmic-inventory-trading
 ## Overview
+Expertise in high-frequency content inventory execution, predictive liquidity matching, and persona-based advertiser portfolio optimization within the the platform creator marketplace Ecosystem.
 
 ## Multi-Dimensional Orchestration (Persona-Budget-Brand)
 - **Persona Alignment**: Match inventory attributes (tone, niche, engagement depth) with advertiser persona profiles.
@@ -47,3 +48,4 @@ def get_pacing_bid(allocated_budget, campaign_duration_sec, current_time_sec):
 ## When to Use
 - Building real-time bidding loops in `hf_bidding.py` or `adaptive_intelligence_core.py`.
 - Designing advertiser dashboards that require persona-to-inventory matching logic.
+- Optimizing yield for the the platform pricing engine.

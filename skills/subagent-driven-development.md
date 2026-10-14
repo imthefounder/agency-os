@@ -4,6 +4,7 @@ description: imported playbook
 triggers: [imported, playbook]
 imported_from: SKILL.md
 ---
+# SKILL: Subagent-Driven Development (the platform Standard)
 
 ## Overview
 A workflow pattern where a "Controller" agent dispatches context-isolated "Subagents" for specific tasks to prevent context pollution and maximize quality through mandatory reviews.
@@ -13,6 +14,7 @@ A workflow pattern where a "Controller" agent dispatches context-isolated "Subag
 2. **Subagent**: A fresh agent instance (`runSubagent`) executes the technical work within a focused scope.
 3. **Review**: The Controller validates the Subagent's output against the Spce before merging or proceeding.
 
+## Implementation in the platform
 - **Refactoring**: Use for massive file edits (e.g., updating all marketplace components).
 - **Backend Services**: Use for specialized logic like real-time bidding algorithms.
 - **Testing**: Dispatch subagents to write unit tests for newly implemented features.

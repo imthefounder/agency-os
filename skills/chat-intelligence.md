@@ -7,7 +7,7 @@ imported_from: SKILL.md
 # SKILL: Chat Memory & Intelligence System
 
 ## OVERVIEW
-The Chat Memory & Intelligence System is an elite synchronization framework designed to persist conversations, analyze project evolution, and provide a queryable knowledge base for the OMNICTO. It ensures that no insight is lost and every technical decision is traceable.
+The Chat Memory & Intelligence System is an elite synchronization framework designed to persist conversations, analyze project evolution, and provide a queryable knowledge base for the CTO. It ensures that no insight is lost and every technical decision is traceable.
 
 ## CORE CAPABILITIES
 1. **Memory Persistence**: Compact, markdown-based storage of all chat sessions in `.logs/chats/`.

@@ -4,10 +4,10 @@ description: imported playbook
 triggers: [imported, playbook]
 imported_from: SKILL.md
 ---
-# SKILL: Global Metadata & Skill Invocation Synergies (MNCH-GM-01)
+# SKILL: Global Metadata & Skill Invocation Synergies (GM-01)
 
 ## Overview
-A high-order orchestration protocol for "Mansa Musa" OMNICTO agents and sub-agents to identify, invoke, and synthesize multiple domain-specific skills from the `.github/Skills/` library. This is the **Cohesive Execution Pipeline**.
+A high-order orchestration protocol for "the CTO" CTO agents and sub-agents to identify, invoke, and synthesize multiple domain-specific skills from the `.github/Skills/` library. This is the **Cohesive Execution Pipeline**.
 
 ## Core Directives
 

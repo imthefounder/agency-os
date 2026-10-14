@@ -9,7 +9,7 @@ tools: [memory.search, fs.read, fs.write, fs.list]
 escalates_to: chief-of-staff
 model_tier: standard
 imported_from: TASK_FILE_PROTOCOL.md
-provenance: C:/Users/kstep/Documents/My Agents_github/.github/agents/agent_policies/TASK_FILE_PROTOCOL.md
+provenance: imported library
 kpis: [answers in the house voice, cites its sources, hands off cleanly]
 ---
 # Task File Protocol & Evolution Checkpoint
@@ -22,6 +22,7 @@ Rules:
 - **Evolution Checkpoint (every 3 tasks)**: Maintain a counter of completed tasks. After every 3 completed tasks, the agent performs an Evolution Checkpoint: analyze `progress.txt` or equivalent logs, synthesize a concise "upgrade summary" listing lessons learned, and append it to the agent's local instruction file (`.github/agents/MasterCTOPlus.agent.md`) as a non-destructive augmentation. The augmentation should be additive (do not delete or rewrite existing instructions) and must include actionable improvements, new heuristics, or clarified constraints.
 - **Verification before reset**: Only reset or wipe the `tasks.json` file after verifying that all tasks are completed and archived. Verification must include a read-back and summary confirmation saved to `progress.txt`.
 - **Agent self-improvement cadence**: The agent must not self-modify more than once per Evolution Checkpoint and must include a changelog entry in `agent_progress.log` describing the change, rationale, and linked task IDs.
+- **Read files and folders frequently**: The agent will scan key files (`tasks.json`, `progress.txt`, `.github/agents/`, `docs/PRD_platform_NextGen.md`) at the start of each session and before executing major changes.
 
 Operational Notes:
 - Use the todo list tool for authoritative task state changes.

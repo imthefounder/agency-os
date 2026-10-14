@@ -221,29 +221,71 @@ class TestDashboardWiring(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        # The dashboard is served as index.html plus a second script that adds
+        # the vault page and the strategic layer. Wiring is checked against
+        # everything the browser actually loads, not just the first file: a rail
+        # button whose renderer lives in the other script is still wired.
+        extras_js = ROOT / "web" / "dashboard-extras.js"
+        cls.dashboard = cls.html + (
+            extras_js.read_text(encoding="utf-8") if extras_js.exists() else "")
 
     def test_no_external_scripts_or_cdn(self):
-        self.assertNotIn("cdn.", self.html)
-        self.assertNotIn("http://", self.html.replace("http://127.0.0.1", ""))
-        self.assertNotIn("https://", self.html)
+        for blob in (self.html, self.dashboard):
+            self.assertNotIn("cdn.", blob)
+            self.assertNotIn("http://", blob.replace("http://127.0.0.1", ""))
+            self.assertNotIn("https://", blob)
 
     def test_errors_are_surfaced_not_swallowed(self):
         self.assertIn('window.addEventListener("error"', self.html)
         self.assertIn('window.addEventListener("unhandledrejection"', self.html)
 
     def test_mode_read_is_defensive(self):
-        self.assertIn('document.querySelector("#mode-seg label.on")||document.querySelector("#mode-seg label")',
+        # Read the control back from the DOM; if the markup changes shape it
+        # must still return something runnable rather than undefined.
+        self.assertIn('document.querySelector("#mode-seg .on")||document.querySelector("#mode-seg")',
                       self.html)
+        self.assertIn("function currentMode()", self.html)
+        self.assertIn("currentMode()", self.html.split("function currentMode()")[1])
 
     def test_at_agent_in_the_text_wins_over_the_dropdown(self):
-        self.assertIn("goal.match(/^@([a-z0-9_\\-]+)\\s*/i)", self.html)
-        self.assertIn("task:text", self.html)
+        # The rule lives on the server now, so the dashboard, the CLI and
+        # Telegram all resolve a typed @name the same way.
+        import pathlib as _pathlib
+        from kernel.agents import Roster
+        from kernel.config import Config
+        from kernel.server import parse_at_agent
+        root = _pathlib.Path(__file__).resolve().parents[1]
+        roster = Roster(Config(root).agents_dir)
+
+        agent, brief = parse_at_agent("@chief-of-staff prep the Monday note",
+                                      "writer-editor", roster)
+        self.assertEqual(agent, "chief-of-staff")
+        self.assertEqual(brief, "prep the Monday note")
+        # no name typed: the dropdown stands
+        self.assertEqual(parse_at_agent("prep the note", "writer-editor", roster)[0],
+                         "writer-editor")
+        # an @ that is nobody on the roster stays in the brief, untouched
+        agent, brief = parse_at_agent("@nowhere prep the note", "writer-editor", roster)
+        self.assertEqual(agent, "writer-editor")
+        self.assertIn("@nowhere", brief)
+        # and the dashboard tells her the syntax exists
+        self.assertIn("@agent-name", self.html)
 
     def test_meta_line_reads_the_journal_shape(self):
-        self.assertIn("r.meta&&r.meta.stats", self.html)
-        self.assertIn('r.meta&&r.meta.review', self.html)
+        # A run row can come from the live job runner or from the journal, and
+        # either can be missing fields. Both paths are read defensively.
+        self.assertIn("r.stats || job.stats", self.html)
+        self.assertIn("const stats = run.stats || {}", self.html)
+        self.assertIn("run.review ?", self.html)
 
     def test_every_tab_id_exists(self):
-        for tab in ("run", "agents", "queue", "memory", "jobs", "runs"):
-            self.assertIn('id="tab-%s"' % tab, self.html)
-            self.assertIn('data-tab="%s"' % tab, self.html)
+        # Every button in the rail must have somewhere to land, and a renderer
+        # to draw it. A button without a page is a dead control.
+        import re as _re
+        buttons = _re.findall(r'<button data-page="([a-z]+)"', self.html)
+        self.assertGreaterEqual(len(buttons), 9)
+        for page in buttons:
+            self.assertIn('pages.%s = function' % page, self.dashboard)
+        self.assertIn('id="view"', self.html)
+        for tab in ("command", "live", "agents", "playbooks", "runs", "approvals"):
+            self.assertIn('data-page="%s"' % tab, self.html)

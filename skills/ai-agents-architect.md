@@ -6,6 +6,7 @@ imported_from: SKILL.md
 ---
 # @ai-agents-architect
 ## Overview
+Design and deploy specialized AI agents as modular services in the the platform ecosystem.
 
 ## Instructions
 - Modularize agents by domain: Bidding, Risk, Valuation, Discovery.

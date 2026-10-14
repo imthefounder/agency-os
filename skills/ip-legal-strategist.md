@@ -1,26 +1,31 @@
 ---
 name: ip-legal-strategist
+description: Chief Legal Officer-grade IP protection and legal strategy for a creator advertising marketplace. Synthesized from Bainbridge & Howell (IP Asset Management)
 triggers: [chief, legal, officer, grade, protection, legal]
 imported_from: SKILL.md
 ---
+# IP Legal Strategist: The the platform IP Fortress
 
 ## Core Principle
+IP portfolios represent 60-70% of a technology company's enterprise value. The platform's proprietary algorithms, brand names, aggregated data, and platform architecture must be protected through **layered, multi-category IP rights** — never a single type alone.
 
 ---
 
 ## 1. The Layered Protection Matrix
 
 ### Single Innovation, Multiple Protections
+Every significant the platform innovation should receive simultaneous protection across categories:
 
 | Asset | Trade Secret | Copyright | Patent | Trademark | Database Rights |
 |-------|:---:|:---:|:---:|:---:|:---:|
 | Content-matching algorithm | ✅ (logic) | ✅ (code) | ✅ (process) | — | ✅ (training data) |
 | Dynamic ad-slot pricing | ✅ (logic) | ✅ (code) | ✅ (process) | — | ✅ (pricing data) |
-| "Content Brokerage" brand | — | — | — | ✅ (name) | — |
+| "creator marketplace" brand | — | — | — | ✅ (name) | — |
 | Recommendation engine | ✅ (logic) | ✅ (code) | ✅ (architecture) | — | ✅ (engagement data) |
-| LoLo AI companion | ✅ (personality model) | ✅ (code + artwork) | — | ✅ (name + character) | ✅ (interaction data) |
+| the assistant AI companion | ✅ (personality model) | ✅ (code + artwork) | — | ✅ (name + character) | ✅ (interaction data) |
 | Platform UI/UX designs | — | ✅ (visual design) | — | ✅ (trade dress) | — |
 | Creator analytics models | ✅ (models) | ✅ (code) | ✅ (novel methods) | — | ✅ (datasets) |
+| inventory pooling/real-time ad injection/self-serve ad marketplace systems | ✅ (delivery logic) | ✅ (code) | ✅ (injection method) | ✅ (names) | ✅ (delivery data) |
 
 ---
 
@@ -45,7 +50,7 @@ class TradeSecretClassification:
                 'Dynamic pricing algorithm core logic',
                 'Creator-brand matching engine parameters',
                 'Content valuation model coefficients',
-                'SCCS (Social Capital Credit Score) calculation formula'
+                'creator scoring (Creator Score) calculation formula'
             ]
         },
         'TIER_2_STRATEGIC': {
@@ -106,15 +111,18 @@ class TradeSecretClassification:
 ### Priority Filing Queue
 ```markdown
 ## Immediate Filings (Before Any Fundraise)
-1. **"Content Brokerage"** — Word mark, IC 042 (software services), IC 035 (advertising)
-3. **"LoLo"** — Word mark + character design, IC 042, IC 041 (entertainment)
+1. **"creator marketplace"** — Word mark, IC 042 (software services), IC 035 (advertising)
+2. **"the platform"** — Word mark + stylized mark, IC 042, IC 035, IC 038 (communications)
+3. **"the assistant"** — Word mark + character design, IC 042, IC 041 (entertainment)
 
 ## Phase 2 Filings (Pre-Series A)
-5. **"AdPush"** — Word mark, IC 035
-6. **"AdOn"** — Word mark, IC 035
-7. **"SCCS" / "Social Capital Credit Score"** — Word mark, IC 042
+4. **"inventory pooling"** — Word mark, IC 035 (advertising services)
+5. **"real-time ad injection"** — Word mark, IC 035
+6. **"self-serve ad marketplace"** — Word mark, IC 035
+7. **"creator scoring" / "Creator Score"** — Word mark, IC 042
 
 ## Phase 3 Filings (Growth Stage)
+8. **"platform credits"** — Word mark, IC 036 (financial), IC 042
 9. **Platform trade dress** — Visual appearance of the marketplace UI
 10. **Taglines** — "Own Your Value" or equivalent brand slogans
 
@@ -134,7 +142,7 @@ class TrademarkMonitor:
 
     MONITORING_ACTIONS = {
         'weekly': [
-            'Google Alerts for "Content Brokerage" + variations',
+            'Google Alerts for "creator marketplace" + variations',
             'App Store search for similar names/branding',
             'Social media monitoring for brand impersonation',
             'Domain name monitoring for cybersquatting'

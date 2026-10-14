@@ -1,0 +1,394 @@
+/* ------------------------------------------------------------------
+   MegHA OS — dashboard extras (behaviour)
+   Additive layer. Loaded by index.html; delete the script tag to remove.
+
+   Adds three surfaces, none of which touch the existing UI:
+     * Troubleshooting — the real answers to the real failures
+     * Customise       — how to change the workplace by asking, safely
+     * Change log      — a guided, local record of every change made
+   Also pins the theme to light if anything tries to switch it.
+   ------------------------------------------------------------------ */
+(function () {
+  "use strict";
+
+  /* ---- 0. LIGHT THEME, ENFORCED ---------------------------------- */
+  function pinLight() {
+    var el = document.documentElement;
+    if (el.getAttribute("data-theme") !== "light") el.setAttribute("data-theme", "light");
+  }
+  pinLight();
+  document.addEventListener("DOMContentLoaded", function () {
+    pinLight();
+    try {
+      new MutationObserver(pinLight).observe(document.documentElement, {
+        attributes: true, attributeFilter: ["data-theme"]
+      });
+    } catch (e) { /* observer unsupported: CSS lock still applies */ }
+  });
+
+  /* ---- 1. CONTENT ------------------------------------------------- */
+  var TROUBLESHOOT = [
+    ["The dashboard will not open",
+     "The address is <code>http://127.0.0.1:8765</code>. If nothing is there, the server is not running — start it again with the launcher. If it says the port is busy, it is already running in another window; use that one."],
+    ["\u201cPython is not installed\u201d or nothing happens",
+     "Install Python from python.org and tick <b>Add Python to PATH</b> during setup. On Windows use <code>python</code> where a guide says <code>python3</code>."],
+    ["No model key — is it broken?",
+     "No. With no key it runs in <b>demo mode</b> honestly: it says so rather than pretending. Add a key to the <code>.env</code> file and check it with <code>python megha.py providers</code>."],
+    ["A run failed, or an agent did nothing",
+     "Open the run in the journal and read the failing lane. Failures are recorded, not hidden. Re-running is safe \u2014 nothing is ever deleted."],
+    ["It looks stuck",
+     "Wait for the current run to finish rather than starting another. If it stays stuck, refresh the page; the journal keeps the record."],
+    ["Something asked for approval and I missed it",
+     "Approvals do not replay on their own. Open the request in the approvals list and action it there."],
+    ["Is my data safe? Will it delete my work?",
+     "Nothing is ever deleted. The system archives; it does not remove. Every run is written to the journal."],
+    ["The whole thing misbehaves",
+     "Run <code>python megha.py doctor</code>. It checks the roster, the keys, the folders and the journal and tells you exactly what is wrong."]
+  ];
+
+  var CUSTOMISE = [
+    "You can change almost anything here by asking for it in plain English \u2014 you never edit code.",
+    "Ask, and the workplace proposes the change, shows you what it will touch, waits for your yes, makes it, checks it, then writes it to the change log below."
+  ];
+
+  var ASK_EXAMPLES = [
+    ["Change how it looks", "\u201cmake the buttons burgundy\u201d \u00b7 \u201cput the logo top-left\u201d"],
+    ["Add a specialist", "\u201cadd an agent that tracks trademarks\u201d"],
+    ["Teach it a playbook", "\u201cwhen I say morning brief, do X, then Y, then Z\u201d"],
+    ["Improve the system itself", "\u201cenhance the dashboard\u201d \u00b7 \u201cmake the runs faster\u201d"]
+  ];
+
+  var SAFE_RULES = [
+    "Nothing is deleted \u2014 changes are added and archived.",
+    "You see the plan before it happens.",
+    "Every change is written to the log below with its undo.",
+    "One change at a time, so you always know what did it."
+  ];
+
+  /* ---- 2. CHANGE LOG (local, on this machine) -------------------- */
+  var LOG_KEY = "megha.customisation.log.v1";
+
+  function readLog() {
+    try { var r = localStorage.getItem(LOG_KEY); return r ? JSON.parse(r) : []; }
+    catch (e) { return []; }
+  }
+  function writeLog(rows) {
+    try { localStorage.setItem(LOG_KEY, JSON.stringify(rows)); } catch (e) {}
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  /* ---- 3. BUILD THE UI -------------------------------------------- */
+  function build() {
+    if (document.getElementById("mx-launch")) return;   // already injected
+
+    var launch = document.createElement("button");
+    launch.id = "mx-launch";
+    launch.type = "button";
+    launch.innerHTML = '<span class="mx-q">?</span> Help &amp; Customise';
+
+    var overlay = document.createElement("div");
+    overlay.id = "mx-overlay";
+
+    var modal = document.createElement("div");
+    modal.id = "mx-modal";
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-label", "Help and customisation");
+    modal.innerHTML =
+      '<div id="mx-head"><h2>Help &amp; Customise</h2>' +
+      '<button id="mx-close" type="button" aria-label="Close">\u2715</button></div>' +
+      '<div id="mx-tabs">' +
+        '<button type="button" data-pane="trouble" class="mx-on">Troubleshooting</button>' +
+        '<button type="button" data-pane="cust">Customise</button>' +
+        '<button type="button" data-pane="log">Change log</button>' +
+      '</div>' +
+      '<div id="mx-body"></div>';
+
+    document.body.appendChild(launch);
+    document.body.appendChild(overlay);
+    document.body.appendChild(modal);
+
+    var openedAt = 0;
+    function close() { overlay.classList.remove("mx-open"); modal.classList.remove("mx-open"); }
+    function open(pane) {
+      openedAt = Date.now();
+      render(pane || "trouble");
+      overlay.classList.add("mx-open"); modal.classList.add("mx-open");
+    }
+    launch.addEventListener("click", function () { open("trouble"); });
+    // A single click can land its mouseup on the backdrop that the same gesture
+    // just revealed. Ignore backdrop clicks for a moment after opening.
+    overlay.addEventListener("click", function () { if (Date.now() - openedAt > 300) close(); });
+    document.getElementById("mx-close").addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+
+    modal.querySelector("#mx-tabs").addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-pane]");
+      if (!b) return;
+      modal.querySelectorAll("#mx-tabs button").forEach(function (x) { x.classList.remove("mx-on"); });
+      b.classList.add("mx-on");
+      render(b.getAttribute("data-pane"));
+    });
+
+    function render(pane) {
+      var body = document.getElementById("mx-body");
+      if (pane === "trouble") {
+        var h = '<div class="mx-tip"><b>Start here:</b> if anything looks wrong, run ' +
+                '<code>python megha.py doctor</code> \u2014 it checks the whole system and tells you what broke.</div>';
+        TROUBLESHOOT.forEach(function (row) {
+          h += "<h3>" + esc(row[0]) + "</h3><p>" + row[1] + "</p>";
+        });
+        body.innerHTML = h;
+      } else if (pane === "cust") {
+        var c = "";
+        CUSTOMISE.forEach(function (p) { c += "<p>" + esc(p) + "</p>"; });
+        c += '<div class="mx-tip"><b>The whole idea:</b> say what you want in plain words. ' +
+             'It proposes the change, shows the plan, waits for your yes, makes it, verifies it, and logs it below.</div>';
+        c += "<h3>Things you can ask for</h3>";
+        ASK_EXAMPLES.forEach(function (row) {
+          c += "<p><b>" + esc(row[0]) + "</b><br><span style='color:var(--muted)'>" + esc(row[1]) + "</span></p>";
+        });
+        c += "<h3>Why you cannot break it</h3><ul>";
+        SAFE_RULES.forEach(function (r) { c += "<li>" + esc(r) + "</li>"; });
+        c += "</ul><h3>If a change is wrong</h3><p>Ask for the undo in the same plain language \u2014 " +
+             "\u201cundo the last change\u201d. The undo is written next to the change in the log.</p>";
+        body.innerHTML = c;
+      } else {
+        body.innerHTML =
+          '<p>Write down each change you make. This log stays on this machine only.</p>' +
+          '<div style="display:grid;gap:6px">' +
+            '<input id="mx-what" placeholder="What did you change?" style="padding:9px;border:1px solid var(--line);border-radius:6px">' +
+            '<input id="mx-why" placeholder="Why (optional)" style="padding:9px;border:1px solid var(--line);border-radius:6px">' +
+            '<input id="mx-undo" placeholder="How to undo it" style="padding:9px;border:1px solid var(--line);border-radius:6px">' +
+            '<div><button id="mx-add" type="button">Add to log</button> ' +
+            '<button id="mx-export" type="button" class="ghost">Export</button></div>' +
+          '</div><div id="mx-logbody"></div>';
+        document.getElementById("mx-add").addEventListener("click", function () {
+          var w = document.getElementById("mx-what");
+          if (!w.value.trim()) { w.focus(); return; }
+          var rows = readLog();
+          rows.unshift({
+            at: new Date().toISOString().slice(0, 16).replace("T", " "),
+            what: w.value.trim(),
+            why: document.getElementById("mx-why").value.trim(),
+            undo: document.getElementById("mx-undo").value.trim()
+          });
+          writeLog(rows);
+          w.value = document.getElementById("mx-why").value = document.getElementById("mx-undo").value = "";
+          drawLog();
+        });
+        document.getElementById("mx-export").addEventListener("click", function () {
+          var rows = readLog();
+          var txt = rows.map(function (r) {
+            return r.at + " \u2014 " + r.what + (r.why ? " (" + r.why + ")" : "") +
+                   (r.undo ? "\n    undo: " + r.undo : "");
+          }).join("\n");
+          var blob = new Blob([txt || "(empty)"], { type: "text/plain" });
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "megha-change-log.txt";
+          a.click();
+        });
+        drawLog();
+      }
+    }
+
+    function drawLog() {
+      var rows = readLog();
+      var host = document.getElementById("mx-logbody");
+      if (!host) return;
+      if (!rows.length) { host.innerHTML = '<p class="mx-empty">No changes logged yet.</p>'; return; }
+      var t = "<table><thead><tr><th>When</th><th>What changed</th><th>How to undo</th><th></th></tr></thead><tbody>";
+      rows.forEach(function (r, i) {
+        t += "<tr><td>" + esc(r.at) + "</td><td>" + esc(r.what) +
+             (r.why ? "<br><span class='mx-empty'>" + esc(r.why) + "</span>" : "") +
+             "</td><td>" + esc(r.undo || "\u2014") + "</td>" +
+             "<td class='mx-row-actions'><button type='button' data-del='" + i + "' class='ghost'>remove</button></td></tr>";
+      });
+      t += "</tbody></table>";
+      host.innerHTML = t;
+      host.querySelectorAll("button[data-del]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var rows2 = readLog();
+          rows2.splice(parseInt(b.getAttribute("data-del"), 10), 1);
+          writeLog(rows2); drawLog();
+        });
+      });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", build);
+  } else {
+    build();
+  }
+})();
+
+/* ==================================================================
+   Part two: the strategic layer.
+     * a briefing on the Command page - what needs you, at a glance
+     * a Vault page - the workplace's own knowledge base
+   Both read the same local APIs the rest of the dashboard uses, and
+   neither writes anything to the server.
+   ================================================================== */
+(function () {
+  "use strict";
+
+  function j(path) {
+    return fetch(path).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function n(v) { return (v === null || v === undefined || v === "") ? "\u2013" : Number(v).toLocaleString(); }
+
+  /* ---- the briefing -------------------------------------------------- */
+  function brief(root) {
+    if (!root || root.querySelector("#mx-brief")) return;
+    var head = root.querySelector(".head");
+    if (!head) return;
+    var strip = document.createElement("div");
+    strip.id = "mx-brief";
+    strip.className = "mx-brief";
+    strip.innerHTML = '<div class="mx-brief-load">Reading the workplace\u2026</div>';
+    if (head.nextSibling) root.insertBefore(strip, head.nextSibling);
+    else root.appendChild(strip);
+
+    Promise.all([j("/api/insights"), j("/api/approvals"), j("/api/vault"), j("/api/agents")])
+      .then(function (res) {
+        // the user may have navigated away while these were in flight; the
+        // strip is gone, so there is nothing to paint and nothing to report
+        if (!document.getElementById("mx-brief")) return;
+        var ins = res[0] || {}, ap = res[1] || {}, va = res[2] || {}, ag = res[3] || {};
+        var pending = (ap.pending || []).length;
+        var agents = Array.isArray(ag) ? ag : (ag.agents || []);
+        var sectors = {};
+        agents.forEach(function (a) { sectors[a.sector || "other"] = 1; });
+        var runs = ins.runs || 0, by = ins.by_status || {}, clean = by.ok || 0;
+        var pct = runs ? Math.round(100 * clean / runs) : null;
+
+        var verdict;
+        if (pending) {
+          verdict = "<b>" + pending + " approval" + (pending === 1 ? "" : "s") +
+            "</b> waiting on you. Nothing leaves this machine until you say so.";
+        } else if (!runs) {
+          verdict = "Nothing is waiting on you, and nothing has run yet. Give it a job above and it will pick the team.";
+        } else {
+          verdict = "Nothing is waiting on you. <b>" + n(runs) + "</b> run" +
+            (runs === 1 ? "" : "s") + " recorded" + (pct !== null ? ", " + pct + "% clean" : "") + ".";
+        }
+
+        var cards = [
+          ["Needs you", pending ? String(pending) : "clear", pending ? "in approvals" : "nothing waiting", pending ? "warn" : "ok"],
+          ["Runs recorded", n(runs), runs ? clean + " clean" : "none yet", ""],
+          ["On staff", n(agents.length), Object.keys(sectors).length + " sectors", ""],
+          ["Vault", va.pages ? n(va.pages) : "\u2013",
+            va.state ? (va.state + " \u00b7 " + (va.orphan_rate || 0) + "% orphans") : "not set up",
+            va.state === "healthy" ? "ok" : "warn"]
+        ];
+        strip.innerHTML =
+          '<div class="mx-verdict">' + verdict + "</div>" +
+          '<div class="mx-cards">' + cards.map(function (c) {
+            return '<div class="mx-card ' + c[3] + '"><u>' + esc(c[0]) + "</u><b>" + esc(c[1]) +
+                   "</b><s>" + esc(c[2]) + "</s></div>";
+          }).join("") + "</div>";
+      });
+  }
+
+  /* ---- the Vault page ------------------------------------------------ */
+  function pageVault(root) {
+    root.innerHTML =
+      '<div class="head"><h1>Vault</h1><div class="sub">The workplace\u2019s own knowledge base \u2014 markdown pages joined by links. Read it here; its agents maintain it.</div></div>' +
+      '<div class="grid-3" id="v-kpis"></div>' +
+      '<div class="grid-2" style="margin-top:1.1rem">' +
+        '<section class="panel"><header><h3>Needs attention</h3><span class="right faint" id="v-sub"></span></header><div class="body" id="v-todo"></div></section>' +
+        '<section class="panel"><header><h3>Most linked</h3></header><div class="body" id="v-hubs"></div></section>' +
+      "</div>" +
+      '<section class="panel" style="margin-top:1.1rem"><header><h3>How it stays healthy</h3></header><div class="body" id="v-how"></div></section>';
+
+    j("/api/vault").then(function (v) {
+      // abandoned render: the page was left before the fetch came back
+      if (!root.querySelector("#v-kpis")) return;
+      if (!v || v.error) {
+        root.querySelector("#v-kpis").innerHTML = "";
+        root.querySelector("#v-todo").innerHTML = '<div class="empty">No vault on this machine yet.</div>';
+        root.querySelector("#v-hubs").innerHTML = "";
+        root.querySelector("#v-how").innerHTML = "";
+        return;
+      }
+      var kpis = [
+        ["Pages", n(v.pages), "in the vault"],
+        ["Links", n(v.links), (v.avg_degree || 0) + " per page, average"],
+        ["Orphan rate", (v.orphan_rate || 0) + "%", "pages nothing links to"],
+        ["Words", n(v.words), "written down so far"],
+        ["Broken links", n((v.broken || []).length), "pointing nowhere"],
+        ["Stubs", n((v.stubs || []).length), "under 40 words"]
+      ];
+      root.querySelector("#v-kpis").innerHTML = kpis.map(function (k) {
+        return '<div class="kpi"><u>' + esc(k[0]) + "</u><b>" + esc(k[1]) + "</b><s>" + esc(k[2]) + "</s></div>";
+      }).join("");
+
+      var c = root.querySelector("#c-vault");
+      if (c) c.textContent = v.pages || "";
+      root.querySelector("#v-sub").textContent = v.state ? (v.state + " \u00b7 " + (v.why || "")) : "";
+
+      var todo = [];
+      if ((v.broken || []).length) {
+        todo.push(["Broken links", (v.broken || []).map(function (b) { return b[0] + " \u2192 [[" + b[1] + "]]"; })]);
+      }
+      if ((v.orphans || []).length) todo.push(["Orphans \u2014 nothing links to these", v.orphans]);
+      if ((v.stubs || []).length) todo.push(["Stubs \u2014 started, never finished", v.stubs]);
+      root.querySelector("#v-todo").innerHTML = todo.length ? todo.map(function (t) {
+        return "<h3>" + esc(t[0]) + ' <span class="tag">' + t[1].length + "</span></h3><ul class='mx-list'>" +
+          t[1].slice(0, 25).map(function (x) { return "<li class='mono'>" + esc(x) + "</li>"; }).join("") + "</ul>";
+      }).join("") : '<div class="empty">Nothing needs attention. Every page is linked, and linked to.</div>';
+
+      root.querySelector("#v-hubs").innerHTML = (v.most_linked || []).length
+        ? "<table><tbody>" + v.most_linked.map(function (h) {
+            return "<tr><td class='mono'>" + esc(h[0]) + "</td><td class='muted right'>" + h[1] + " in</td></tr>";
+          }).join("") + "</tbody></table>"
+        : '<div class="empty">No links yet.</div>';
+
+      root.querySelector("#v-how").innerHTML =
+        "<p>Five agents maintain it, and the split is the point: the ones that analyse it <b>cannot write to it</b>. " +
+        "Only the ingestor (new pages) and the linker (links) may change anything, and the curator may only <i>propose</i> removals.</p>" +
+        "<p class='muted'>The number to watch is the <b>orphan rate</b> \u2014 the share of pages nothing links to. A rising orphan rate means ingesting is running without linking, " +
+        "which is how a knowledge base quietly stops being useful while still looking busy. The cure is a linking pass, not more notes.</p>" +
+        "<p class='faint' style='font-size:12px'>From a terminal: <span class='mono'>python megha.py vault</span> prints this report; " +
+        "<span class='mono'>--json</span> gives the raw numbers; <span class='mono'>--log \"\u2026\"</span> records a maintenance pass.</p>";
+    });
+  }
+
+  function install() {
+    if (typeof pages === "undefined" || typeof go === "undefined") return;
+    // Assigned in the same shape as every other page in index.html — the
+    // dashboard's wiring test asserts `pages.<tab> = function` for each rail
+    // button, and this page simply lives in the second script file.
+    pages.vault = function (root) { pageVault(root); };
+
+    // the rail carries a count only when something actually needs you
+    j("/api/vault").then(function (v) {
+      if (!v || v.error) return;
+      var needs = (v.broken || []).length + (v.orphans || []).length;
+      var el = document.getElementById("c-vault");
+      if (el && needs) el.textContent = needs;
+    });
+    var base = pages.command;
+    if (base && !base.__mxWrapped) {
+      var wrapped = function (root) { base(root); brief(root); };
+      wrapped.__mxWrapped = true;
+      pages.command = wrapped;
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { setTimeout(install, 0); });
+  } else {
+    setTimeout(install, 0);
+  }
+})();

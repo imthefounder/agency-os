@@ -1,21 +1,26 @@
 ---
 name: quant-content-brokerage
+description: Quantitative finance principles applied to a creator advertising marketplace. Covers ad inventory valuation, dynamic pricing, yield management, and content-
+triggers: [quantitative, finance, principles, applied, content]
 imported_from: SKILL.md
 ---
-# Quantitative Content Brokerage™ — Wall Street Meets the Creator Economy
+# Quantitative creator marketplace — Wall Street Meets the Creator Economy
 
 ## Core Thesis
 
+The platform treats **content as a financial asset** and **ad space as tradeable inventory**. Every piece of creator content has a fluctuating market value driven by engagement velocity, audience quality, brand safety, and supply/demand dynamics — identical to how equities trade on an exchange.
 
 **The Mapping:**
+| Wall Street Concept | the platform creator marketplace Equivalent |
 |---|---|
 | Security / Equity | Creator Content (Seen) |
 | Stock Price | CPM / Ad Slot Value |
 | Trading Volume | Engagement Rate / Impressions |
+| Market Maker | the platform Ad Auction Engine |
 | Hedge Fund | Advertiser / Brand |
 | IPO | Content Publishing |
 | Dividend | Creator Revenue Share |
-| Ticker Symbol | Content ID + Creator SCCS Score |
+| Ticker Symbol | Content ID + Creator creator scoring Score |
 | Order Book | Bid Queue for Ad Placement |
 | Alpha Signal | Viral Potential / Engagement Prediction |
 | Risk Management | Brand Safety + Revenue Floor Enforcement |
@@ -29,6 +34,7 @@ imported_from: SKILL.md
 **Purpose:** Systematically price every ad slot on every piece of content in real-time.
 
 ### The Inefficiency We Exploit
+Traditional social platforms use flat-rate CPM or simple auction-based pricing. The platform exploits the **information asymmetry** between a content's true engagement potential and the market's current bid.
 
 ### Valuation Formula
 ```

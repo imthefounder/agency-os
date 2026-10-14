@@ -7,12 +7,14 @@ credentials*
 
 # --- generated at runtime ---
 journal/runs/
+journal/*.log
 outbox/*
 !outbox/.gitkeep
 memory/agents/
 inbox/tasks.jsonl
 jobs.json
 profile/*.local.md
+runtime/
 
 # --- python ---
 __pycache__/

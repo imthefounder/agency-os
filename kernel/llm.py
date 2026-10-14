@@ -13,6 +13,9 @@ from .config import Config
 import threading
 
 
+from .throttle import limiter_for
+
+
 class LLMError(RuntimeError):
     pass
 
@@ -204,6 +207,8 @@ class LLM:
         self.max_concurrent = 0                # observed, for stats and tests
         self._inflight = 0
         self.lanes = self.config.lanes() if hasattr(self.config, "lanes") else []
+        self.limiter = limiter_for(self.config)   # polite under wide fan-out
+        self.last_penalty = None
         if not self.lanes and self.provider != "offline":
             self.lanes = [{"name": self.provider, "base_url": self.base_url,
                            "style": self.style, "key": self.api_key,
@@ -292,11 +297,24 @@ class LLM:
             }
         body = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(url, data=body, headers=headers, method="POST")
+        lane = getattr(self, "lane", "") or self.provider
+        # A wide run is still polite: one bucket per lane, one global ceiling.
+        # This is the only place a model call leaves the machine, so it is the
+        # only place that needs to know about rates.
+        try:
+            self.limiter.acquire(lane)
+        except Exception:                                   # noqa: BLE001 - never block work
+            pass
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 raw = resp.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", "replace")[:400]
+            code = int(getattr(exc, "code", 0) or 0)
+            if code == 429:
+                self.last_penalty = self.limiter.penalize(lane, 10.0, "HTTP 429")
+            elif code >= 500:
+                self.last_penalty = self.limiter.penalize(lane, 4.0, "HTTP %s" % code)
             raise LLMError("HTTP %s from %s: %s" % (exc.code, self.provider, detail))
         data = json.loads(raw)
         text, usage = self._read_response(data)
@@ -341,6 +359,33 @@ class LLM:
         return text, (data.get("usage") or {})
 
     # ---------------------------------------------------------------
+    def probe(self, timeout=30):
+        """Knock on each lane's door once. Never raises - a dead lane is data.
+
+        Used by `megha.py providers --probe` and by the dashboard's Insights
+        page. It goes through _request, so it also obeys the rate limiter.
+        """
+        rows = []
+        for lane in self.lanes:
+            row = {"provider": lane["name"], "model": lane["model"],
+                   "key_present": True, "key_source": lane.get("key_source", "?")}
+            if self.offline:
+                rows.append(row)
+                continue
+            started = time.time()
+            try:
+                self.use_lane(lane)
+                reply = self._request(
+                    [{"role": "user", "content": "Reply with one word: pong"}],
+                    lane["model"], 0.0, 8, False, timeout)
+                row.update(ok=True, ms=int((time.time() - started) * 1000),
+                           reply=str(reply)[:40])
+            except Exception as exc:                          # noqa: BLE001
+                row.update(ok=False, error=str(exc)[:180])
+            rows.append(row)
+        return rows
+
+
     def complete_json(self, messages, **kw):
         raw = self.complete(messages, **kw)
         parsed = _extract_json(raw)
