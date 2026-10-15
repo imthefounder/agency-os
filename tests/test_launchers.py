@@ -1,15 +1,19 @@
 """The three ways in: two double-clicks and a command line.
 
 A launcher is the first thing anyone touches, so it fails in the most expensive
-place. Two ways it has failed for real:
+place. Three ways it has failed for real:
 
 * ``start-megha.command`` was committed with mode 100644, so macOS answered a
   double-click with "you do not have appropriate privileges". The exec bit is
   part of the product, not packaging trivia.
 * A ``.command`` with CRLF endings cannot be executed at all: the shebang
   becomes ``/usr/bin/env bash\\r`` and the shell reports a bad interpreter.
+* On a Mac with no Python, ``command -v python3`` *succeeds* - Apple ships a stub
+  whose only job is to offer a 2 GB Xcode download - so the launcher announced it
+  was starting, then died inside Apple's installer. A launcher has to ask the
+  interpreter for its version, not ask the filesystem whether the name exists.
 
-Both are checked here, on whichever machine runs the suite, so the person who
+All of it is checked here, on whichever machine runs the suite, so the person who
 gets the folder second never has to debug it.
 """
 import os
@@ -109,8 +113,63 @@ class TestLaunchers(unittest.TestCase):
 
     def test_the_windows_launcher_checks_for_python_too(self):
         text = WINDOWS_LAUNCHER.read_text(encoding="utf-8", errors="replace")
-        self.assertIn("where python", text)
+        self.assertIn("version_info", text)     # asks it, does not assume
         self.assertIn("python.org", text)
+
+    def test_a_launcher_asks_python_its_version_instead_of_trusting_the_name(self):
+        """``command -v python3`` passes on a Mac with no Python at all.
+
+        Apple's stub is on PATH, is executable, and cannot run a script. The only
+        honest question is whether the interpreter answers a version check, so
+        both launchers run one before they promise anything.
+        """
+        unix = UNIX_LAUNCHER.read_text(encoding="utf-8")
+        self.assertIn("sys.version_info", unix)
+        self.assertIn("command -v \"$candidate\"", unix,
+                      "the name check must be paired with the version check")
+        self.assertLess(unix.index("sys.version_info"), unix.index("starting your workplace"),
+                        "the version must be settled before it says it is starting")
+
+    def test_apples_stub_never_wins_on_path(self):
+        # /usr/bin/python3 is a shim that offers Xcode. A real Python lives in
+        # /usr/local/bin (python.org) or /opt/homebrew/bin (Homebrew), so those
+        # go in front of it.
+        text = UNIX_LAUNCHER.read_text(encoding="utf-8")
+        self.assertIn("/usr/local/bin", text)
+        self.assertIn("/opt/homebrew/bin", text)
+        self.assertLess(text.index("export PATH="), text.index("for candidate in"))
+
+    def test_a_mac_with_no_python_fetches_its_own_instead_of_sending_her_to_xcode(self):
+        """The install story: nothing to install, nothing to approve.
+
+        A tarball of a standalone CPython is the one path that needs no
+        installer, no admin password, no Xcode and no Gatekeeper approval (curl
+        downloads are not quarantined). It unpacks to python/bin/python3, which
+        this file checks, and it is looked for before the download is attempted,
+        so the fetch happens once in the life of the folder.
+        """
+        text = UNIX_LAUNCHER.read_text(encoding="utf-8")
+        self.assertIn("runtime/python/bin/python3", text)
+        self.assertIn("astral-sh/python-build-standalone/releases/download", text)
+        self.assertIn("aarch64-apple-darwin", text)      # Apple Silicon
+        self.assertIn("x86_64-apple-darwin", text)       # Intel
+        self.assertIn("curl", text)
+        # The fetched runtime is not source: it must never be committed.
+        self.assertIn("runtime/", (ROOT / ".gitignore").read_text(encoding="utf-8"))
+        # Nothing here deletes a file that was already there.
+        self.assertNotIn("rm -rf runtime\n", text)
+
+    def test_the_mac_launcher_sticks_to_tar_options_bsd_tar_has(self):
+        """macOS ships bsdtar. GNU-only options fail on the machine that matters."""
+        text = UNIX_LAUNCHER.read_text(encoding="utf-8")
+        self.assertNotIn("--one-top-level", text,
+                         "bsdtar does not support --one-top-level")
+
+    def test_the_launcher_does_not_leave_a_half_downloaded_runtime_behind(self):
+        text = UNIX_LAUNCHER.read_text(encoding="utf-8")
+        self.assertIn("runtime.tmp", text)
+        self.assertIn("set -o pipefail", text,
+                      "a truncated curl must not look like a successful download")
 
 
 if __name__ == "__main__":

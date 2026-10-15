@@ -20,14 +20,22 @@ Then, when you want real answers instead of the offline demo: put one API key in
 ## From your desktop
 
 Python 3.8 or newer, and that is the whole install list. No pip, no node, no Docker.
+If your machine has no Python at all, the macOS launcher fetches its own copy into
+the folder — about 25 MB, no installer, no admin password, no Xcode.
 
 **Windows.** Open the folder and double-click **`Start MegHA OS.bat`**. It checks
-Python, verifies the install, opens the dashboard at `http://127.0.0.1:8765`, and
-prints how to stop it.
+that Python actually runs (the Microsoft Store's `python` alias does not), verifies
+the install, opens the dashboard at `http://127.0.0.1:8765`, and prints how to stop
+it. No Python yet? It says so, with the one page to visit and the one box to tick.
 
 **macOS.** Double-click **`start-megha.command`**. The first time, macOS may ask
 twice — right-click the file, choose **Open**, then **Open** again. That clears
 Gatekeeper for good. It does the same thing the Windows file does.
+
+If macOS offers to install Xcode command line tools while it starts, you do not need
+them — that is 2 GB for a Python that macOS stopped shipping. The launcher skips
+Apple's stub and downloads a small private Python into the folder instead. Say no to
+Xcode, or just let MegHA OS finish first.
 
 If macOS says the file **cannot be executed** or **you do not have appropriate
 privileges**, the download stripped the file's executable bit. Two ways back, no

@@ -1,4 +1,33 @@
-﻿## 1.8.3 - the file she could not open
+﻿## 1.8.4 - why it asked for Xcode
+
+* **A Mac with no Python now gets one, quietly.** Apple's `/usr/bin/python3` is a stub
+  whose only job is to offer a 2 GB Xcode command line tools download. `command -v
+  python3` *succeeds* against it, so the launcher printed "starting your workplace..."
+  and then died inside Apple's installer with a dialog about developer tools. The
+  launcher now asks the interpreter for its version instead of asking the filesystem
+  for its name, because a stub has no version. If nothing answers, it fetches a private
+  CPython 3.12 - about 25 MB - into `runtime/` in this folder: no installer, no admin
+  password, no Xcode, and no Gatekeeper dialog, since curl downloads are not
+  quarantined. It happens once and is reused from then on.
+* **A real Python is found first.** `/usr/local/bin` and `/opt/homebrew/bin` go in front
+  of Apple's stub on PATH, so a python.org or Homebrew Python is used when one exists.
+* **The Windows launcher had the same latent bug.** The Microsoft Store's `python.exe`
+  is an alias that answers `where python` and cannot run anything. It now asks for the
+  version too, and names the aliases to switch off in Settings.
+* **Nothing is deleted.** A previous `runtime/` is moved to `runtime.old` rather than
+  removed, and an interrupted download lands in `runtime.tmp` so it can never be
+  mistaken for a working one (`set -o pipefail` makes a truncated curl a failure).
+* **Tests** - `tests/test_launchers.py`, 5 new: the version is settled before the
+  launcher says it is starting, Apple's stub never wins on PATH, the fetch path and
+  both architectures are pinned, the tar options stay inside bsdtar's reach, `runtime/`
+  stays out of git, and a half download cannot look whole. The stub check is exercised
+  against a fake Apple stub that `command -v` accepts and the probe rejects.
+* **README** answers the Xcode offer in one line: decline it.
+
+Verified: `doctor` 16/16; `tests/test_launchers.py` 15 tests, 0 failures (1 skipped on
+Windows - it asserts the POSIX mode bit on disk).
+
+## 1.8.3 - the file she could not open
 
 * **`start-megha.command` was committed without its executable bit.** Mode 100644 since
   it was written, so on macOS a double-click answered "could not be executed because you
