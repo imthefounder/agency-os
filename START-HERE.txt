@@ -1,0 +1,26 @@
+MEGHA OS — START HERE
+=====================
+
+This folder is the whole workplace. There is nothing to install.
+
+1. Double-click the launcher for your machine:
+
+      Windows    Start MegHA OS.bat
+      macOS      start-megha.command
+
+   On macOS the first time: right-click it and choose Open, then Open again.
+   That clears the warning macOS puts on anything downloaded from a browser.
+
+2. If macOS offers to install Xcode developer tools, say no. MegHA OS brings its
+   own Python — about 25 MB, fetched once on the first run, into this folder.
+
+3. The dashboard opens at http://127.0.0.1:8765. The first time it opens, it
+   walks you through a welcome: who you are, what you want this to take off your
+   plate, and one model key. Skip any of it — the Welcome tab in the sidebar
+   brings it back.
+
+4. Nothing is installed system-wide, no admin password is needed, and the window
+   that opens stays up while you work. Close it to stop.
+
+Your notes, your profile and any keys you paste live in this folder and never
+leave it, except the requests you send to the model you connect.

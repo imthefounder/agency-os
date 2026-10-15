@@ -21,6 +21,7 @@ below live flat in `web/`, not in a `web/static/` subfolder.
 |---|---|
 | `web/dashboard-extras.css` | Light-theme lock + burgundy button system + styling for the panel |
 | `web/dashboard-extras.js`  | The Help & Customize panel (troubleshooting / customize / change log) |
+| `web/welcome.js`           | The welcome wizard — the `#/welcome` page (`pages.welcome`), four steps |
 
 ## What it provides
 

@@ -18,6 +18,7 @@ memory/agents/
 inbox/tasks.jsonl
 jobs.json
 profile/*.local.md
+profile/.setup.json
 runtime/
 archive/edits/
 

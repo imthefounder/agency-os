@@ -320,12 +320,20 @@ class TestDashboardWiring(unittest.TestCase):
 
     def test_every_tab_id_exists(self):
         # Every button in the rail must have somewhere to land, and a renderer
-        # to draw it. A button without a page is a dead control.
+        # to draw it. A button without a page is a dead control. A page may live
+        # in a companion script (the wizard does), so read every script the page
+        # actually ships - and fail if one of those is referenced but missing.
         import re as _re
         buttons = _re.findall(r'<button data-page="([a-z]+)"', self.html)
         self.assertGreaterEqual(len(buttons), 9)
+        source = self.dashboard
+        for asset in _re.findall(r'<script src="/static/([^"?]+)', self.html):
+            path = ROOT / "web" / asset
+            self.assertTrue(path.exists(),
+                            "%s is in the page and not in the folder" % asset)
+            source += path.read_text(encoding="utf-8")
         for page in buttons:
-            self.assertIn('pages.%s = function' % page, self.dashboard)
+            self.assertIn('pages.%s = function' % page, source)
         self.assertIn('id="view"', self.html)
         for tab in ("command", "live", "agents", "playbooks", "runs", "approvals"):
             self.assertIn('data-page="%s"' % tab, self.html)

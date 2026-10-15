@@ -261,6 +261,7 @@
 
 <div class="shell">
   <nav class="rail" aria-label="Sections">
+    <button data-page="welcome"><span class="ico" aria-hidden="true">✦</span>Welcome</button>
     <button data-page="command"><span class="ico" aria-hidden="true">▸</span>Command</button>
     <button data-page="leverage"><span class="ico" aria-hidden="true">★</span>Leverage</button>
     <button data-page="live"><span class="ico" aria-hidden="true">≈</span>Live</button>
@@ -1386,8 +1387,16 @@ window.addEventListener("hashchange", () => {
   paintJournal();
   setInterval(paintJournal, 15000);
   setInterval(() => { $("#f-clock").textContent = new Date().toLocaleString(); }, 1000);
-  const want = (location.hash || "#/command").replace("#/", "");
-  go(pages[want] ? want : "command");
+  const want = (location.hash || "").replace("#/", "");
+  // First run opens the welcome wizard, because the folder already carries a
+  // profile: without this she would never see the interview at all. An explicit
+  // hash still wins - clicking a tab means the thing that tab says.
+  let first = want;
+  try {
+    const setup = await api("/api/setup");
+    if (!want && setup.needs_setup) first = "welcome";
+  } catch (e) { /* the dashboard works without the wizard */ }
+  go(pages[first] ? first : "command");
   // a dashboard that has not heard from the server in 20s says so, rather than lying
   setInterval(() => {
     if (live.last && Date.now() - live.last > 20000) {
@@ -1397,6 +1406,7 @@ window.addEventListener("hashchange", () => {
   }, 5000);
 })();
 </script>
-<script src="/static/dashboard-extras.js?v=20261014d"></script>
+<script src="/static/dashboard-extras.js?v=20261015a"></script>
+<script src="/static/welcome.js?v=20261015a"></script>
 </body>
 </html>

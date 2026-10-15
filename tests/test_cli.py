@@ -258,7 +258,12 @@ class TestOnboardingWritesAWholeProfile(unittest.TestCase):
                          "network.md", "rules.md", "facts.jsonl"):
             self.assertIn(expected, names, names)
         self.assertNotIn("corrections.md", names, "empty answers are skipped")
-        self.assertEqual(result["facts_added"], 6)
+        # Derived, not a magic number: adding a question should not fail this test,
+        # dropping an answer should.
+        from kernel.onboarding import QUESTIONS
+        answered = sum(1 for _key, _question, default in QUESTIONS if default.strip())
+        self.assertEqual(result["facts_added"], answered,
+                         "every question that carries an answer becomes one fact")
 
     def test_existing_profile_is_never_overwritten(self):
         from tests.support import make_root

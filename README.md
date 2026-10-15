@@ -17,6 +17,23 @@ Then, when you want real answers instead of the offline demo: put one API key in
 
 ---
 
+## The easiest way to install
+
+1. Click the green **Code** button on this page, then **Download ZIP**.
+2. Unzip it, and open the MegHA OS folder that comes out.
+
+**Windows** — double-click `Start MegHA OS.bat`.
+
+**macOS** — double-click `start-megha.command`. The first time, right-click it and
+choose **Open**, then **Open** again — that clears the warning macOS puts on anything
+downloaded from a browser. If macOS offers to install Xcode developer tools, say no:
+MegHA OS brings its own Python, about 25 MB, fetched once on the first run.
+
+Either one opens the dashboard at `http://127.0.0.1:8765`. Nothing is installed
+system-wide, no admin password is needed, and the window stays open while you work.
+
+---
+
 ## From your desktop
 
 Python 3.8 or newer, and that is the whole install list. No pip, no node, no Docker.
@@ -31,6 +48,12 @@ it. No Python yet? It says so, with the one page to visit and the one box to tic
 **macOS.** Double-click **`start-megha.command`**. The first time, macOS may ask
 twice — right-click the file, choose **Open**, then **Open** again. That clears
 Gatekeeper for good. It does the same thing the Windows file does.
+
+**Then the welcome screen.** Whichever way you started it, the dashboard's first
+page is the welcome wizard: it shows the profile that came with the folder (keep it
+or replace it — your version is saved beside the original, never over it), asks for
+one model key, and says where everything lives. Skip any of it; the **Welcome** tab
+brings it back.
 
 If macOS offers to install Xcode command line tools while it starts, you do not need
 them — that is 2 GB for a Python that macOS stopped shipping. The launcher skips

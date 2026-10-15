@@ -1,4 +1,46 @@
-﻿## 1.8.4 - why it asked for Xcode
+﻿## 1.8.5 - the welcome screen
+
+The interview existed only in the terminal, and on a machine that shipped with a
+profile it never ran: `init` skips a question whose file already exists, and the
+folder arrives with `profile/self.md` written. So the first thing Megan saw was a
+dashboard that already claimed to know her, with no welcome, no questions, and no
+sign of where a key goes. The keys had a UI - the profile did not.
+
+* **`#/welcome` - the wizard.** Four steps: what this is, the eight questions
+  (pre-filled from the files in the folder, hers to keep or replace), one model key,
+  and where things are. First run opens it automatically; the rail button brings it
+  back any time.
+* **It never overwrites her file.** An answer she changes is written as
+  `profile/<key>.local.md` next to the original, and the fact store gains one line.
+  An answer she leaves alone writes nothing at all.
+* **A refused payload writes nothing.** Any unknown question key fails the whole
+  request with 400, and the valid half is not left on disk behind it.
+* **Keys reuse the audited path.** The key step posts to the same `/api/settings`
+  route as the Settings page: written to the local `.env`, only ever read back
+  masked. The wizard adds no new way to write a secret.
+* **Route: `GET /api/setup`** (questions with what each file says now, model keys
+  with presence only, lanes, version), **`POST /api/setup/answer`**,
+  **`POST /api/setup/finish`** - which writes `profile/.setup.json`, the marker that
+  stops the wizard appearing again. An unreadable marker counts as unfinished: a
+  form she can skip beats a silence.
+* **One more question**, `hopes` - what she wants this to take off her plate. The
+  CLI interview and the wizard read the same list, so they can never drift.
+* **`tests/test_setup.py`** (16 tests) proves the path end to end: pre-filled from
+  the shipped profile, a changed answer lands in `.local.md` while `self.md` stays
+  byte-identical, an unchanged answer writes nothing, an unknown key writes nothing,
+  the marker is what stops the nag, and a key value can never come back out.
+* **The rail test got stricter**: a page may live in a companion script (the wizard
+  does), so the wiring test now reads every script the page ships - and fails if one
+  is referenced and missing. Its asset regex no longer silently matches nothing on a
+  `?v=` query string, which is how it stopped checking the second script.
+* **Installing**: the README leads with the two-step download, and `START-HERE.txt`
+  at the root says the same thing in the folder itself.
+
+Verified: `doctor` 16/16; full suite 460 tests, 0 failures; the wizard driven end to
+end over HTTP (setup state, pre-filled form, changed answer, refused payload, assets
+served, finish marker).
+
+## 1.8.4 - why it asked for Xcode
 
 * **A Mac with no Python now gets one, quietly.** Apple's `/usr/bin/python3` is a stub
   whose only job is to offer a 2 GB Xcode command line tools download. `command -v

@@ -424,6 +424,35 @@ def make_handler(config, runner, web_dir):
             if path == "/api/throttle":
                 from .throttle import LIMITER
                 return self._json(LIMITER.snapshot())
+            if path == "/api/setup":
+                # The welcome wizard's whole world: the interview with what each
+                # profile file says now, the model keys with presence only, and
+                # whether it has been finished. It reads the shipped answers on
+                # purpose - this workplace was built around a real person, so the
+                # form opens pre-filled and she keeps, edits or replaces them.
+                from . import onboarding as onboarding_mod
+                from .config import PROVIDER_PRESETS, DETECT_ORDER, mask_secret
+                from . import __version__ as version
+                # Read the live state, not whatever was cached at boot: she may
+                # have edited .env by hand, or not finished the wizard on another
+                # tab, and a form that shows yesterday's answer is a lie.
+                config.reload()
+                state = onboarding_mod.setup_state(config.root)
+                keys = []
+                for name in [p for p in DETECT_ORDER if p in PROVIDER_PRESETS]:
+                    _base, key_env, _style = PROVIDER_PRESETS[name]
+                    if not key_env:
+                        continue
+                    value = config.env(key_env)
+                    keys.append({"provider": name, "env": key_env,
+                                 "set": bool(value),
+                                 "masked": mask_secret(value) if value else ""})
+                state["keys"] = keys
+                state["lanes"] = [row.get("name") for row in (config.lanes() or [])]
+                state["offline"] = not state["lanes"]
+                state["version"] = version
+                state["needs_setup"] = not state["completed"]
+                return self._json(state)
             if path == "/api/insights":
                 return self._json(insights(config, runner))
             if path == "/api/vault":
@@ -595,6 +624,28 @@ def make_handler(config, runner, web_dir):
             if path == "/api/retention":
                 from .retention import apply as retention_apply
                 return self._json(retention_apply(config, dry_run=bool(body.get("dry_run"))))
+            if path == "/api/setup/answer":
+                # Only the eight questions this file knows about, and an unknown
+                # one is refused rather than written: this endpoint becomes a
+                # profile file, and a typo should never become one.
+                from . import onboarding as onboarding_mod
+                answers = body.get("answers")
+                if not isinstance(answers, dict) or not answers:
+                    return self._json({"error": "answers must be a non-empty object"}, 400)
+                if len(answers) > 40:
+                    return self._json({"error": "too many answers"}, 400)
+                out = onboarding_mod.save_answers(config.root, answers)
+                if out["refused"]:
+                    return self._json({"error": "unknown question",
+                                       "refused": out["refused"]}, 400)
+                return self._json({"ok": True, **out})
+            if path == "/api/setup/finish":
+                from . import onboarding as onboarding_mod
+                skipped = body.get("skipped") or []
+                if not isinstance(skipped, list):
+                    return self._json({"error": "skipped must be a list"}, 400)
+                out = onboarding_mod.mark_setup_complete(config.root, skipped=skipped[:40])
+                return self._json({"ok": True, **out})
             if path == "/api/run_next":
                 from .inbox import Inbox
                 inbox = Inbox(config.inbox_file)
