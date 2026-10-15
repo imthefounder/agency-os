@@ -24,8 +24,8 @@
   against a fake Apple stub that `command -v` accepts and the probe rejects.
 * **README** answers the Xcode offer in one line: decline it.
 
-Verified: `doctor` 16/16; `tests/test_launchers.py` 15 tests, 0 failures (1 skipped on
-Windows - it asserts the POSIX mode bit on disk).
+Verified: `doctor` 16/16; full suite 444 tests, 0 failures (1 skipped on Windows - it
+asserts the POSIX mode bit on disk).
 
 ## 1.8.3 - the file she could not open
 
