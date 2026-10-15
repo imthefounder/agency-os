@@ -168,7 +168,7 @@ class TestWelcomeWizard(AgencyTestCase):
 
     # --- the key step ------------------------------------------------
     def test_the_key_step_reports_presence_and_never_a_value(self):
-        secret = "sk-do-not-echo-this-1234567890"
+        secret = "example-credential-value-not-real-0001"
         (self.root / ".env").write_text("DEEPSEEK_API_KEY=%s\n" % secret, encoding="utf-8")
         raw = urllib.request.urlopen("http://127.0.0.1:%d/api/setup" % self.port,
                                      timeout=20).read().decode("utf-8")
