@@ -6,10 +6,27 @@ REM Your keys live in .env next to this file. Nothing else is needed.
 title MegHA OS
 cd /d "%~dp0"
 
+REM Where a real Python usually lives. A Microsoft Store Python installs its
+REM python.exe behind WindowsApps, and that folder is missing from some machines'
+REM PATH - so "python works when I type it" and "this window cannot find Python"
+REM are both true on the same PC. These go on the END of PATH, so a Python the
+REM person installed themselves still wins. This line installs nothing.
+set "PATH=%PATH%;%LOCALAPPDATA%\Microsoft\WindowsApps;%LOCALAPPDATA%\Programs\Python\Python313;%LOCALAPPDATA%\Programs\Python\Python312;%LOCALAPPDATA%\Programs\Python\Python311;%ProgramFiles%\Python313;%ProgramFiles%\Python312;%ProgramFiles%\Python311"
+
 REM A Python that actually runs is the requirement. The Microsoft Store alias
-REM answers to "python" and cannot run anything, so ask it for its version.
-python -c "import sys; sys.exit(0 if sys.version_info[:2] >= (3, 8) else 1)" >nul 2>nul
-if errorlevel 1 (
+REM answers to "python" and cannot run anything, so ask each candidate for its
+REM version and take the first one that answers. The winner is then used for every
+REM command below: the probe must never be able to pass on an interpreter the rest
+REM of this file cannot use.
+set "MEGHA_PY="
+for %%P in (python python3 py) do (
+  if not defined MEGHA_PY (
+    %%P -c "import sys; sys.exit(0 if sys.version_info[:2] >= (3, 8) else 1)" >nul 2>nul
+    if not errorlevel 1 set "MEGHA_PY=%%P"
+  )
+)
+
+if not defined MEGHA_PY (
   echo.
   echo   MegHA OS needs Python 3.8 or newer, and this PC does not have one yet.
   echo.
@@ -20,6 +37,9 @@ if errorlevel 1 (
   echo   Python: Settings ^> Apps ^> Advanced app settings ^> App execution
   echo   aliases, turn off python.exe and python3.exe, then install python.org
   echo   as above.
+  echo.
+  echo   If you have just installed Python, close this window first: a new window
+  echo   is what picks up the new PATH.
   echo.
   pause
   exit /b 1
@@ -32,10 +52,10 @@ echo.
 if not exist "profile\self.md" (
   echo   First run: a few questions about you and your work, then your model keys.
   echo.
-  python megha.py init
+  "%MEGHA_PY%" megha.py init
 )
 
-python megha.py doctor
+"%MEGHA_PY%" megha.py doctor
 if errorlevel 1 (
   echo.
   echo   The install check reported a problem above.
@@ -49,5 +69,5 @@ echo   Opening the dashboard. Leave this window open all day.
 echo   It keeps itself alive and tidy, and only stops when you close it.
 echo.
 
-python megha.py serve --open
+"%MEGHA_PY%" megha.py serve --open
 pause

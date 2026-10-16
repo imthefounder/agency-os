@@ -295,9 +295,13 @@ class TestSearchRelevance(AgencyTestCase):
         self.assertEqual([r["url"] for r in kept], ["https://y.example/b", "https://x.example/a"])
 
     def test_one_word_query_keeps_one_word_matches(self):
+        rows = [{"title": "Northwind", "url": "https://northwind.example", "snippet": ""}]
+        self.assertEqual(len(ToolBox._relevance(rows, "northwind", 5)), 1)
 
     def test_limit_is_respected(self):
+        rows = [{"title": "northwind news %d" % i, "url": "https://m%d.example" % i,
                  "snippet": ""} for i in range(9)]
+        self.assertEqual(len(ToolBox._relevance(rows, "northwind", 4)), 4)
 
     def test_a_query_with_no_usable_words_does_not_discard_the_page(self):
         rows = [{"title": "x", "url": "https://a.example", "snippet": ""}]

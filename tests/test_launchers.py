@@ -100,6 +100,39 @@ class TestLaunchers(unittest.TestCase):
         first = UNIX_LAUNCHER.read_bytes().splitlines()[0]
         self.assertEqual(first, b"#!/usr/bin/env bash")
 
+    def test_the_windows_launcher_finds_a_python_the_shell_cannot_see(self):
+        """A working Python can be installed and still be unreachable by name.
+
+        Real case (2026-10-16): ``python`` ran in a shell that had Microsoft's
+        WindowsApps folder on PATH, while the launcher - started by a
+        double-click, from the machine's own persisted PATH - found nothing
+        named python at all and printed the install instructions. Both were
+        true: a Store Python lives behind WindowsApps, and that folder is absent
+        from plenty of machines' PATH. So the launcher puts the known locations
+        on PATH itself, *after* everything already there, and installs nothing.
+        """
+        text = WINDOWS_LAUNCHER.read_text(encoding="utf-8", errors="replace")
+        self.assertIn("%LOCALAPPDATA%\\Microsoft\\WindowsApps", text)
+        self.assertIn("%LOCALAPPDATA%\\Programs\\Python", text)
+        self.assertLess(text.index('set "PATH='), text.index("for %%P in"),
+                        "PATH must be widened before anything is probed")
+
+    def test_the_windows_launcher_uses_the_python_it_probed(self):
+        """The probe must not pass on an interpreter the rest of the file cannot use.
+
+        Probing is not the same as using: a launcher that proves python works and
+        then calls a bare ``python`` on the next line reintroduces the bug it just
+        checked for. Whatever answered is what runs the workspace.
+        """
+        text = WINDOWS_LAUNCHER.read_text(encoding="utf-8", errors="replace")
+        self.assertIn('set "MEGHA_PY="', text)
+        self.assertIn("if not defined MEGHA_PY", text)
+        for command in ("megha.py init", "megha.py doctor", "megha.py serve"):
+            self.assertIn('"%MEGHA_PY%" ' + command, text,
+                          "%s must run on the interpreter that was probed" % command)
+        self.assertNotIn("\npython megha.py", text.replace("\r\n", "\n"),
+                         "a bare python call is the bug this guards")
+
     def test_a_mac_without_python_gets_a_sentence_not_a_stack_trace(self):
         text = UNIX_LAUNCHER.read_text(encoding="utf-8")
         self.assertIn("python3", text)          # it looks for the Mac name first

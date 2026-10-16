@@ -52,6 +52,7 @@ class TestToolBlocksDoNotReachADeliverable(unittest.TestCase):
         self.assertEqual(strip_tool_blocks(text), "Draft follows.")
 
     def test_prose_is_left_alone(self):
+        text = "Northwind is the pricing layer for attention."
         self.assertEqual(strip_tool_blocks(text), text)
 
     def test_an_ordinary_code_fence_survives(self):

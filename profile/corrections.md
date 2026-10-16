@@ -11,5 +11,8 @@ Add a line like:
 Record corrections as: date, what was wrong, what is true, and the source. The
 memory-keeper agent proposes lines for this file; she has final say.
 
-_(Nothing recorded yet. Public-source profile compiled 2026-10-13 from a16z,
-Kauffman Fellows and her public social profiles.)_
+- **2026-10-16** — Five note lines about a private company unrelated to this
+  workspace were moved out of this file and out of the workspace's memory at the
+  owner's instruction. Nothing in this workspace references that company anywhere.
+  The originals are preserved outside the workspace, and git history holds this file
+  as it was before the move.

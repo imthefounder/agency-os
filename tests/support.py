@@ -61,10 +61,18 @@ from kernel.orchestrator import Agency  # noqa: E402
 def make_root(with_data=True):
     """A temp copy of the data folders (agents/profile/skills) plus config."""
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="agency-test-"))
+    # `.setup.json` and `*.local.md` are this machine's own wizard state, not
+    # shipped data - both are gitignored, so a fresh clone has neither. Copying
+    # them in made the wizard tests assert that whoever runs them has never used
+    # their own tool: finish the welcome screen once and
+    # `test_finishing_is_what_stops_it_appearing_again` failed on every later
+    # run, while `test_the_form_opens_pre_filled_from_the_folder` would fail the
+    # first time an answer was edited. The temp workspace arrives unfinished.
+    local_state = shutil.ignore_patterns(".setup.json", "*.local.md")
     for folder in ("agents", "profile", "skills", "web"):
         source = ROOT / folder
         if with_data and source.exists():
-            shutil.copytree(source, tmp / folder)
+            shutil.copytree(source, tmp / folder, ignore=local_state)
     (tmp / "outbox").mkdir(exist_ok=True)
     return tmp
 

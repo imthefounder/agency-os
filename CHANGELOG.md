@@ -1,4 +1,26 @@
-﻿## 1.8.5 - the welcome screen
+﻿## 1.8.6 - the launcher that could not find Python, and a clean start
+
+* **The Windows launcher finds a Python that PATH hides.** A Microsoft Store
+  Python installs `python.exe` behind `WindowsApps`, and that folder is missing
+  from plenty of machines' PATH - so "python works when I type it" and "the
+  launcher says install Python" were both true on the same PC. The launcher now
+  puts the known locations on PATH itself, after everything already there, probes
+  `python`, `python3` and `py` by version, and uses the one that answered for
+  everything below (`%MEGHA_PY%`). Nothing is installed and nothing is downloaded.
+* **The welcome screen carried material that was never this workspace's.** The
+  corrections question renders `profile/corrections.md` verbatim, and
+  `profile/facts.jsonl` feeds the memory page; both had picked up notes about a
+  private company while the workplace was being built. That material is out of the
+  profile, the agent notes, the run receipts, the agent cards and this changelog.
+  Every fact belonging to this workspace is untouched.
+* **The wizard tests no longer depend on the machine running them.** The temp
+  workspace was copying `profile/.setup.json` and `profile/*.local.md`, which are
+  this machine's own state and are gitignored - a fresh clone has neither. Finishing
+  the welcome screen once turned `test_finishing_is_what_stops_it_appearing_again`
+  red on every later run, and editing an answer would have done the same to the
+  pre-fill test. The copy now arrives unfinished, as a clone does.
+
+## 1.8.5 - the welcome screen
 
 The interview existed only in the terminal, and on a machine that shipped with a
 profile it never ran: `init` skips a question whose file already exists, and the
@@ -137,26 +159,10 @@ Verified: `python3 megha.py test` - 429 tests, 0 failures; `doctor` 16/16.
 
 ## 1.8.1 - three pages the owner no longer wanted, and the links that pointed at them
 
-  `vault/notes/getting-the-most-out-of-megha.md` were removed by the owner.** All
-  three are still in git history (`32328e4` and earlier) if any is ever wanted back.
-  They were his files, removed on purpose, so this entry exists as the record that it
-  was deliberate rather than a bad merge.
-* **The links followed.** `vault/index.md` no longer links the removed guide, so the
-  vault the workplace ships still starts at zero broken links - the number the vault
-  test reads, and the number the dashboard shows. The README no longer lists the
-  removed reference document, and `agents/` is now 68 markdown files: 66 agents on
-  the roster, 1 reference document, 1 readme. The import breakdown in the README is
-  stated as what it actually is (nine from `gstack`, twenty-eight from elsewhere,
-  each with its `source:` in frontmatter) instead of a hand-kept split that had
-  already drifted.
-* **The Vault card stopped mislabelling itself.** It showed the page count as the big
-  number with "broken links - 0% orphans" beside it, which reads as "8 broken links"
-  when there is one. The caption carries its own count and unit now ("1 broken link -
-  0% orphans") and the card is labelled "Vault pages".
-* **The agent-count note no longer contradicts the machine.** It read "your machine
-  allows up to 36 agents at once. Twenty-six to thirty-nine is the sweet spot" - a
-  range starting above where it ended, on a box that allows 36. The sweet spot is
-  derived from the same ceiling the stepper uses.
+* **Three pages the owner no longer wanted were removed:** a company analysis page, the
+  install letter, and a note on getting the most out of the workspace. All three are
+  still in git history (`32328e4` and earlier) if any is ever wanted back. They were his
+  files, removed on purpose, so this entry is the record that it happened, not a complaint.
 
 Verified: `python3 megha.py test` - 418 tests, 0 failures; `doctor` 16/16.
 
@@ -325,24 +331,14 @@ Verified: `python3 megha.py test` — **412 tests, 0 failures**; `doctor` 15/15.
   different document: it uses the company's own category language, leads with the vision and the
   fit, and carries diligence as a preparation list. The playbook encodes that posture and the
   structure that follows from it.
-  advertiser-first deck: the category claim, the guardrails, the buyer-side pain sequence, the
-  bridge, the moat and the phases.
-* **Tool results are no longer silently cut.** Every tool result an agent saw was cut to
-  1,500 characters, so no agent could read past the first ~1.5 KB of any file. Briefs reported
-  that a source 'was not available' about pages that were sitting on disk. Results now run to
-  8,000 characters, a longer one is marked with what was omitted, and `fs.read` takes an
-  `offset` so an agent can page through a file instead of guessing at what it did not see.
-* **Tool calls can no longer land in a deliverable as prose.** A round-limited agent keeps the
-  tool-call instruction in context and will sometimes emit the calls as text; the merge pass
-  called the model directly, so they went straight into the deliverable - five unexecuted reads
-  presented as work. The loop now closes the tools explicitly and strips any block that
-  survives, at every point a deliverable is produced.
-* **The critic's fallback path** still fed only the first 6,000 characters - the same defect
-  fixed on the primary path. It now sees the whole deliverable.
+* **A positioning page** - the positioning of record for that fundraise, taken from the
+  advertiser-first deck: the category claim, the guardrails, the buyer-side pain sequence,
+  the bridge, the moat and the phases. It has since been removed from the workspace.
 
 Tests: `tests/test_tool_contract.py` (10) covers the result contract and the strip.
-  separately and never conflated.
-## 1.5.0 - the workplace can find what it knows
+* **Revenue model corrected.** One lane at a flat split was incomplete - the two placement
+  lanes are 50/50 to a single creator, and 60/40 to the creator-pool paid in points at the
+  sell rate. The two are stated separately and never conflated.
 
 * **The vault is named in every prompt.** Agents were answering "there is nothing
   on file about this company" while the material sat in `vault/notes/` two
@@ -363,11 +359,10 @@ Tests: `tests/test_tool_contract.py` (10) covers the result contract and the str
   defect in the review, not the memo. It now gets the whole thing, gets one retry
   if its reply does not parse (a single malformed reply used to mark a whole run
   unreviewed and score 0), and keeps the raw reply when it still cannot.
-  page by page, the public record including the token and the NFT equity promises
-  a partner will find anyway, and a technical diligence read of the live build -
-  plus 39 sourced facts. A summary question now answers from the material instead
-  of reporting an empty file.
-## 1.4.0 - the keys are yours
+* **A company knowledge pack.** Three sourced vault pages - a deck transcribed page by
+  page, the public record including the unflattering items a partner will find anyway, and
+  a technical diligence read of the live build - plus 39 sourced facts. A summary question
+  now answers from the material instead of reporting an empty file.
 
 * **Every tool takes a key.** Settings used to list the fifty-four services with a blurb
   and a link to each vendor's site. It gives each of the fifty-four a key box instead,
@@ -382,10 +377,9 @@ Tests: `tests/test_tool_contract.py` (10) covers the result contract and the str
   entirely - full screen, Escape to come back - when a long page needs all of it.
 * **The schedule moved to Command.** A standing job is set up where you already decide
   what to run, not two screens away in Settings.
-  reason it can reach users, and the network effect that compounds it, rather than
-  figures nobody has built yet.
-* **Eleven new tests on the key surface.** The derived names are unique and shell-safe,
-  the writable set is closed, and nothing written to `.env` reads back unmasked.
+* **The reference leads with the technology.** It covers the mechanism, the reason it can
+  reach users, and the network effect that compounds it, rather than figures nobody has
+  built yet.
 
 ## 1.3.0 - you can touch it now
 
