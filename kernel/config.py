@@ -147,6 +147,9 @@ class Config:
         "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "SMTP_HOST", "SMTP_PORT",
         "SMTP_USER", "SMTP_PASS", "SMTP_FROM", "IMAP_HOST", "IMAP_PORT", "IMAP_USER",
         "IMAP_PASS", "SLACK_WEBHOOK_URL", "CALENDAR_FILE", "MAILBOX_FILE",
+        # QuickBooks needs four values, not one key: the app pair, the company,
+        # and the grant. kernel/quickbooks.py owns all four.
+        "QB_CLIENT_ID", "QB_CLIENT_SECRET", "QB_REALM_ID", "QB_REFRESH_TOKEN",
     )
 
     def env_writable(self, name):

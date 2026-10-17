@@ -1,4 +1,24 @@
-﻿## 1.8.6 - the launcher that could not find Python, and a clean start
+﻿## 1.8.7 - QuickBooks, with the four values it actually needs
+
+* **A QuickBooks card in Settings.** Intuit does not issue "an API key": a QuickBooks
+  Online app has a client id and secret, a realm (company) id, and a refresh token.
+  A single key box would have been a comforting lie, so the card takes all four, writes
+  them to `.env` on this machine and only ever reads them back masked.
+* **Test connection is a real check.** It exchanges the refresh token at Intuit's token
+  endpoint and reports what came back. With credentials missing it says which, rather
+  than claiming a connection that has never been made.
+* **The Services key box is not dead.** The catalogue already listed QuickBooks with a
+  single key field; that box now writes the refresh token and the card reads either
+  name, so pasting in either place does something.
+* **`skills/quickbooks-bookkeeping.md`** - what the connected lane is for: matching
+  receipts to transactions, a sales-tax working paper, the month-end checklist, and the
+  rule that nothing is posted to the books without the approval gate.
+* `tests/test_quickbooks.py` (6): state, masked reads, unknown-name refusal, the dash
+  that clears, and a missing-credentials test that never touches the network.
+
+Verified: 468 tests OK (1 skipped); doctor 16/16.
+
+## 1.8.6 - the launcher that could not find Python, and a clean start
 
 * **The Windows launcher finds a Python that PATH hides.** A Microsoft Store
   Python installs `python.exe` behind `WindowsApps`, and that folder is missing

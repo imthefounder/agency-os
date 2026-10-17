@@ -666,8 +666,87 @@
     });
   }
 
+
+  /* ---- 9b. QUICKBOOKS: four credentials and a real connection test ---- */
+  function quickbooksPanel() {
+    var rows = [
+      ["QB_CLIENT_ID", "Client ID", "from the Intuit developer app"],
+      ["QB_CLIENT_SECRET", "Client Secret", "from the same app"],
+      ["QB_REALM_ID", "Realm ID (Company ID)", "the company, not the app"],
+      ["QB_REFRESH_TOKEN", "Refresh Token", "the grant that says this app may act for it"]
+    ].map(function (row) {
+      return '<label class="mx-qb-row"><span>' + row[1] + '</span>' +
+        '<input id="qb-' + row[0] + '" class="mx-key" type="password" autocomplete="off" ' +
+        'spellcheck="false" placeholder="' + row[2] + '"></label>';
+    }).join("");
+    return '<section class="panel mx-wide" id="mx-qb"><header><h3>QuickBooks</h3>' +
+      '<span class="right faint" id="qb-state">checking\u2026</span></header><div class="body">' +
+      '<p class="sub mx-pad">Reading invoices, expenses and receipts needs four values from the ' +
+      'Intuit app, not one key: the client pair, the company (realm) id, and a refresh token. ' +
+      'They are written to <span class="mono">.env</span> on this machine and never to the ' +
+      'repository, and they are only ever read back masked. Tax and filing work is prepared for ' +
+      'approval \u2014 nothing is posted to QuickBooks without it.</p>' +
+      rows +
+      '<div class="mx-qb-actions"><button class="mx-save primary sm" id="qb-save">Save</button>' +
+      '<button class="mx-save sm" id="qb-test">Test connection</button>' +
+      '<span class="faint" id="qb-note"></span></div></div></section>';
+  }
+
+  function wireQuickbooks(root) {
+    var box = root.querySelector("#mx-qb");
+    if (!box) return;
+    var ids = ["QB_CLIENT_ID", "QB_CLIENT_SECRET", "QB_REALM_ID", "QB_REFRESH_TOKEN"];
+    function paint(state) {
+      var st = box.querySelector("#qb-state"), note = box.querySelector("#qb-note");
+      if (!state) { st.textContent = "unavailable"; return; }
+      var set = ids.filter(function (id) {
+        return (state.fields && state.fields[id] && state.fields[id].set);
+      }).length;
+      st.textContent = state.ready ? "4 of 4 set" : set + " of 4 set";
+      st.className = "right " + (state.ready ? "on" : "faint");
+      ids.forEach(function (id) {
+        var el = box.querySelector("#qb-" + id), f = (state.fields || {})[id];
+        if (el && f && f.set) el.placeholder = f.masked || "set";
+      });
+      if (state.ready && !(note.textContent || "").trim()) {
+        note.textContent = "Ready. Use Test connection to have Intuit confirm it.";
+      }
+    }
+    j("/api/quickbooks").then(paint);
+    box.querySelector("#qb-save").onclick = function () {
+      var fields = {};
+      ids.forEach(function (id) {
+        var el = box.querySelector("#qb-" + id);
+        if (el && (el.value || "").trim()) fields[id] = el.value.trim();
+      });
+      if (!Object.keys(fields).length) {
+        box.querySelector("#qb-note").textContent = "Nothing to save yet.";
+        return;
+      }
+      pj("/api/quickbooks", { fields: fields }).then(function (r) {
+        box.querySelector("#qb-note").textContent = r && r.ok
+          ? "Saved to .env: " + (r.written || []).join(", ") : "Refused: " + JSON.stringify(r);
+        ids.forEach(function (id) {
+          var el = box.querySelector("#qb-" + id); if (el) el.value = "";
+        });
+        if (r && r.state) paint(r.state);
+      });
+    };
+    box.querySelector("#qb-test").onclick = function () {
+      var note = box.querySelector("#qb-note");
+      note.textContent = "Asking Intuit\u2026";
+      pj("/api/quickbooks/test", {}).then(function (r) {
+        note.textContent = r && r.ok
+          ? "Intuit issued an access token for realm " + (r.realm || "?") + "."
+          : "Not connected: " + ((r && (r.reason || r.detail)) || "unknown");
+      });
+    };
+  }
+
   function settingsExtras(root) {
     if (root.querySelector("#mx-services")) return;
+    root.insertAdjacentHTML("beforeend", quickbooksPanel());
+    try { wireQuickbooks(root); } catch (e) { /* a broken card must not take Settings down */ }
     var html = servicesPanel();
     root.insertAdjacentHTML("beforeend", html);
     j("/api/services").then(function (d) {

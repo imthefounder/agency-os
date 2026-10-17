@@ -248,7 +248,10 @@ SERVICES = [
         "category": "CRM & pipeline",
         "what": "The large enterprise CRM, used by funds with a formal pipeline process and reporting to LPs.",
         "why": "Sourcing numbers that go into a fundraise almost always come from here, so the export has to be repeatable.",
-        "connect": "export a report to CSV and drop it in inbox/",
+        "connect": "paste the four Intuit values in Settings > QuickBooks (client id, "
+                   "client secret, realm id, refresh token) - the key box here takes the "
+                   "refresh token if that is the only one you have. With no connection, "
+                   "export a report to CSV and drop it in inbox/",
         "docs": "https://www.salesforce.com",
     },
     {
@@ -332,7 +335,10 @@ SERVICES = [
         "category": "Finance",
         "what": "Accounting software that holds the books, the expense categories and, often, the management accounts.",
         "why": "Fund reporting and portfolio reviews both come back to numbers that have to agree with the books eventually.",
-        "connect": "export a report to CSV and drop it in inbox/",
+        "connect": "paste the four Intuit values in Settings > QuickBooks (client id, "
+                   "client secret, realm id, refresh token) - the key box here takes the "
+                   "refresh token if that is the only one you have. With no connection, "
+                   "export a report to CSV and drop it in inbox/",
         "docs": "https://quickbooks.intuit.com",
     },
     {

@@ -465,6 +465,9 @@ def make_handler(config, runner, web_dir):
                 report["state"] = state
                 report["why"] = why
                 return self._json(report)
+            if path == "/api/quickbooks":
+                from . import quickbooks
+                return self._json(quickbooks.state(config))
             if path == "/api/services":
                 from .services import catalog, env_name, env_names
                 from .config import mask_secret
@@ -538,6 +541,18 @@ def make_handler(config, runner, web_dir):
                 return self._file_write(config, body)
             if path == "/api/archive":
                 return self._archive(config, body)
+            if path == "/api/quickbooks":
+                from . import quickbooks
+                values = body.get("fields")
+                if values is not None and not isinstance(values, dict):
+                    return self._json({"error": "fields must be an object"}, 400)
+                out = quickbooks.save(config, values or {})
+                if not out.get("ok"):
+                    return self._json(out, 400)
+                return self._json(out)
+            if path == "/api/quickbooks/test":
+                from . import quickbooks
+                return self._json(quickbooks.test(config))
             if path == "/api/service_key":
                 from .services import SERVICES, env_name
                 from .config import mask_secret
