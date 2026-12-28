@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import pathlib
 import shutil
 import unittest
@@ -61,7 +62,10 @@ class TestClaim(unittest.TestCase):
     # ---- the replacement itself ------------------------------------------
 
     def test_fresh_archives_the_sample_and_writes_yours_in_its_place(self):
-        code, text = run_cli("init", "--fresh", "--yes", root=self.root)
+        answers = self.root / "myanswers.json"
+        answers.write_text(json.dumps(ANSWERS), encoding="utf-8")
+        code, text = run_cli("init", "--fresh", "--yes", "--answers", str(answers),
+                             root=self.root)
         self.assertEqual(code, 0, text)
         self.assertFalse(onboarding.needs_claim(self.root))
         self.assertTrue((self.profile / onboarding.OWNER_MARKER).exists())
@@ -105,14 +109,28 @@ class TestClaim(unittest.TestCase):
     # ---- the launchers' flag ---------------------------------------------
 
     def test_if_needed_is_a_no_op_after_the_first_claim(self):
-        code, text = run_cli("init", "--fresh", "--if-needed", "--yes", root=self.root)
+        answers = self.root / "myanswers.json"
+        answers.write_text(json.dumps(ANSWERS), encoding="utf-8")
+        code, text = run_cli("init", "--fresh", "--if-needed", "--yes",
+                             "--answers", str(answers), root=self.root)
         self.assertEqual(code, 0, text)
         archived = list((self.root / "archive").glob("profile-shipped-*"))
         self.assertEqual(len(archived), 1)
-        code, text = run_cli("init", "--fresh", "--if-needed", "--yes", root=self.root)
+        code, text = run_cli("init", "--fresh", "--if-needed", "--yes",
+                             "--answers", str(answers), root=self.root)
         self.assertEqual(code, 0)
         self.assertEqual(text.strip(), "", "the second start must stay quiet")
         self.assertEqual(len(list((self.root / "archive").glob("profile-shipped-*"))), 1)
+
+    def test_skipping_every_question_changes_nothing(self):
+        code, text = run_cli("init", "--fresh", "--yes", root=self.root)
+        self.assertEqual(code, 0, text)
+        self.assertIn("no answers", text)
+        self.assertFalse((self.root / "archive").exists()
+                         and list((self.root / "archive").glob("profile-shipped-*")))
+        self.assertIn("Holston-Alexander",
+                      (self.profile / "self.md").read_text(encoding="utf-8"))
+        self.assertTrue(onboarding.needs_claim(self.root))
 
     # ---- memory reads one file per key -----------------------------------
 

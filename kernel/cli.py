@@ -138,6 +138,10 @@ def cmd_init(args):
         print()
     result = run_init(root, interactive=not args.yes, answers=answers,
                       force=args.force, fresh=fresh)
+    if result.get("skipped_all"):
+        ui.warn("no answers given - the sample profile was left in place. "
+                "Run `megha.py init --fresh` again when you are ready.")
+        return 0
     ui.ok("onboarding complete: %s profile file(s), %s fact(s) recorded"
           % (len(result["profile_files"]), result["facts_added"]))
     if result.get("archived"):

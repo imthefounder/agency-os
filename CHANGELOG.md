@@ -18,6 +18,9 @@
 * **Memory stops double-reading an overridden file.** When `profile/<key>.local.md`
   exists, `profile/<key>.md` is skipped, so the wizard's edits outrank the shipped
   text instead of sharing the prompt with it.
+* **Skipping every question changes nothing.** Pressing enter through the whole
+  fresh interview used to leave a blank profile and the sample in archive/; now it
+  leaves the folder exactly as it was and the next start asks again.
 * `tests/test_claim.py`: the archive is moved not deleted, the sample facts leave the
   prompt, `--if-needed` is a no-op the second time, and memory reads one file per key.
 

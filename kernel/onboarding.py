@@ -196,11 +196,6 @@ def run_init(root, interactive=True, answers=None, force=False, fresh=False):
     profile = root / "profile"
     profile.mkdir(parents=True, exist_ok=True)
     archived = ""
-    if fresh:
-        # The answers have to belong to the person, not sit beside the sample:
-        # memory injects every profile/*.md, so a sample left in place keeps
-        # steering every answer. Move it to archive/ (never delete) first.
-        archived = _archive_shipped_profile(root, profile)
     collected = {}
     for key, question, default in QUESTIONS:
         if fresh:
@@ -210,6 +205,18 @@ def run_init(root, interactive=True, answers=None, force=False, fresh=False):
         else:
             collected[key] = _ask(question, default, interactive=interactive,
                                   answers=answers, key=key)
+
+    if fresh and not any((collected.get(key) or "").strip() for key in collected):
+        # Every question was skipped. Archiving the sample now would leave a
+        # workplace that knows nothing, and the person would think it broke.
+        # Nothing changes; the next start asks again.
+        return {"profile_files": [], "facts_added": 0,
+                "questions": len(QUESTIONS), "archived": "", "skipped_all": True}
+    if fresh:
+        # The answers have to belong to the person, not sit beside the sample:
+        # memory injects every profile/*.md, so a sample left in place keeps
+        # steering every answer. Move it to archive/ (never delete) first.
+        archived = _archive_shipped_profile(root, profile)
 
     stamp = time.strftime("%Y-%m-%d %H:%M:%S")
     written = []
