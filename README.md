@@ -55,6 +55,32 @@ or replace it — your version is saved beside the original, never over it), ask
 one model key, and says where everything lives. Skip any of it; the **Welcome** tab
 brings it back.
 
+### Make it yours: replace the sample profile
+
+The folder ships with a sample profile — one real person's job — so the first demo
+is not blank. Every agent call carries that profile, so it is not yours until you
+replace it. The launchers ask the eight questions on the first run and move the
+sample to `archive/profile-shipped-<date>/` (moved, never deleted).
+
+Do it in a terminal, any time:
+
+```bash
+python3 megha.py init --fresh      # archive the sample, interview you, write your profile
+python3 megha.py memory show       # read back what every agent now knows about you
+```
+
+- `--fresh` moves `profile/self.md`, `world.md`, `voice.md`, `goals.md`,
+  `network.md`, `rules.md`, `corrections.md` and `facts.jsonl` to
+  `archive/profile-shipped-<date>/` and writes yours in their place. Press enter
+  to skip a question; edit any `profile/*.md` file by hand later.
+- `--if-needed` (what the two double-click launchers pass) does nothing unless the
+  sample is still unclaimed, so it never asks twice.
+- No `--fresh`: `init` leaves the shipped files alone and writes your answers to
+  `profile/<name>.local.md`, which memory reads instead of the shipped twin.
+
+Nothing is lost either way: the sample stays in `archive/` and your own answers are
+plain markdown you can open in any editor.
+
 If macOS offers to install Xcode command line tools while it starts, you do not need
 them — that is 2 GB for a Python that macOS stopped shipping. The launcher skips
 Apple's stub and downloads a small private Python into the folder instead. Say no to
@@ -145,6 +171,8 @@ Every command below is real and tested.
 | `python3 agency.py` | Welcome screen and the roster at a glance |
 | `python3 megha.py demo` | The full workplace end to end, offline |
 | `python3 megha.py init` | The interview: writes your profile, goals, voice, rules |
+| `python3 megha.py init --fresh` | Archive the shipped sample profile, then write yours in its place |
+| `python3 megha.py init --fresh --if-needed` | The launchers' call: ask only while the sample is unclaimed |
 | `python3 megha.py doctor` | 16-point self-test: roster, sandbox, provider, memory, tests |
 | `python3 megha.py agents` | The workforce, grouped by sector |
 | `python3 megha.py hire NAME --role "..." --topics a,b` | Add an agent |

@@ -17,6 +17,7 @@ fi
 echo
 echo "  MegHA OS - starting your workplace..."
 echo
+"$PY" megha.py init --fresh --if-needed
 if ! "$PY" megha.py doctor; then
   echo
   echo "  The install check reported a problem above. Nothing was started."

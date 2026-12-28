@@ -21,6 +21,8 @@ profile/*.local.md
 profile/.setup.json
 runtime/
 archive/edits/
+archive/profile-shipped-*/
+profile/.owner.json
 
 # --- python ---
 __pycache__/

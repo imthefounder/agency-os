@@ -88,11 +88,10 @@ echo
 echo "  MegHA OS - starting your workplace..."
 echo
 
-if [ ! -f "profile/self.md" ]; then
-  echo "  First run: a few questions about you and your work, then your model keys."
-  echo
-  "$PY" megha.py init
-fi
+# The folder ships with a sample profile - somebody else's job. This asks the
+# eight questions and moves the sample to archive/ (never deleted); --if-needed
+# makes it a no-op after the first time, so it never asks twice.
+"$PY" megha.py init --fresh --if-needed
 
 if ! "$PY" megha.py doctor; then
   echo

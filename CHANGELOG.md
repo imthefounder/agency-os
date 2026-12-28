@@ -1,3 +1,26 @@
+﻿## 1.8.8 - the first run is yours, not the sample's
+
+* **`megha.py init --fresh` replaces the sample profile instead of sitting next to it.**
+  Every agent call carries `profile/*.md`, so a folder that ships a sample profile - a
+  real person's job - answered every prompt about somebody else even after `init` ran:
+  the interview wrote `self.local.md` and memory read both. `--fresh` moves
+  `self.md`, `world.md`, `voice.md`, `goals.md`, `network.md`, `rules.md`,
+  `corrections.md` and `facts.jsonl` to `archive/profile-shipped-<stamp>/` (moved,
+  never deleted), then interviews with *hints* instead of the sample's answers, and
+  writes yours in their place.
+* **`profile/.owner.json` marks the takeover**, and `profile/.sample.json` marks the
+  folder that still carries the sample. `init --fresh --if-needed` does nothing once
+  claimed, so a launcher can run it on every start.
+* **Both double-click launchers now ask on the first run.** They used to check for
+  `profile/self.md`, which ships in the repo, so the interview never ran for anybody.
+  Now `Start MegHA OS.bat` and `start-megha.command` run `init --fresh --if-needed`
+  before `doctor`: eight questions, the sample archived, then the dashboard.
+* **Memory stops double-reading an overridden file.** When `profile/<key>.local.md`
+  exists, `profile/<key>.md` is skipped, so the wizard's edits outrank the shipped
+  text instead of sharing the prompt with it.
+* `tests/test_claim.py`: the archive is moved not deleted, the sample facts leave the
+  prompt, `--if-needed` is a no-op the second time, and memory reads one file per key.
+
 ﻿## 1.8.7 - QuickBooks, with the four values it actually needs
 
 * **A QuickBooks card in Settings.** Intuit does not issue "an API key": a QuickBooks

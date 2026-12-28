@@ -1,0 +1,6 @@
+{
+  "kind": "sample-profile",
+  "shipped": "2026-10-13",
+  "note": "This profile describes a real person's job so the first demo is not blank. Every agent call carries it, so it is a sample, not yours. Replace it: `python3 megha.py init --fresh` (the double-click launchers run this for you on the first start). The sample is moved to archive/, never deleted.",
+  "claim_with": "python3 megha.py init --fresh"
+}

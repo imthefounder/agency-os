@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+import shutil
 import time
 
 QUESTIONS = [
@@ -51,6 +52,64 @@ TITLES = {
     "hopes": "What this workplace should take off her plate",
     "corrections": "Corrections — what to stop doing",
 }
+
+
+#: What to type, when there is no sample answer to fall back on. A fresh
+#: interview shows these instead of somebody else's words.
+HINTS = {
+    "self": "e.g. Your Name — founder, one line on what you do and for whom.",
+    "world": "e.g. your city, your industry, your customers, the names everyone here should know.",
+    "voice": "e.g. plain and direct, short sentences, no corporate filler.",
+    "goals": "e.g. what must be true by the end of this quarter, three lines.",
+    "network": "e.g. the people, companies and groups that show up in most of your work.",
+    "rules": "e.g. never invent a fact; never send anything without my approval.",
+    "hopes": "e.g. the report I write every month, the follow-ups I never get to.",
+    "corrections": "optional — press enter to skip",
+}
+
+#: The folder ships with a sample profile so the first demo is not blank. Every
+#: agent call carries that profile, so until it is replaced every answer is
+#: about somebody else's job. These two markers keep that state honest on disk.
+SAMPLE_MARKER = ".sample.json"
+OWNER_MARKER = ".owner.json"
+
+#: Everything that belongs to the sample profile, and to nobody else.
+SAMPLE_FILES = ("self.md", "world.md", "voice.md", "goals.md", "network.md",
+                "rules.md", "corrections.md", "hopes.md", "facts.jsonl")
+
+
+def is_sample_profile(root):
+    """True while the shipped sample profile is still in the folder."""
+    return (pathlib.Path(root) / "profile" / SAMPLE_MARKER).exists()
+
+
+def is_claimed(root):
+    """True once somebody has replaced the sample with their own answers."""
+    return (pathlib.Path(root) / "profile" / OWNER_MARKER).exists()
+
+
+def needs_claim(root):
+    """True while the sample profile is still unclaimed - the launchers' question."""
+    return is_sample_profile(root) and not is_claimed(root)
+
+
+def _archive_shipped_profile(root, profile):
+    """Move the sample profile aside so a person's own answers can take its place.
+
+    Nothing is deleted: every sample file moves to archive/profile-shipped-<stamp>/
+    and stays readable there. Returns that folder, or "" if there was nothing to move.
+    """
+    dest = pathlib.Path(root) / "archive" / ("profile-shipped-%s" % time.strftime("%Y%m%d-%H%M%S"))
+    names = list(SAMPLE_FILES) + ["%s.local.md" % key for key in TITLES]
+    moved = 0
+    for name in names:
+        path = profile / name
+        if not path.exists():
+            continue
+        dest.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(path), str(dest / name))
+        moved += 1
+    return str(dest) if moved else ""
 
 
 def _doc(key, answer, stamp):
@@ -112,13 +171,19 @@ def _append_facts(facts_path, facts, stamp):
     return len(rows)
 
 
-def _ask(question, default, interactive=True, answers=None, key=None):
+def _ask(question, default, interactive=True, answers=None, key=None, hint=""):
     if answers and key and answers.get(key):
         return answers[key]
     if not interactive:
         return default
     print("\n" + question)
-    print("  [enter] to accept: %s" % default)
+    if hint:
+        # A fresh interview has no sample answer to fall back on: pressing enter
+        # would quietly import somebody else's words, so show what to type and
+        # let a blank line mean "skip this one".
+        print("  %s" % hint)
+    else:
+        print("  [enter] to accept: %s" % default)
     try:
         reply = input("  > ").strip()
     except (EOFError, KeyboardInterrupt):
@@ -126,14 +191,25 @@ def _ask(question, default, interactive=True, answers=None, key=None):
     return reply or default
 
 
-def run_init(root, interactive=True, answers=None, force=False):
+def run_init(root, interactive=True, answers=None, force=False, fresh=False):
     root = pathlib.Path(root)
     profile = root / "profile"
     profile.mkdir(parents=True, exist_ok=True)
+    archived = ""
+    if fresh:
+        # The answers have to belong to the person, not sit beside the sample:
+        # memory injects every profile/*.md, so a sample left in place keeps
+        # steering every answer. Move it to archive/ (never delete) first.
+        archived = _archive_shipped_profile(root, profile)
     collected = {}
     for key, question, default in QUESTIONS:
-        collected[key] = _ask(question, default, interactive=interactive,
-                              answers=answers, key=key)
+        if fresh:
+            collected[key] = _ask(question, "", interactive=interactive,
+                                  answers=answers, key=key,
+                                  hint=HINTS.get(key, ""))
+        else:
+            collected[key] = _ask(question, default, interactive=interactive,
+                                  answers=answers, key=key)
 
     stamp = time.strftime("%Y-%m-%d %H:%M:%S")
     written = []
@@ -154,8 +230,21 @@ def run_init(root, interactive=True, answers=None, force=False):
     facts_path = profile / "facts.jsonl"
     added = _append_facts(facts_path, facts, stamp)
     written.append(str(facts_path))
+    if fresh:
+        # The person has replaced the sample: say so on disk, so a launcher
+        # never asks again and the dashboard wizard knows the interview happened.
+        skipped = [key for key in collected if not collected.get(key)]
+        owner = profile / OWNER_MARKER
+        owner.write_text(json.dumps(
+            {"claimed_at": stamp, "fresh": True,
+             "answered": [key for key in collected if collected.get(key)],
+             "skipped": skipped, "replaced_sample_at": archived,
+             "questions": len(QUESTIONS)}, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8", newline="\n")
+        written.append(str(owner))
+        mark_setup_complete(root, skipped=skipped, stamp=stamp)
     return {"profile_files": written, "facts_added": added,
-            "questions": len(QUESTIONS)}
+            "questions": len(QUESTIONS), "archived": archived}
 
 
 # ---------------------------------------------------------------- the wizard

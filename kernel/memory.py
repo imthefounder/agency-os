@@ -49,6 +49,11 @@ class Memory(object):
         if not self.profile_dir.exists():
             return []
         docs = [p for p in sorted(self.profile_dir.glob("*.md"))]
+        # A `<key>.local.md` is the owner's answer to the same question as the
+        # shipped `<key>.md`. Reading both would give the sample an equal vote
+        # in every prompt, so the shipped twin steps aside once a local one exists.
+        local = set(p.stem[:-6] for p in docs if p.stem.endswith(".local"))
+        docs = [p for p in docs if p.stem not in local]
         def rank(path):
             stem = path.stem.lower()
             for idx, key in enumerate(PROFILE_ORDER):

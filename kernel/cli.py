@@ -118,14 +118,30 @@ def cmd_keys(args):
 
 
 def cmd_init(args):
-    from .onboarding import run_init
+    from .onboarding import needs_claim, run_init
+    root = root_of(args)
+    fresh = bool(getattr(args, "fresh", False))
+    if getattr(args, "if_needed", False):
+        # The launchers run this on every start: do nothing at all unless the
+        # shipped sample profile is still unclaimed.
+        fresh = True
+        if not needs_claim(root):
+            return 0
     answers = None
     if args.answers:
         answers = json.loads(pathlib.Path(args.answers).read_text(encoding="utf-8"))
-    result = run_init(root_of(args), interactive=not args.yes, answers=answers,
-                      force=args.force)
+    if fresh:
+        print()
+        print("  Make it yours: eight questions replace the sample profile that")
+        print("  came in the folder. Your answers are written to profile/*.md; the")
+        print("  sample is moved to archive/, never deleted.")
+        print()
+    result = run_init(root, interactive=not args.yes, answers=answers,
+                      force=args.force, fresh=fresh)
     ui.ok("onboarding complete: %s profile file(s), %s fact(s) recorded"
           % (len(result["profile_files"]), result["facts_added"]))
+    if result.get("archived"):
+        ui.bullet("sample profile moved to %s (nothing deleted)" % result["archived"])
     for path in result["profile_files"]:
         ui.bullet(path)
     config = Config(root_of(args))
@@ -1004,10 +1020,15 @@ def build_parser():
     parser.add_argument("--version", action="version", version="MegHA OS " + VERSION)
     sub = parser.add_subparsers(dest="command")
 
-    p = sub.add_parser("init", help="interview + write her profile")
+    p = sub.add_parser("init", help="interview + write your profile")
     p.add_argument("--yes", action="store_true", help="accept every default")
     p.add_argument("--answers", help="JSON file of answers")
-    p.add_argument("--force", action="store_true")
+    p.add_argument("--force", action="store_true",
+                   help="overwrite the files that are already there")
+    p.add_argument("--fresh", action="store_true",
+                   help="archive the shipped sample profile and build yours from your answers")
+    p.add_argument("--if-needed", dest="if_needed", action="store_true",
+                   help="only run while the sample profile is still unclaimed (launchers)")
     p.set_defaults(func=cmd_init)
 
     p = sub.add_parser("doctor", help="self-check the whole install")

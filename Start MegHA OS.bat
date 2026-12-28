@@ -49,11 +49,10 @@ echo.
 echo   MegHA OS - starting your workplace...
 echo.
 
-if not exist "profile\self.md" (
-  echo   First run: a few questions about you and your work, then your model keys.
-  echo.
-  "%MEGHA_PY%" megha.py init
-)
+REM The folder ships with a sample profile - somebody else's job. This replaces it
+REM with your answers and moves the sample to archive\ (never deleted). --if-needed
+REM makes it a no-op after the first time, so it never asks twice.
+"%MEGHA_PY%" megha.py init --fresh --if-needed
 
 "%MEGHA_PY%" megha.py doctor
 if errorlevel 1 (

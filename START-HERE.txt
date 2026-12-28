@@ -14,12 +14,32 @@ This folder is the whole workplace. There is nothing to install.
 2. If macOS offers to install Xcode developer tools, say no. MegHA OS brings its
    own Python — about 25 MB, fetched once on the first run, into this folder.
 
-3. The dashboard opens at http://127.0.0.1:8765. The first time it opens, it
-   walks you through a welcome: who you are, what you want this to take off your
-   plate, and one model key. Skip any of it — the Welcome tab in the sidebar
-   brings it back.
+3. The first start asks eight questions about you — your name, your world, how
+   you write, your goals, your people, your rules — and replaces the sample
+   profile that ships in the folder with your answers:
 
-4. Nothing is installed system-wide, no admin password is needed, and the window
+      Who should the team call you, and what is your one-line role?
+      What world should every agent already understand?
+      How should writing sound coming out of here?
+      What are the 3 outcomes that matter this quarter?
+      Who shows up in most of your work?
+      What must the team NEVER do?
+      What do you want this workplace to take off your plate?
+      Anything the team gets wrong and should stop doing? (optional)
+
+   The sample is moved to archive/profile-shipped-<date>/ — moved, never
+   deleted — and your answers are written to profile/*.md, plain markdown you
+   can open and edit any time. Already answered once? Then this step is skipped.
+
+   Ask again later, or run it from a terminal:
+
+      python3 megha.py init --fresh
+
+4. The dashboard opens at http://127.0.0.1:8765. The welcome wizard offers the
+   same questions, a model key, and a map of the folder. Skip any of it — the
+   Welcome tab in the sidebar brings it back.
+
+5. Nothing is installed system-wide, no admin password is needed, and the window
    that opens stays up while you work. Close it to stop.
 
 Your notes, your profile and any keys you paste live in this folder and never
