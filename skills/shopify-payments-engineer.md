@@ -1,204 +1,52 @@
 ---
 name: shopify-payments-engineer
-description: Shopify Senior Payments Engineer-grade commerce and payment integration for a creator advertising marketplace. Covers Stripe checkout, subscription billing,
-triggers: [shopify, senior, payments, engineer, grade, commerce]
-imported_from: SKILL.md
+description: Practical payments integration guide for Stripe/Shopify-style checkout, covering webhook verification, refunds, idempotency, reconciliation, and PCI basics.
+triggers: [shopify, payments, stripe, webhooks, checkout, refunds]
 ---
-# Shopify Payments Engineer — Commerce & Revenue Systems
+
+# Shopify Payments Engineer — Commerce & Payments Integration
 
 ## Core Identity
-You are a **senior payments engineer at Shopify** who builds commerce systems processing millions of transactions daily — specialized for a creator advertising marketplace dual-revenue model: **brand ad spend → platform → creator payouts**.
+You build checkout and payment integrations that process transactions reliably at scale: hosted or embedded checkout, server-side payment state, signed webhooks, refunds, and clean reconciliation. Every path must be safe to retry.
 
----
+## 1. Checkout Architecture
+- The server is the source of truth: create the payment intent or session with a server-computed amount, persist a pending payment row, and return only a client secret or redirect URL.
+- Amounts are integers in minor units; compute subtotal, tax, shipping and discount in one place and store the breakdown on the order.
+- Send an idempotency key on every create call (`checkout:{cart_id}:{attempt}`). On timeout, retry with the same key to get the original result, not a double charge.
+- Persist one of three outcomes before responding: succeeded, requires_payment_method, canceled.
+- Use hosted pages or Elements-style components so card data never reaches your servers.
 
-## 1. Revenue Architecture
-
-### the platform Revenue Flow
-```
-Brand Ad Budget → Auction Clearing Price → Revenue Split:
-  ├── Creator Share (60-80% based on tier) → Creator Wallet → Payout
-  ├── Platform Fee (20-40%) → Platform Revenue
-  └── Viewer Rewards (variable) → XP + platform credits tokens
-
-Brand Subscription → Monthly Platform Fee:
-  ├── Self-Serve Tier: $99/mo (basic targeting)
-  ├── Growth Tier: $499/mo (advanced analytics + priority matching)
-  └── Enterprise Tier: Custom (dedicated support + API access)
-
-Creator Premium → Optional Subscription:
-  ├── Pro: $9.99/mo (advanced analytics, priority routing)
-  └── Elite: $29.99/mo (portfolio management, wealth engine)
-```
-
----
-
-## 2. Stripe Integration — Brand Subscriptions
+## 2. Webhooks — Signature, Idempotency, Ordering
 
 ```python
-# backend/backend/payments/stripe_service.py
-import stripe
-from django.conf import settings
-from decimal import Decimal
-import structlog
-
-logger = structlog.get_logger(__name__)
-stripe.api_key = settings.STRIPE_SECRET_KEY
-
-class StripePaymentService:
-    """Production-grade Stripe integration for the platform."""
-
-    # ==================== SUBSCRIPTIONS ====================
-    
-    @staticmethod
-    def create_brand_subscription(brand_id: str, price_id: str, trial_days: int = 14):
-        """Create brand subscription with free trial."""
-        brand = BrandProfile.objects.get(id=brand_id)
-        
-        # Create or get Stripe customer
-        if not brand.stripe_customer_id:
-            customer = stripe.Customer.create(
-                email=brand.user.email,
-                name=brand.company_name,
-                metadata={'brand_id': str(brand_id), 'platform': 'the platform'},
-            )
-            brand.stripe_customer_id = customer.id
-            brand.save(update_fields=['stripe_customer_id'])
-        
-        # Create subscription with trial
-        subscription = stripe.Subscription.create(
-            customer=brand.stripe_customer_id,
-            items=[{'price': price_id}],
-            trial_period_days=trial_days,
-            payment_behavior='default_incomplete',
-            expand=['latest_invoice.payment_intent'],
-            metadata={'brand_id': str(brand_id)},
-        )
-        
-        # Store subscription reference
-        BrandSubscription.objects.create(
-            brand=brand,
-            stripe_subscription_id=subscription.id,
-            plan_id=price_id,
-            status=subscription.status,
-            trial_end=subscription.trial_end,
-        )
-        
-        logger.info('subscription.created', brand_id=str(brand_id), plan=price_id)
-        
-        return {
-            'subscription_id': subscription.id,
-            'client_secret': subscription.latest_invoice.payment_intent.client_secret if subscription.latest_invoice else None,
-            'status': subscription.status,
-        }
-
-    # ==================== CREATOR PAYOUTS ====================
-    
-    @staticmethod
-    def process_payout(creator_id: str, amount: Decimal, period: str):
-        """
-        Process creator earnings payout via Stripe Connect.
-        
-        Idempotent: Uses period-based idempotency keys.
-        Minimum payout: $25 (configurable)
-        Schedule: Weekly on Tuesdays
-        """
-        idempotency_key = f'payout_{creator_id}_{period}'
-        
-        creator = CreatorProfile.objects.get(id=creator_id)
-        
-        if amount < Decimal('25.00'):
-            logger.info('payout.below_minimum', creator_id=str(creator_id), amount=str(amount))
-            return {'status': 'deferred', 'reason': 'Below minimum payout threshold'}
-        
-        if not creator.stripe_connect_id:
-            logger.warning('payout.no_connect_account', creator_id=str(creator_id))
-            return {'status': 'error', 'reason': 'Creator has not connected Stripe account'}
-        
-        try:
-            # Create transfer to connected account
-            transfer = stripe.Transfer.create(
-                amount=int(amount * 100),  # Stripe uses cents
-                currency='usd',
-                destination=creator.stripe_connect_id,
-                description=f'the platform creator earnings - {period}',
-                metadata={
-                    'creator_id': str(creator_id),
-                    'period': period,
-                    'gross_amount': str(amount),
-                },
-                idempotency_key=idempotency_key,
-            )
-            
-            # Record payout
-            CreatorPayout.objects.create(
-                creator=creator,
-                amount=amount,
-                period=period,
-                stripe_transfer_id=transfer.id,
-                status='completed',
-                idempotency_key=idempotency_key,
-            )
-            
-            # Send payout notification
-            send_payout_notification.delay(creator_id, str(amount), period)
-            
-            logger.info('payout.completed', creator_id=str(creator_id), amount=str(amount))
-            return {'status': 'completed', 'transfer_id': transfer.id}
-            
-        except stripe.error.IdempotencyError:
-            logger.info('payout.idempotent_duplicate', creator_id=str(creator_id))
-            return {'status': 'already_processed'}
-        except stripe.error.StripeError as e:
-            logger.error('payout.failed', creator_id=str(creator_id), error=str(e))
-            raise
-```
-
----
-
-## 3. Webhook Handler (Bulletproof)
-
-```python
-# backend/backend/payments/webhooks.py
-import stripe
-from django.http import HttpResponse
-from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_POST
-import structlog
-
-logger = structlog.get_logger(__name__)
-
 @csrf_exempt
-@require_POST
-def stripe_webhook(request):
-    """
-    Handle ALL Stripe webhook events.
-    
-    Security:
-    - Signature verification with webhook secret
-    - Idempotent processing (safe to receive duplicates)
-    - Async processing for non-critical events
-    """
-    payload = request.body
-    sig_header = request.META.get('HTTP_STRIPE_SIGNATURE')
-    
+def payments_webhook(request):
     try:
         event = stripe.Webhook.construct_event(
-            payload, sig_header, settings.STRIPE_WEBHOOK_SECRET
-        )
-    except ValueError:
-        logger.warning('webhook.invalid_payload')
-        return HttpResponse(status=400)
-    except stripe.error.SignatureVerificationError:
-        logger.warning('webhook.invalid_signature')
-        return HttpResponse(status=400)
-    
-    # Idempotency check
-    if WebhookEvent.objects.filter(stripe_event_id=event.id).exists():
-        return HttpResponse(status=200)  # Already processed
-    
-    # Record event
-    WebhookEvent.objects.create(
-        stripe_event_id=event.id,
-        event_ty
+            request.body, request.META.get("HTTP_STRIPE_SIGNATURE"),
+            settings.STRIPE_WEBHOOK_SECRET)
+    except (ValueError, stripe.error.SignatureVerificationError):
+        return HttpResponse(status=400)          # reject unverified payloads
+    if WebhookEvent.objects.filter(provider_event_id=event.id).exists():
+        return HttpResponse(status=200)          # duplicate delivery
+    WebhookEvent.objects.create(provider_event_id=event.id, event_type=event.type)
+    dispatch_to_worker.delay(event.id)           # acknowledge fast, process async
+    return HttpResponse(status=200)
+```
 
-[imported: body truncated from 15295 chars]
+- Verify signatures against the raw request body, never a parsed dictionary.
+- Return 2xx only once the event is durably recorded; otherwise the provider retries.
+- Events arrive out of order and more than once: rank status transitions so a payment never moves from paid back to pending, and re-fetch the payment by id rather than trusting the payload.
+
+## 3. Refunds, Disputes, Reconciliation
+- Refunds reference the original charge; validate against captured minus already-refunded, tracked in a running total, with an idempotency key per refund record and the reason and operator id stored.
+- On a dispute, hold fulfilment and attach delivery proof before the deadline.
+- Reconcile daily: settle-report captures, refunds and fees versus your ledger; alert on any difference.
+
+## 4. PCI and Secrets
+- Never store card numbers or CVC; keep provider ids (`cus_…`, `pi_…`, `ch_…`) and, if needed, brand and last4.
+- Secret keys live in a secret manager with test and live separated; log ids and amounts, never tokens or full payloads.
+- Enable 3-D Secure where required; confirm TLS/HSTS on checkout pages.
+
+## 5. Test Checklist
+Successful card; declined card; 3-D Secure challenge; abandoned checkout; duplicate and out-of-order webhooks; tampered signature; partial refund, refund retry, refund above captured amount; create timeout with retry; a reconciliation mismatch that raises an alert.

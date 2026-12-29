@@ -1,173 +1,62 @@
 ---
 name: capital-raise-strategist
-description: Elite fundraising intelligence for a creator advertising marketplace. Synthesized from 7 fundraising books: Angel Capital, McKaskill (VC Finance), Pre-seed 
-triggers: [elite, fundraising, intelligence, content, brokerage]
-imported_from: SKILL.md
+description: Plan and run a fundraising process: match stage to capital source, build the pitch narrative, and survive investor diligence.
+triggers: [fundraising, investors, pitch, capital, valuation, seed]
 ---
-# Capital Raise Strategist: Fundraising Intelligence for the platform
+
+# Capital Raise Strategist
 
 ## Core Principle
-Fundraising is not about asking for money — it's about **selling a vision of inevitable success** and providing evidence that reduces perceived risk to a level where the expected return overwhelms the fear of loss. Investors buy futures, not pasts.
 
----
+Raising money is not asking for a favour. It is selling a claim on a future to people who price risk for a living. Investors buy futures, not pasts: make the story of progress concrete enough that expected return outweighs their fear of losing the money.
 
-## 1. The Fundraising Decision Matrix
+## 1. Match stage to source
 
-### Which Capital Source, When?
-```python
-class FundingStageSelector:
-    """
-    Match the platform's current stage to optimal capital source.
-    Adapted from Sherman (Raising Capital) + McKaskill (VC Finance).
-    """
-
-    STAGE_MAP = {
-        'pre_seed': {
-            'revenue': '$0 - $10K MRR',
-            'team_size': '1-3 founders',
-            'best_sources': [
-                'Wefunder (Reg CF equity crowdfunding)',
-                'Friends & family round',
-                'Founder bootstrapping',
-                'Startup grants (SBIR, Halcyon, etc.)',
-                'Revenue from early customers (customer-funded)'
-            ],
-            'typical_raise': '$50K - $500K',
-            'valuation_method': 'Pre-money negotiation or uncapped SAFE',
-            'instrument': 'SAFE (post-money) or convertible note',
-            'key_proof_points': [
-                'Working prototype/MVP',
-                'Evidence of problem-solution fit',
-                'Founder domain expertise',
-                'Initial user interest / waitlist'
-            ]
-        },
-        'seed': {
-            'revenue': '$10K - $100K MRR',
-            'team_size': '3-10',
-            'best_sources': [
-                'Angel investors (individual)',
-                'Angel syndicates (AngelList, etc.)',
-                'Micro VCs ($10-50M fund size)',
-                'Wefunder (larger Reg CF or Reg A+)',
-                'Strategic angels (creator economy operators)'
-            ],
-            'typical_raise': '$500K - $3M',
-            'valuation_method': 'Comparable analysis + traction multiple',
-            'instrument': 'Priced round (preferred stock) or SAFE',
-            'key_proof_points': [
-                'Product-market fit signals',
-                'Revenue growth trajectory',
-                'Retention metrics (DAU/MAU, cohort curves)',
-                'Unit economics trending positive'
-            ]
-        },
-        'series_a': {
-            'revenue': '$100K+ MRR',
-            'team_size': '10-30',
-            'best_sources': [
-                'Institutional VCs',
-                'Strategic investors (media companies, ad-tech)',
-                'Growth equity firms'
-            ],
-            'typical_raise': '$3M - $15M',
-            'valuation_method': 'Revenue multiple + growth rate premium',
-            'instrument': 'Series A preferred stock',
-            'key_proof_points': [
-                'Proven product-market fit',
-                'Scalable unit economics',
-                'Clear path to $100M+ revenue',
-                'Defensible moat (IP, network effects, data)'
-            ]
-        }
-    }
+```text
+STAGE        WHAT YOU MUST PROVE              TYPICAL SOURCES
+pre-seed     a real problem, a prototype,     savings, grants, friends
+             evidence people want it          and family, early buyers,
+                                              crowdfunding
+seed         early retention, repeat use,     angel investors, syndicates,
+             a plausible path to revenue      micro funds
+series A     repeatable sales, unit economics  institutional funds,
+             that improve with scale          strategic investors
+series B+    a machine that grows when you    growth funds, debt
+             pour money into it               facilities
 ```
 
----
+Use SAFEs or convertible instruments when valuation is genuinely uncertain; use a priced round when both sides want terms settled. Raising too much too early sets a valuation you must grow into.
 
-## 2. Pitch Deck Architecture (12 Magic Slides)
+## 2. The pitch narrative
 
-### The Optimal Slide Sequence
-```markdown
-## Slide 1: THE HOOK (5 seconds to capture attention)
-- One sentence that reframes the problem in a way investors haven't heard
-- the platform: "Social media is a $300B industry where creators — the supply side 
-  — capture less than 20% of the value they generate."
-- Rule: If an investor doesn't lean forward after Slide 1, the deck fails.
+Keep a short sequence in which each slide answers the question the previous one raises:
 
-## Slide 2: THE PROBLEM (Make them feel the pain)
-- Describe the problem from the CUSTOMER's perspective, not yours
-- Use specific numbers: "$50B in creator ad revenue is lost annually to opaque 
-  algorithms and exploitative take rates"
-- Show 3 specific pain points:
-  1. Creators can't see how their content is valued
-  2. Advertisers can't verify engagement authenticity
-  3. Platforms extract 60-85% of value generated
+1. Hook — one sentence that reframes the problem.
+2. Problem — from the buyer's side, with specifics a customer would recognise.
+3. Solution — the shift in approach, not a feature list.
+4. Product — the shortest demonstration of the moment it clicks.
+5. Market — a bottom-up estimate (buyers x what they would pay) with sources.
+6. Traction — the few numbers that show momentum; show the trend even when small.
+7. Business model — how money arrives, and the unit economics behind it.
+8. Competition — the landscape honestly drawn, with the axis on which you win.
+9. Team — why you are the ones to do it, and what you know that others do not.
+10. Defensibility — network effects, switching costs, data, brand, contracts.
+11. The ask — amount, instrument, use of funds, and the milestones it buys.
+12. Vision — where this leads in five years: plausible and specific.
 
-## Slide 3: THE SOLUTION (Your unique approach)
-- NOT a feature list — it's a paradigm shift
-- "the platform treats content like financial assets and creators like asset managers. 
-  We built the infrastructure to route, price, and monetize content in real-time 
-  with full transparency."
-- One visual that captures the architecture
+A deck is a leave-behind. The meeting is the product.
 
-## Slide 4: THE PRODUCT (Show, don't tell)
-- Screenshots, demo video, or live walkthrough
-- Focus on the "aha moment" — the first time a creator sees their earnings dashboard
-- Show the marketplace matching flow
-- Keep to 3 key screens max
+## 3. Running the process
 
-## Slide 5: THE MARKET (TAM/SAM/SOM with credibility)
-- TAM: $300B global digital advertising market
-- SAM: $50B creator economy + brand-creator marketplace
-- SOM: $500M addressable in Year 1 (specific geography + vertical)
-- Bottom-up validation: "If we capture 10,000 creators at $50/month avg earnings, 
-  that's $6M ARR with our 50% take rate"
-- Cite sources (eMarketer, CB Insights, etc.)
+- Build a target list of investors who fund your stage, sector and geography; a generic blast is rejection at scale.
+- Get warm introductions where you can; a short forward from a founder they trust beats ten cold emails.
+- Run a compressed parallel process: contact everyone in the same two-week window so interest accumulates.
+- Prepare objections before the first meeting: why now, why you, why this market, why not the incumbent.
+- Track every conversation and the next date. Silence usually means no, and that is information.
 
-## Slide 6: THE TRACTION (Proof of momentum)
-- Metrics that matter: users, revenue, growth rate, retention
-- North Star Metric for the platform: "Creator Revenue Generated" (not DAU)
-- Show the trajectory, even if numbers are small
-- Include Wefunder campaign performance if applicable
-- Waitlist numbers, letters of intent from creators/brands
+## 4. Diligence and guardrails
 
-## Slide 7: THE BUSINESS MODEL (How you make money)
-- Revenue streams clearly mapped:
-  1. Platform fee on ad transactions (marketplace take rate)
-  2. Premium creator tools (SaaS subscription)
-  3. Brand analytics and matching (enterprise SaaS)
-  4. Data licensing (anonymized engagement intelligence)
-- Unit economics: CAC, LTV, LTV/CAC ratio, payback period
-- Path to profitability with key assumptions
+Have the data room ready early: cap table, model with assumptions, cohort and retention data, contracts, key hires, and the top three risks with honest mitigations. Investors trust founders who name the weaknesses first.
 
-## Slide 8: THE COMPETITIVE LANDSCAPE (Why you win)
-- 2x2 matrix positioning the platform vs. competitors
-- Axes: "Creator Revenue Share" vs. "Algorithmic Transparency"
-- Competitors: TikTok, YouTube, Instagram, Patreon, Koji, Stan
-- the platform occupies the high-share + high-transparency quadrant (ALONE)
-- "We don't compete with TikTok for attention — we compete for value capture"
-
-## Slide 9: THE TEAM (Why THIS team wins)
-- Founder backgrounds with relevant expertise highlighted
-- Advisory board with domain credibility
-- Key hires planned (show you know what you need)
-- "Unfair advantage": what the team knows or has that others don't
-
-## Slide 10: THE MOAT (Why competitors can't copy you)
-- IP portfolio: patents, trade secrets, trademarks
-- Network effects: more creators → more brands → more data → better matching
-- Data moat: 640+ data points per creator, growing daily
-- Switching costs: creator earnings history, audience relationships, brand partnerships
-
-## Slide 11: THE ASK (Specific and justified)
-- Exact amount raising and instrument (SAFE, priced round, Wefunder)
-- Use of funds broken into 3-4 categories with percentages
-- Key milestones the capital will achieve
-- "This $500K gets us to 10K creators, $50K MRR, and Series Seed readiness"
-
-## Slide 12: THE VISION (Leave them dreaming)
-- 5-year vision that's ambitious but plausible
-- "By 2030, every creator monetizes through Mi
-
-[imported: body truncated from 20646 chars]
+- Do not raise to avoid a decision about the business. Capital buys time for one specific experiment.
+- Keep the round small enough to close with believers, and large enough to reach the next proof point.

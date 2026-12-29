@@ -1,31 +1,52 @@
 ---
 name: agent-orchestration-multi-agent
-description: imported playbook
-triggers: [imported, playbook]
+description: "Coordinate multiple specialised agents on parallel work: role boundaries, shared state, consensus patterns, gating side effects, and failure handling."
+triggers: [orchestration, multi-agent, parallel, consensus, delegation]
 imported_from: SKILL.md
 ---
-# @agent-orchestration-multi-agent
+# Multi-Agent Orchestration
+
 ## Overview
-Orchestrate multiple specialized agents for complex, parallel tasks in the the platform ecosystem.
+Run several specialised agents on one task in parallel, then reconcile their outputs into a single decision. Useful for research, code review, planning, and risk checks.
 
 ## Instructions
-- Define clear roles and responsibilities for each agent (Bidding, Valuation, Fraud, Risk).
-- Implement state synchronization across parallel execution paths.
-- Use lock-free data structures or atomic operations for shared state in high-concurrency loops.
-- Monitor agent consensus for decision-making (e.g., bidding thresholds).
+- Give every agent one role and one success criterion. A role that cannot be described in a sentence is two roles.
+- Pass each agent the same task brief plus its own slice of context; do not rely on hidden shared memory.
+- Keep shared state immutable. Return results as messages instead of mutating a common object.
+- In a concurrent loop, use atomic updates or a queue. Never do an unsynchronised read-modify-write.
+- Combine outputs with a stated rule: majority vote for classification, weighted average for scores, or a synthesis agent that must cite its inputs.
+- Put a gatekeeper step between agent output and any side effect. The gatekeeper checks schema, permissions, and confidence.
+- Define a timeout, a retry count, and a partial-results policy for every agent before launch.
+- Log each agent's input, output, latency, and cost so failures are reproducible.
+
+## Consensus Patterns
+- Voting: an odd number of independent agents, majority wins, ties escalate to a human.
+- Scoring: each agent returns a score plus reasons; the aggregator recomputes from the reasons, not the score alone.
+- Debate: one round of critique, then a final answer from a designated judge agent.
+- Pipeline: sequential hand-off where each stage validates the previous stage's contract.
 
 ## Examples
 ```python
-# Multi-agent bidding orchestration
-class BiddingOrchestrator:
-    def __init__(self, agents):
-        self.agents = agents
-        self.risk_gatekeeper = RiskAgent()
+import asyncio
 
-    async def execute_bid_cycle(self, content_id):
-        # Gather parallel recommendations
-        bids = await asyncio.gather(*[a.get_bid(content_id) for a in self.agents])
-        # Validate through risk filter
-        validated_bid = self.risk_gatekeeper.validate(max(bids))
-        return validated_bid
+class Orchestrator:
+    def __init__(self, agents, gate):
+        self.agents = agents
+        self.gate = gate
+
+    async def run(self, task):
+        results = await asyncio.gather(
+            *(agent.handle(task) for agent in self.agents),
+            return_exceptions=True,
+        )
+        valid = [r for r in results if not isinstance(r, Exception)]
+        if not valid:
+            raise RuntimeError("all agents failed")
+        decision = self.gate.merge(valid)
+        return self.gate.validate(decision)
 ```
+
+## Failure Handling
+- One agent failing never blocks the rest; record the failure and continue with the remaining results.
+- If fewer than a quorum succeed, return a clear error instead of a low-confidence answer.
+- Retry only idempotent agent calls; cap at two retries with backoff.

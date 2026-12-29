@@ -62,11 +62,11 @@ Short is fine. One line each. You can edit any answer later in `profile/*.md`.
 
 | Question | Good answer |
 |---|---|
-| What should the team call you, and what is your one-line role? | "Kris Candler — founder, building an AI back office for Detroit small businesses." |
-| What world should every agent already understand? | "Detroit small business, Black Tech Saturdays, local service businesses, AI agents. Customer names: …" |
+| What should the team call you, and what is your one-line role? | "Alex Founder — founder of a 12-person logistics company in Detroit." |
+| What world should every agent already understand? | "Detroit small business, local delivery, commercial customers, scheduling and invoicing." |
 | How should writing sound coming out of here? | "Plain, direct, Detroit. Short sentences. No corporate filler, no 'as an AI'." |
-| What are the 3 outcomes that matter this quarter? | "1) Sign 10 businesses. 2) Ship v5. 3) Stand up the Brotherhood chapter." |
-| Who shows up in most of your work? | "Brotherhood Detroit, Black Tech Saturdays, my five biggest clients, my accountant." |
+| What are the 3 outcomes that matter this quarter? | "1) Sign 10 new customers. 2) Cut invoice time in half. 3) Hire an operations manager." |
+| Who shows up in most of your work? | "My five biggest customers, my two drivers, my accountant, the local chamber of commerce." |
 | What must the team NEVER do? | "Never invent a number, quote or person. Never send anything externally without my approval." |
 | What do you want this workplace to take off your plate? | "The weekly report, follow-up emails, the list I keep rebuilding." |
 | Anything the team gets wrong and should stop doing? | optional — press Enter |

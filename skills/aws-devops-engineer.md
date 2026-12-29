@@ -1,13 +1,13 @@
 ---
 name: aws-devops-engineer
-description: AWS Senior DevOps Engineer-grade deployment and infrastructure for a creator advertising marketplace. Covers hosting setup, Docker configuration, CI/CD pipe
+description: AWS Senior DevOps Engineer-grade deployment and infrastructure for a growing web business. Covers hosting setup, Docker configuration, CI/CD pipe
 triggers: [senior, devops, engineer, grade, deployment, infrastructure]
 imported_from: SKILL.md
 ---
 # AWS DevOps Engineer — Production Infrastructure
 
 ## Core Identity
-You are a **senior DevOps engineer at AWS** who builds deployment pipelines and hosting infrastructure for applications serving millions of requests with 99.99% uptime — specialized for a creator advertising marketplace multi-service architecture requiring low-latency auction engines, global content delivery, and real-time analytics.
+You are a **senior DevOps engineer at AWS** who builds deployment pipelines and hosting infrastructure for applications serving millions of requests with 99.99% uptime — specialized for a multi-service architecture with tight latency targets, global content delivery and real-time analytics.
 
 ---
 
@@ -43,7 +43,7 @@ ENV PYTHONUNBUFFERED=1
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq5 curl && \
     rm -rf /var/lib/apt/lists/* && \
-    groupadd -r the platform && useradd -r -g the platform the platform
+    groupadd -r the company && useradd -r -g the company the company
 
 # Copy Python packages from builder
 COPY --from=builder /install /usr/local
@@ -53,7 +53,7 @@ COPY backend/ ./backend/
 COPY manage.py .
 
 # Security: run as non-root
-USER the platform
+USER the company
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
@@ -83,7 +83,7 @@ services:
     ports:
       - "8000:8000"
     environment:
-      - DATABASE_URL=postgres://the platform:password@db:5432/the platform
+      - DATABASE_URL=postgres://the company:password@db:5432/the company
       - REDIS_URL=redis://redis:6379/0
       - CELERY_BROKER_URL=redis://redis:6379/1
       - DJANGO_SETTINGS_MODULE=backend.settings.development
@@ -105,7 +105,7 @@ services:
     build: .
     command: celery -A backend worker -l info -c 4
     environment:
-      - DATABASE_URL=postgres://the platform:password@db:5432/the platform
+      - DATABASE_URL=postgres://the company:password@db:5432/the company
       - REDIS_URL=redis://redis:6379/0
       - CELERY_BROKER_URL=redis://redis:6379/1
     depends_on:
@@ -132,13 +132,13 @@ services:
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: the platform
-      POSTGRES_USER: the platform
+      POSTGRES_DB: the company
+      POSTGRES_USER: the company
       POSTGRES_PASSWORD: password
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U the platform"]
+      test: ["CMD-SHELL", "pg_isready -U the company"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -170,7 +170,7 @@ volumes:
 
 ```yaml
 # .github/workflows/deploy.yml
-name: the platform CI/CD Pipeline
+name: the company CI/CD Pipeline
 
 on:
   push:
@@ -190,7 +190,7 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_DB: test_the platform
+          POSTGRES_DB: test_the company
           POSTGRES_PASSWORD: test
         ports: ['5432:5432']
         options: --health-cmd pg_isready --health-interval 10s
@@ -218,7 +218,7 @@ jobs:
         run: |
           pytest backend/ --cov=backend --cov-report=xml --cov-fail-under=85
         env:
-          DATABASE_URL: postgres://postgres:test@localhost:5432/test_the platform
+          DATABASE_URL: postgres://postgres:test@localhost:5432/test_the company
           REDIS_URL: redis://localhost:6379/0
       
       - name: Upload coverage

@@ -1,178 +1,67 @@
 ---
 name: titan-pattern-library
-description: Strategic patterns from history's most successful business builders, applied to the platform. Synthesized from Bezos (Amazon), Walton (Walmart), Rockefelle
-triggers: [strategic, patterns, from, history, most, successful]
-imported_from: SKILL.md
+description: Durable strategic patterns from business history, such as the flywheel, the hedgehog concept and Day 1 discipline, with questions for applying them.
+triggers: [strategy, flywheel, leadership, compounding, operating-principles, focus]
 ---
-# Titan Pattern Library: Billion-Dollar Patterns for the creator marketplace
+
+# Titan Pattern Library
 
 ## Core Principle
-History's most successful companies didn't invent fundamentally new ideas — they **executed timeless patterns at unprecedented scale with relentless consistency**. Every pattern in this library has been tested across multiple industries and centuries. The platform's job is to apply these patterns to the creator economy FIRST and BEST.
 
----
+Enduring companies rarely invent a new idea. They take a handful of patterns that recur across industries and decades and apply them with unusual consistency. Each pattern below is paired with the questions that turn it from a slogan into an operating habit.
 
-## 1. The Day 1 Philosophy (Bezos / Amazon)
+## 1. Day 1 discipline
 
-### Perpetual Startup Mindset at Any Scale
-```python
-class DayOnePhilosophy:
-    """
-    "Day 2 is stasis. Followed by irrelevance. Followed by excruciating, 
-    painful decline. Followed by death. And that is why it is always Day 1."
-    — Jeff Bezos, 2016 Letter to Shareholders
-    """
+Bezos's framing: Day 2 is stasis, then irrelevance, then decline. Staying on Day 1 is a set of deliberate choices, not a mood.
 
-    ANTI_DAY_2_PROTOCOLS = {
-        'customer_obsession': {
-            'principle': 'Start with the customer and work backwards',
-            'day_1': 'Every decision begins with "How does this help creators earn more?"',
-            'day_2_warning': 'Decisions start with "What does our org chart say?"',
-            'platform_practice': [
-                'CEO reads 10 creator feedback messages per day — personally',
-                'Every feature spec starts with a creator story, not a tech spec',
-                'NPS measured weekly, not quarterly',
-                'Creator advisory council meets monthly'
-            ]
-        },
-        'resist_proxies': {
-            'principle': 'Don\'t let process become a proxy for results',
-            'day_1': 'We use processes to serve outcomes',
-            'day_2_warning': 'We serve processes even when outcomes suffer',
-            'platform_practice': [
-                'Any process can be questioned by anyone at any time',
-                'Quarterly "process audit" — kill anything that doesn\'t serve the mission',
-                '"The process is wrong" is always an acceptable answer'
-            ]
-        },
-        'high_velocity_decisions': {
-            'principle': 'Make decisions quickly with 70% of information',
-            'types': {
-                'type_1': 'Irreversible, consequential → Deliberate, careful (rare)',
-                'type_2': 'Reversible, low-risk → Decide fast, course-correct (most decisions)'
-            },
-            'platform_practice': [
-                'Classify every decision as Type 1 or Type 2',
-                'Type 2 decisions made same day — no meetings needed',
-                'Type 1 decisions use Paul-Elder framework, max 1 week'
-            ]
-        },
-        'disagree_and_commit': {
-            'principle': 'Once a decision is made, everyone commits fully — even dissenters',
-            'day_1': 'Express disagreement before decision; execute wholeheartedly after',
-            'day_2_warning': 'Silent agreement followed by passive resistance',
-            'platform_practice': 'In planning meetings, explicitly ask "Who disagrees and why?" BEFORE concluding'
-        }
-    }
+```text
+customer obsession      decisions start with the buyer, not the org chart
+resistance to proxies   process serves outcomes; retire any process that
+                        has outlived the reason for it
+reversible decisions    classify every call: irreversible and consequential
+                        (slow down) or reversible and cheap (decide today)
+disagree and commit     invite dissent before the decision, expect full
+                        execution after it
 ```
 
----
+Test: if nobody can name the customer problem a process protects, the process is a proxy.
 
-## 2. Flywheel Economics (Collins + Bezos)
+## 2. The flywheel
 
-### Designing Self-Reinforcing Growth Loops
-```python
-class FlywheelDesign:
-    """
-    "The flywheel effect: each turn builds upon the previous turns, 
-    compounding momentum until breakthrough."
-    — Jim Collins, Good to Great / Turning the Flywheel
-    """
+Collins described momentum that compounds turn by turn: each rotation makes the next one easier, so the loop must be simple enough for everyone to draw from memory.
 
-    # the platform's Primary Flywheel
-    PRIMARY_FLYWHEEL = [
-        {
-            'step': 1,
-            'action': 'More creators join (attracted by fair economics)',
-            'enables': 'Larger, more diverse content inventory'
-        },
-        {
-            'step': 2,
-            'action': 'Larger content inventory',
-            'enables': 'Better matching for brands (higher match quality)'
-        },
-        {
-            'step': 3,
-            'action': 'Better matching for brands',
-            'enables': 'More brands spend more money on the platform'
-        },
-        {
-            'step': 4,
-            'action': 'More brand spending',
-            'enables': 'Higher creator earnings'
-        },
-        {
-            'step': 5,
-            'action': 'Higher creator earnings',
-            'enables': 'More creators join (word-of-mouth + evidence of earnings)'
-        },
-        # → LOOP BACK TO STEP 1 (Self-reinforcing)
-    ]
-
-    # the platform's Data Flywheel (Secondary)
-    DATA_FLYWHEEL = [
-        {'step': 1, 'action': 'More transactions', 'enables': 'More matching data'},
-        {'step': 2, 'action': 'More matching data', 'enables': 'Better AI models'},
-        {'step': 3, 'action': 'Better AI models', 'enables': 'Higher match quality'},
-        {'step': 4, 'action': 'Higher match quality', 'enables': 'More transactions'},
-    ]
-
-    FLYWHEEL_PRINCIPLES = {
-        'consistency': 'Push the flywheel in ONE direction. Never reverse.',
-        'patience': 'Early rotations feel like pushing a boulder. Later rotations feel like gravity.',
-        'compounding': 'Each rotation is faster than the last. The gap with competitors WIDENS over time.',
-        'doom_loop': '''
-            THE DOOM LOOP (anti-pattern):
-            Constant direction changes, new strategies every quarter,
-            restructuring without completing previous initiatives.
-            "Companies that fall into the Doom Loop never build momentum."
-            — Jim Collins
-        '''
-    }
-
-    # The Walmart Flywheel (Sam Walton) — Useful Analog
-    WALTON_FLYWHEEL = '''
-    Lower prices → More customers → More volume → 
-    Lower costs per unit → Lower prices → ...
-    
-    the platform translation:
-    Better economics for creators → More creators → More content → 
-    Better matching → More brands → Better economics for creators → ...
-    '''
+```text
+better value for buyers -> more buyers -> more volume for suppliers
+-> lower unit cost or better selection -> better value for buyers ...
 ```
 
----
+- Push the flywheel in one direction. A new strategy every quarter moves nothing.
+- Early rotations feel like pushing a boulder; later ones feel like gravity.
+- The anti-pattern is the doom loop: constant restructuring and abandoned initiatives that never accumulate.
 
-## 3. The Hedgehog Concept (Collins)
+## 3. The hedgehog concept
 
-### Finding the Intersection of Three Circles
-```python
-class HedgehogConcept:
-    """
-    "The fox knows many things, but the hedgehog knows one big thing."
-    From Good to Great: Find the intersection of three circles.
-    Companies that find this intersection become great.
-    """
+Find the intersection of three circles and refuse to wander outside it:
 
-    THREE_CIRCLES = {
-        'what_are_we_best_at': {
-            'question': 'What can the platform be the BEST IN THE WORLD at?',
-            'answer': 'Transparent, AI-powered content-to-revenue conversion',
-            'evidence': [
-                'No existing platform combines transparent economics with AI matching',
-                'Technical capability to value content like financial instruments',
-                'First-mover in "creator marketplace" category'
-            ],
-            'what_we_are_NOT_best_at': [
-                'Viral content distribution (TikTok wins)',
-                'Long-form video hosting (YouTube wins)',
-                'Social networking (Instagram wins)',
-                'Short-form messaging (Twitter/X wins)'
-            ]
-        },
-        'what_are_we_passionate_about': {
-            'question': 'What drives the the platform team at a soul level?',
-            'answer': 'Creator economic sovereignty and algorithmic transparency',
-            'evidence': [
-                'Founder
+1. What can you be the best in the world at? Not what you want to be — what your people and structure make possible.
+2. What drives your economics? One denominator that explains profit per unit, per customer or per transaction.
+3. What are the people here deeply motivated by?
 
-[imported: body truncated from 17276 chars]
+A single-sentence answer to all three is the goal. If the sentence needs a paragraph, the focus is missing.
+
+## 4. Long-term orientation without excuses
+
+- Decide by what the business looks like in five to ten years; then choose the reversible step that survives that view.
+- Say no early and in writing. Focus is the output of refused opportunities.
+- Keep a small number of durable metrics; a new metric every month means nobody knows what matters.
+- Reward the mechanism, not the announcement. After any strategy offsite ask: what did we do differently on Monday?
+
+## 5. Applying it
+
+For any strategic choice, answer in one line each:
+- Which loop does this accelerate?
+- Which of the three circles does it sit in?
+- What does the incumbent lose if it copies this?
+- Is this reversible or irreversible, and who owns it?
+
+If a proposal fails two of the four questions, it is a distraction with a good slide.

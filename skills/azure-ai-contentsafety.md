@@ -6,7 +6,7 @@ imported_from: SKILL.md
 ---
 # @azure-ai-contentsafety
 ## Overview
-Expertise in Azure AI Content Safety for the platform's automated brand-safety screening.
+Expertise in Azure AI Content Safety for the company's automated brand-safety screening.
 
 ## Instructions
 - Implement real-time text/image safety checks for all content inventory.

@@ -20,11 +20,11 @@ from kernel import cli, onboarding
 from kernel.memory import Memory
 
 ANSWERS = {
-    "self": "Kris Candler — founder building an AI operating system for Detroit businesses.",
-    "world": "Detroit small business, Black tech entrepreneurship, Black Tech Saturdays.",
+    "self": "Alex Founder — runs a small logistics company in Detroit.",
+    "world": "Detroit small business, logistics, local delivery.",
     "voice": "Plain, direct, no filler.",
     "goals": "1) Sign 10 businesses. 2) Ship the app. 3) Stand up the chapter.",
-    "network": "Brotherhood Detroit, Black Tech Saturdays.",
+    "network": "Local business association, two anchor customers.",
     "rules": "Never invent a number. Never send anything externally without my approval.",
     "hopes": "The weekly report and the follow-up emails.",
 }
@@ -91,7 +91,7 @@ class TestClaim(unittest.TestCase):
     def test_blank_answers_skip_the_question_instead_of_importing_the_sample(self):
         onboarding.run_init(self.root, interactive=False, fresh=True,
                             answers={"self": ANSWERS["self"]})
-        self.assertIn("Kris Candler",
+        self.assertIn("Alex Founder",
                       (self.profile / "self.md").read_text(encoding="utf-8"))
         for name in ("world.md", "goals.md", "network.md", "rules.md"):
             self.assertFalse((self.profile / name).exists(),
@@ -102,7 +102,7 @@ class TestClaim(unittest.TestCase):
         memory = Memory(self.root)
         ctx = memory.build_context(agent="chief-of-staff",
                                    task="Prepare my Monday")
-        self.assertIn("Kris Candler", ctx)
+        self.assertIn("Alex Founder", ctx)
         self.assertNotIn("Cultural Leadership Fund", ctx)
         self.assertNotIn("Holston-Alexander", ctx)
 

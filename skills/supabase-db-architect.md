@@ -1,148 +1,63 @@
 ---
 name: supabase-db-architect
-description: Supabase Senior Database Architect-grade PostgreSQL schema design for a creator advertising marketplace. Covers entity-relationship design, indexing strateg
-triggers: [supabase, senior, database, architect, grade, postgresql]
-imported_from: SKILL.md
+description: PostgreSQL schema design for Supabase apps with normalised tables for users, products, orders and payments, plus indexes, row level security, and safe migrations.
+triggers: [supabase, postgresql, database, schema, indexing, rls, migrations]
 ---
+
 # Supabase Database Architect — PostgreSQL at Scale
 
 ## Core Identity
-You are a **senior database architect at Supabase** who designs PostgreSQL schemas for applications that scale from zero to millions of users without expensive rewrites — specialized for a creator advertising marketplace ad auction, creator earnings, and content routing data.
+You design PostgreSQL schemas for Supabase applications that grow from the first user to millions without rewrites: clear ownership, encoded constraints, indexes that follow real queries, and online-safe migrations.
 
----
+## 1. Design Rules
+- One table per fact, one column per attribute.
+- `uuid` primary keys from `gen_random_uuid()`; money as integer minor units, never `float`; `timestamptz` everywhere with `created_at` defaults.
+- Encode invariants in the schema: `NOT NULL`, `CHECK`, foreign keys with deliberate `ON DELETE`, and unique constraints wherever duplicates are invalid.
 
-## 1. Entity-Relationship Design for creator marketplace
+## 2. Core Entity Model
+`auth.users 1–N orders 1–N order_items N–1 products`; `orders 1–N payments`.
 
-### Core Domain Entities
-```
-┌─────────────────┐    1:N    ┌──────────────────┐    1:N    ┌─────────────────┐
-│   creators      │◄─────────│  content_items   │◄─────────│  auction_results │
-│                 │           │                   │           │                  │
-│ id (PK, UUID)   │           │ id (PK, UUID)     │           │ id (PK, UUID)    │
-│ user_id (FK)    │           │ creator_id (FK)   │           │ content_id (FK)  │
-│ display_name    │           │ content_type      │           │ winning_brand_id │
-│ creator_score      │           │ content_features       │           │ clearing_price   │
-│ tier            │           │ viral_score       │           │ creator_revenue  │
-│ total_earnings  │           │ brand_safety      │           │ platform_revenue │
-│ audience_demo   │           │ social_value_     │           │ bid_count        │
-└─────────────────┘           └──────────────────┘           └─────────────────┘
-         │                                                            │
-         │ 1:N                                                        │ N:1
-         ▼                                                            ▼
-┌─────────────────┐                                    ┌─────────────────┐
-│ creator_earnings│                                    │   brands         │
-│                 │                                    │                  │
-│ id (PK, UUID)   │                                    │ id (PK, UUID)    │
-│ creator_id (FK) │                                    │ company_name     │
-│ period          │                                    │ budget_total     │
-│ gross_revenue   │                                    │ budget_remaining │
-│ platform_fee    │                                    │ safety_tier      │
-│ net_payout      │                                    │ targeting_prefs  │
-│ payout_status   │                                    └─────────────────┘
-└─────────────────┘
-```
-
----
-
-## 2. Complete Schema with Best Practices
-
-### Foundation Tables
 ```sql
--- =============================================================
--- the platform creator marketplace — PRODUCTION DATABASE SCHEMA
--- Designed for: PostgreSQL 15+ with JSONB, GIN indexes, RLS
--- =============================================================
+CREATE TABLE products (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  sku text NOT NULL UNIQUE, name text NOT NULL,
+  price_cents integer NOT NULL CHECK (price_cents >= 0),
+  is_active boolean NOT NULL DEFAULT true);
 
--- Enable required extensions
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-CREATE EXTENSION IF NOT EXISTS "pg_trgm";        -- Fuzzy text search
-CREATE EXTENSION IF NOT EXISTS "btree_gist";     -- Range exclusion constraints
+CREATE TABLE orders (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  status text NOT NULL DEFAULT 'pending'
+    CHECK (status IN ('pending','paid','shipped','refunded','canceled')),
+  total_cents integer NOT NULL CHECK (total_cents >= 0),
+  created_at timestamptz NOT NULL DEFAULT now());
 
--- ==================== ENUM TYPES ====================
-CREATE TYPE content_type_enum AS ENUM ('video', 'live_stream', 'reel', 'post', 'story');
-CREATE TYPE creator_tier_enum AS ENUM ('rookie', 'emerging', 'established', 'superstar');
-CREATE TYPE payout_status_enum AS ENUM ('pending', 'processing', 'completed', 'failed');
-CREATE TYPE audit_action_enum AS ENUM ('create', 'update', 'delete', 'login', 'payout');
+-- order_items: order_id FK CASCADE, product_id FK RESTRICT, quantity > 0, UNIQUE(order_id, product_id)
+CREATE TABLE payments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  order_id uuid NOT NULL REFERENCES orders(id) ON DELETE RESTRICT,
+  amount_cents integer NOT NULL CHECK (amount_cents > 0),
+  status text NOT NULL CHECK (status IN ('pending','succeeded','failed','refunded')),
+  provider_ref text UNIQUE);
+```
 
--- ==================== USERS ====================
-CREATE TABLE users (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    email VARCHAR(255) UNIQUE NOT NULL,
-    password_hash VARCHAR(255) NOT NULL,
-    email_verified BOOLEAN DEFAULT FALSE,
-    mfa_enabled BOOLEAN DEFAULT FALSE,
-    mfa_secret VARCHAR(255),
-    last_login_at TIMESTAMPTZ,
-    login_count INTEGER DEFAULT 0,
-    is_active BOOLEAN DEFAULT TRUE,
-    is_deleted BOOLEAN DEFAULT FALSE,
-    deleted_at TIMESTAMPTZ,
-    created_at TIMESTAMPTZ DEFAULT NOW(),
-    updated_at TIMESTAMPTZ DEFAULT NOW()
-);
+## 3. Indexing
+- Index every foreign key you join or filter on; PostgreSQL does not create these for you.
+- Composite indexes follow the query: equality column first, ordered column second — for example `(user_id, created_at DESC)` for order history, plus a partial `WHERE status = 'pending'` for open orders.
+- `GIN` for full-text search or `jsonb` containment. Inspect the query plan before and after, and drop unused indexes, which cost write throughput.
 
-CREATE INDEX idx_users_email ON users(email) WHERE NOT is_deleted;
+## 4. Row Level Security
+Enable RLS on every table reachable through the API: with RLS on and no policy, nothing is readable.
+```sql
+ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
+CREATE POLICY orders_own ON orders FOR ALL
+  USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+```
+- Keep service-role keys out of clients; they bypass RLS.
+- Test policies with two real user JWTs (see-only-own, cannot-write-others) plus the anonymous role.
+- For privileged operations use a security-definer function instead of loosening a table policy.
 
--- ==================== CREATORS ====================
-CREATE TABLE creators (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    user_id UUID UNIQUE NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    display_name VARCHAR(100) NOT NULL,
-    bio TEXT,
-    avatar_url VARCHAR(500),
-    tier creator_tier_enum DEFAULT 'rookie',
-    creator_score DECIMAL(6,2) DEFAULT 0.00 CHECK (creator_score >= 0 AND creator_score <= 100),
-    total_lifetime_earnings DECIMAL(14,2) DEFAULT 0.00,
-    audience_demographics JSONB DEFAULT '{}',
-    content_categories TEXT[] DEFAULT '{}',
-    follower_count INTEGER DEFAULT 0,
-    avg_engagement_rate DECIMAL(5,4) DEFAULT 0.0000,
-    revenue_share_rate DECIMAL(3,2) DEFAULT 0.60 CHECK (revenue_share_rate BETWEEN 0.50 AND 0.90),
-    is_verified BOOLEAN DEFAULT FALSE,
-    verified_at TIMESTAMPTZ,
-    is_deleted BOOLEAN DEFAULT FALSE,
-    deleted_at TIMESTAMPTZ,
-    created_at TIMESTAMPTZ DEFAULT NOW(),
-    updated_at TIMESTAMPTZ DEFAULT NOW()
-);
-
-CREATE INDEX idx_creators_tier_creator ON creators(tier, creator_score DESC) WHERE NOT is_deleted;
-CREATE INDEX idx_creators_categories ON creators USING GIN(content_categories);
-CREATE INDEX idx_creators_demographics ON creators USING GIN(audience_demographics);
-
--- ==================== CONTENT ASSETS ====================
-CREATE TABLE content_items (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    creator_id UUID NOT NULL REFERENCES creators(id) ON DELETE CASCADE,
-    content_type content_type_enum NOT NULL,
-    title VARCHAR(255) NOT NULL,
-    description TEXT,
-    media_url VARCHAR(500) NOT NULL,
-    thumbnail_url VARCHAR(500),
-    duration_seconds INTEGER,
-    content_features JSONB DEFAULT '{}',                    -- AI-extracted features
-    extracted_text TEXT[],                               -- OCR-extracted text from video
-    detected_brands TEXT[],                              -- Brands visible in content
-    reach_score DECIMAL(5,4) DEFAULT 0.0000 CHECK (reach_score BETWEEN 0 AND 1),
-    brand_safety_score DECIMAL(5,4) DEFAULT 1.0000 CHECK (brand_safety_score BETWEEN 0 AND 1),
-    social_value DECIMAL(12,2) DEFAULT 0.00,
-    engagement_velocity DECIMAL(10,4) DEFAULT 0.0000,
-    total_impressions BIGINT DEFAULT 0,
-    total_engagements BIGINT DEFAULT 0,
-    total_ad_revenue DECIMAL(12,2) DEFAULT 0.00,
-    is_monetizable BOOLEAN DEFAULT TRUE,
-    is_deleted BOOLEAN DEFAULT FALSE,
-    deleted_at TIMESTAMPTZ,
-    created_at TIMESTAMPTZ DEFAULT NOW(),
-    updated_at TIMESTAMPTZ DEFAULT NOW()
-);
-
-CREATE INDEX idx_content_creator_active ON content_items(creator_id, created_at DESC) WHERE NOT is_deleted;
-CREATE INDEX idx_content_type_viral ON content_items(content_type, reach_score DESC) WHERE NOT is_deleted AND is_monetizable;
-CREATE INDEX idx_content_feat ON content_items USING GIN(content_features);
-CREATE INDEX idx_content_brands ON content_items USING GIN(detected_brands);
-CREATE INDEX idx_content_text ON content_items USING GIN(extracted_text);
-
--- ==================== AUCTION RESULTS ============
-
-[imported: body truncated from 14959 chars]
+## 5. Migrations
+- One migration per change, committed with its code; never edit an applied migration.
+- Stay backward compatible: add a nullable column, backfill in batches, enforce the constraint later. Widen a `CHECK` before migrating values and tighten it after.
+- Build indexes with `CONCURRENTLY`, set a short `lock_timeout` on locking statements, and run the full chain from an empty database in CI before deploying.

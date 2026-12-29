@@ -1,53 +1,38 @@
 ---
 name: enterprise-sales-strategist
-description: imported playbook
-triggers: [imported, playbook]
-imported_from: SKILL.md
+description: "Playbook for complex B2B deals: map the buying group and each person's motives, run discovery, scope a paid pilot, and survive security and legal review."
+triggers: [enterprise-sales, discovery, stakeholders, pilot, security-review, procurement]
 ---
-# SKILL: Enterprise-Sales-Strategist
-## Consultative Frameworking & Fortune 500 Relationship Management
+# Enterprise Sales Playbook: complex B2B deals
 
-### 🧬 SOURCE SYNTHESIS: THE ENTERPRISE ENGINE
-- **Inside the Minds: Leading Consultants**: Consultative problem-solution mapping.
-- **SaaS Sales for Startup Founders**: High-ticket multi-stakeholder navigation.
-- **The Business of Belief (Feldman)**: Emotional resonance in corporate logic.
-- **Selling to Big Companies (Konrath)**: Bypassing gatekeepers, creating internal champions.
+## What makes these deals different
+A committee buys in a large organisation, and the default answer is no because doing nothing is safe. Your job: make inaction costly, lower the risk for everyone who can block, and arm your champion to sell without you.
 
-### 📐 THE MCKINSEY-GRADE CONSULTANCY ALGORITHM
-"Move from a 'vendor' to a 'strategic partner' by reframing transactions as infrastructure."
+## 1. Map the buying group
+Record for each person: name, role in the decision, what they gain, what they fear, what they need to see, relationship strength. Update after every meeting.
+- **Champion:** wants the change and will spend reputation on it. Signals: they told a colleague about you, share internal context, ask "how do I get this approved?". Bring them a case they can forward.
+- **Economic buyer:** controls budget or the path to it. Theme: business outcome and risk. One page: current cost, proposed cost, expected change, payback.
+- **Technical evaluator:** will live with the integration. Bring a plan and honest limits.
+- **Security and privacy reviewer:** what data is touched, where it lives, who sees it. Bring documentation before they ask.
+- **Legal and procurement:** acceptable terms, liability, exit. Bring standard terms early.
 
-```python
-class EnterpriseConsultingEngine:
-    def map_problem_to_solution(self, corporate_objective: str, brand_pains: list):
-        """McKinsey-style stakeholder alignment matrix"""
-        stakeholders = {
-            "CMO": {"Value": "ROAS & Brand Authority", "Risk": "Brand Safety"},
-            "CFO": {"Value": "Predictable Opex / Tax Incentives", "Risk": "Capital Allocation Efficiency"},
-            "CTO": {"Value": "Data Sovereignty / API Scalability", "Risk": "Legacy Integration"},
-            "General Counsel": {"Value": "IP Fortress / Compliance", "Risk": "Copyright Leakage"}
-        }
-        
-        # 1. IDENTIFY THE "BELIEF GAP" (Per Feldman)
-        # 2. CREATE A MULTI-DIMENSIONAL BUSINESS CASE
-        # 3. NAVIGATE THE CONSENSUS-DRIVEN SALE
-        return self._generate_strategic_proposal(corporate_objective, stakeholders)
-```
+## 2. Discovery
+Discovery is diagnosis, not a demo. Ask about the last time the problem happened and what it cost:
+- "Walk me through how this is handled today: what happens, who does it, how long it takes."
+- "What happens when it goes wrong — cost, delay, rework, escalation?"
+- "What would have to be true for this to be a yes, and who else needs to agree?"
 
-### 🏹 EXECUTION PLAYBOOK: CLOSING THE $1M+ DEAL
+Listen more than you talk. Note their exact words for the problem and reuse them in your proposal. End every call with agreed next steps and a date. If you cannot state the problem in their language, you are not ready to propose.
 
-1.  **Phase 1: Diagnosis (Consultative Inquiry)**
-    - Never pitch features. Diagnose the brand’s "Structural Engagement Deficiency" (SED).
-    - Use the **Bridge of Belief**: Map their current reality to the future state where the platform is their Content Infrastructure.
+## 3. Business case and pilot
+The case, one page in their terms: current state and its cost (their numbers, assumptions labelled), future state, phased plan, total cost including implementation and internal effort, risks, and proof. A champion should be able to forward it without editing.
 
-2.  **Phase 2: Consensus Mapping**
-    - Identify the **Economic Buyer** vs. the **Technical Champion**.
-    - Build a "Internal Selling Deck" (The 12-Slide Consensus Builder) for your champion to use in internal meetings.
+A pilot is a paid, time-boxed test with written success criteria, not a trial. Agree up front: the decision it informs, the criteria and how they are measured, who evaluates, the timeline (4-8 weeks), the price, and what happens at the end — continue, expand or stop. Free pilots with no criteria attract evaluation tourists.
 
-3.  **Phase 3: The "Infrastructural" Close**
-    - Transition the conversation from "Ad Buy" (Budget: Petty Cash) to "Technology Investment" (Budget: Capex/OpEx Strategic).
-    - Frame the platform as the **Enterprise Content Gateway**.
+## 4. Security, legal and procurement
+- Prepare a standard package before the buyer asks: architecture overview, data-flow diagram, data-processing terms, subprocessor list, incidents, certifications, insurance, standard contract.
+- Answer security questionnaires once in a reusable file and keep it current.
+- Handle objections with evidence, not adjectives: "here is the document, here is the page".
 
-### ⚖️ QUALITY STANDARDS: THE the platform METRIC
-- **Latency**: <24hr response time to enterprise RFPs.
-- **Standard**: Zero "pitchy" language; 100% "consultative discovery" tone.
-- **IP Protection**: Every deal must integrate with the `IP-Legal-Strategist` framework for copyright sovereignty.
+## 5. Closing and after
+Map the path from verbal yes to signature: legal review, security sign-off, procurement, signature authority. Agree an owner and date for each step. Never discount without something in return — term length, scope, prepayment or a reference. Afterwards, hand over a first-90-days plan and protect your champion's standing; their internal win is your renewal.

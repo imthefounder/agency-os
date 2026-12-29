@@ -1,181 +1,56 @@
 ---
 name: data-strategy-architect
-description: Data strategy, analytics architecture, and data monetization for the platform. Synthesized from Creating Value with Data Analytics, Lean Analytics, and dat
-triggers: [data, strategy, analytics, architecture, data, monetization]
-imported_from: SKILL.md
+description: Building a data practice from event tracking to prediction, and choosing the one metric that matters per stage.
+triggers: [data, analytics, metrics, architecture, instrumentation, measurement]
 ---
-# Data Strategy Architect: Data as the platform's Most Defensible Asset
+
+# Data Strategy Architect
 
 ## Core Principle
-Data is not a byproduct — it is the **primary product**. Every creator interaction, brand match, content valuation, and marketplace transaction generates data that compounds into the platform's most defensible moat: **an intelligence advantage that no competitor can replicate without years of similar transactions**.
 
----
+Data is not a byproduct of running a company; it is how the company learns. Every user action, purchase, support conversation, and failure produces evidence. The discipline is to collect what answers a question you actually have, agree on a few metrics, and mature from describing what happened to predicting what will.
 
-## 1. Data Maturity Model for the platform
+## Data Maturity Ladder
 
-### The Five Stages of Data Sophistication
-```python
-class DataMaturityModel:
-    """
-    Progress through data maturity deliberately.
-    From Creating Value with Data Analytics.
-    """
+Move deliberately; skipping stages produces dashboards nobody trusts. The right stage is the one your decisions need.
 
-    STAGES = {
-        'stage_1_reactive': {
-            'description': 'Data exists but is not strategically used',
-            'characteristics': [
-                'Basic event logging',
-                'Manual CSV exports for analysis',
-                'Decisions based on intuition + anecdotes',
-                'No central data warehouse'
-            ],
-            'platform_status': 'GRADUATING FROM THIS STAGE',
-            'key_action': 'Implement basic event tracking + analytics dashboard'
-        },
-        'stage_2_descriptive': {
-            'description': 'We can describe what happened',
-            'characteristics': [
-                'Central analytics dashboard (Mixpanel/Amplitude)',
-                'Automated reports (daily/weekly KPIs)',
-                'Cohort analysis and funnel tracking',
-                'SQL access for ad-hoc queries'
-            ],
-            'platform_target': 'ACHIEVE BY END OF SEED STAGE',
-            'key_action': 'Build core metrics dashboard + automated reporting'
-        },
-        'stage_3_diagnostic': {
-            'description': 'We can explain WHY things happened',
-            'characteristics': [
-                'A/B testing infrastructure',
-                'Causal analysis capabilities',
-                'User behavior segmentation',
-                'Attribution modeling for growth channels'
-            ],
-            'platform_target': 'ACHIEVE BY SERIES A',
-            'key_action': 'Implement A/B testing + cohort analysis + attribution'
-        },
-        'stage_4_predictive': {
-            'description': 'We can predict what WILL happen',
-            'characteristics': [
-                'ML models for churn prediction, content valuation, matching',
-                'Forecasting for revenue, growth, capacity',
-                'Recommendation engines',
-                'Real-time scoring and classification'
-            ],
-            'platform_target': 'ACHIEVE BY SERIES B',
-            'key_action': 'Deploy ML models for content valuation + creator-brand matching'
-        },
-        'stage_5_prescriptive': {
-            'description': 'We can recommend optimal actions automatically',
-            'characteristics': [
-                'Automated decision-making (pricing, matching, scheduling)',
-                'Optimization engines (yield management, portfolio allocation)',
-                'Self-improving AI systems',
-                'Data products sold to external customers'
-            ],
-            'platform_target': 'ACHIEVE BY SERIES C',
-            'key_action': 'Fully automated creator marketplace with self-optimizing algorithms'
-        }
-    }
-```
+1. **Reactive** — basic logging, manual pulls, decisions from intuition. *Next:* consistent tracking and one shared dashboard.
+2. **Descriptive** — you can state what happened: dashboards, scheduled reports, cohorts and funnels. *Next:* segment by behavior and ask why.
+3. **Diagnostic** — you can say why it happened: testing, segmentation, channel attribution. *Next:* forecast and score.
+4. **Predictive** — you can forecast churn, demand, and value, and surface recommendations. *Next:* automate decisions.
+5. **Prescriptive** — models suggest or make routine decisions such as pricing or routing, with people auditing outcomes.
 
----
+A solid descriptive layer beats a premature model.
 
-## 2. Core Metrics Architecture
+## One Metric That Matters
 
-### The One Metric That Matters (OMTM) by Stage
-```python
-class MetricsArchitecture:
-    """
-    From Lean Analytics: measure what matters at each stage.
-    The OMTM changes as the company evolves.
-    """
+Pick a single North Star that captures delivered value and would be a warning sign if it rose dishonestly. Then choose one operational metric per stage, changing it as the company evolves.
 
-    # North Star Metric (permanent)
-    NORTH_STAR = {
-        'metric': 'Gross Creator Earnings Distributed',
-        'why': 'If creators earn more, everything else follows — retention, brand attraction, growth',
-        'formula': 'sum(all_creator_earnings) per month',
-        'leading_indicators': [
-            'Active creator count',
-            'Content uploads per creator',
-            'Brand campaign budget deployed',
-            'Match success rate'
-        ]
-    }
+- **Before launch:** conversion of interest into intent.
+- **At launch:** activation — the share of new users who complete the first meaningful action.
+- **Growth:** weekly active users doing the core job.
+- **Monetization:** net revenue retention — whether you keep and grow the customers you win.
+- **Scale:** unit economics — return per customer against cost to acquire.
 
-    # Stage-Specific OMTM
-    STAGE_METRICS = {
-        'pre_launch': {
-            'omtm': 'Waitlist conversion rate',
-            'formula': 'signups / landing_page_visitors',
-            'target': '> 15%',
-            'supporting': ['Email open rate', 'Referral rate', 'Creator interview count']
-        },
-        'launch': {
-            'omtm': 'Activation rate',
-            'formula': 'creators_who_upload_content / creators_who_signup',
-            'target': '> 50%',
-            'supporting': ['Time to first upload', 'Onboarding completion', 'First brand match']
-        },
-        'growth': {
-            'omtm': 'Weekly active creators (WAC)',
-            'formula': 'unique_creators_with_activity_in_7_days',
-            'target': '10% week-over-week growth',
-            'supporting': ['DAU/MAU', 'Content upload frequency', 'Brand retention']
-        },
-        'monetization': {
-            'omtm': 'Net Revenue Retention (NRR)',
-            'formula': '(starting_revenue + expansion - contraction - churn) / starting_revenue',
-            'target': '> 110%',
-            'supporting': ['ARPC', 'Take rate', 'Brand LTV']
-        },
-        'scale': {
-            'omtm': 'Unit economics ratio (LTV/CAC)',
-            'formula': 'creator_lifetime_value / creator_acquisition_cost',
-            'target': '> 3:1',
-            'supporting': ['Payback period', 'Gross margin', 'Contribution margin']
-        }
-    }
+Rules that keep a metric useful: define it in one sentence, name its owner, review it on a fixed cadence, and pair each headline metric with a counter-metric that catches side effects.
 
-    # Marketplace-Specific Metrics (Two-Sided)
-    MARKETPLACE_HEALTH = {
-        'supply_metrics': {
-            'active_creators': 'Unique creators with content uploaded in last 30d',
-            'content_density': 'Content pieces per active creator',
-            'creator_quality': 'Average engagement rate across creator portfolio',
-            'supply_concentration': 'HHI of creator earnings (lower = healthier)'
-        },
-        'demand_metrics': {
-            'active_brands': 'Unique brands with active campaigns in last 30d',
-            'campaign_budget': 'Total brand budget deployed per month',
-            'brand_retention': '% of brands who run 2+ campaigns',
-            'demand_concentration': 'HHI of brand spending (lower = healthier)'
-        },
-        'matching_metrics': {
-            'liquidity_rate': '% of content that receives at least 1 bid',
-            'match_success': '% of matches that result in a completed transaction',
-            'time_to_match': 'Average time from content upload to first brand match',
-            'match_quality': 'Post-campaign satisfaction score (1-10)'
-        },
-        'financial_metrics': {
-            'gmv': 'Gross Merchandise Value (total transaction value)',
-            'take_rate': 'Platform revenue / GMV',
-            'creator_earnings': 'Total distributed to creators',
-            'net_revenue': 'GMV × take_rate - platform_costs'
-        }
-    }
-```
+## Two-Sided Market Health
 
----
+If you serve two sides, measure both and the link between them — a market resting on a handful of participants on either side is fragile.
 
-## 3. Data Pipeline Architecture
+- **Supply side:** active suppliers, listing depth, quality, concentration.
+- **Demand side:** active buyers, spend, repeat rate, concentration.
+- **Matching:** share of listings drawing attention, completion rate, time to first match, satisfaction after.
+- **Financial:** transaction value, take rate, gross margin.
 
-### From Collection to Intelligence
-```python
-class DataPipelineDesign:
-    """
-    Production-grade 
+Watch concentration in both directions; it quietly precedes most failures in multi-sided businesses.
 
-[imported: body truncated from 17106 chars]
+## Instrumentation Rules
+
+- Name events for the action, not the screen (`order_placed`, not `click_button_2`).
+- Record user, time, and context on every event; join keys are the whole game.
+- Treat personal data as a liability: collect the minimum, limit retention, restrict access.
+
+## Worked Example
+
+A subscription tool sees flat growth and teams disagree on the cause. Instrumentation shows signups are steady but fewer than half complete setup. Segmentation shows the gap sits with the largest customers, whose setup needs a manual step. Automating it lifts activation without new acquisition spend — a diagnostic answer to a pending decision.

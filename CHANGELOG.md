@@ -1,4 +1,32 @@
-﻿## 1.8.8 - the first run is yours, not the sample's
+﻿## 1.8.9 - a clean library, and playbooks for real life
+
+* **Every trace of the former company is out of the playbooks.** 50-odd imported
+  skills and agent files were written around one private business - its product,
+  its market, its metrics and its brand names. They are now generic playbooks:
+  strategy, fundraising, sales, legal, finance, data and engineering guidance drawn
+  from public knowledge, with no company, product, metric or person from the
+  original.
+* **Eight method-specific skills removed** (`market-making`, `algorithmic-trading`,
+  `hft-optimization`, `ethical-market-maker`, `global-metadata-synergy`,
+  `chat-intelligence`, `book-insight-engines`, `evolution-ops`) - they described a
+  proprietary design rather than a general practice.
+* **Five imported agent roles rewritten** as general officers: chief marketing
+  officer, legal and IP advisor, technical co-founder, memory chronicler (was
+  `genesis-memory-agent`) and a partnerships/community lead.
+* **24 new playbooks** for the people this repo is given to: pricing, cash flow
+  forecasting, customer interviews, proposals and quotes, invoicing and
+  collections, hiring a first employee, sales follow-up, local marketing,
+  bookkeeping; grant proposals, community fundraisers, non-profit board basics,
+  volunteer recruiting, donor stewardship, programme impact measurement;
+  professional email templates, meeting notes to actions, negotiation basics,
+  weekly time blocking, resume and interview preparation; a personal budget and
+  debt plan, a home maintenance calendar, a family emergency plan and a weekly
+  meal plan on a budget.
+* `CHANGELOG.md` and `docs/MAKE-IT-YOURS.md` scrubbed of private references;
+  the import docstring no longer names a local folder.
+* Verified: 192 playbooks load, 66 agents on the roster, tests green.
+
+## 1.8.8 - the first run is yours, not the sample's
 
 * **`megha.py init --fresh` replaces the sample profile instead of sitting next to it.**
   Every agent call carries `profile/*.md`, so a folder that ships a sample profile - a
@@ -385,15 +413,10 @@ Verified: `python3 megha.py test` — **412 tests, 0 failures**; `doctor` 15/15.
   different document: it uses the company's own category language, leads with the vision and the
   fit, and carries diligence as a preparation list. The playbook encodes that posture and the
   structure that follows from it.
-* **A positioning page** - the positioning of record for that fundraise, taken from the
-  advertiser-first deck: the category claim, the guardrails, the buyer-side pain sequence,
-  the bridge, the moat and the phases. It has since been removed from the workspace.
+* **A positioning page** - the positioning of record for that fundraise. It has since
+  been removed from the workspace.
 
 Tests: `tests/test_tool_contract.py` (10) covers the result contract and the strip.
-* **Revenue model corrected.** One lane at a flat split was incomplete - the two placement
-  lanes are 50/50 to a single creator, and 60/40 to the creator-pool paid in points at the
-  sell rate. The two are stated separately and never conflated.
-
 * **The vault is named in every prompt.** Agents were answering "there is nothing
   on file about this company" while the material sat in `vault/notes/` two
   directories away, because nothing ever told them the vault existed. Every

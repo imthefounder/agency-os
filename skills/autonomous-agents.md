@@ -6,7 +6,7 @@ imported_from: SKILL.md
 ---
 # @autonomous-agents
 ## Overview
-Self-executing agents for the platform's continuous market operations and autonomous debugging.
+Self-executing agents for the company's continuous market operations and autonomous debugging.
 
 ## Instructions
 - Goal-based agents: "Maximize ROI for Campaign X," "Debug Error Y."

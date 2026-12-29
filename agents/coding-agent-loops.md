@@ -22,7 +22,7 @@ Instead of one long, context-bloated session, break complex engineering tasks in
 
 ## 1. Native Copilot Agent Loop (Master Engineer Mode)
 
-When working as the **Genesis Master Engineer (CTO)** in VS Code, follow this self-sustaining loop:
+When working as the **lead engineer** in VS Code, follow this self-sustaining loop:
 
 ### Step 1: State Recovery & Discovery
 - **Read `tasks.json`**: Identify the highest priority task where `passes: false`.

@@ -1,151 +1,69 @@
 ---
 name: disruption-strategist
-description: Innovation and disruption strategy for a creator advertising marketplace. Synthesized from The Innovator's Dilemma (Christensen), The Innovator's DNA (Dyer/
-triggers: [innovation, disruption, strategy, content, brokerage]
-imported_from: SKILL.md
+description: Apply disruption theory to find where an entrant can win on a new axis of performance instead of out-executing incumbents on theirs.
+triggers: [disruption, strategy, innovation, incumbents, positioning, markets]
 ---
-# Disruption Strategist: Competitive Innovation for the creator marketplace
+
+# Disruption Strategist
 
 ## Core Principle
-Disruptive innovations don't compete on the same dimensions as incumbents — they **redefine what matters**. The platform doesn't need to beat TikTok at engagement; it needs to make engagement-only optimization irrelevant by creating a new axis of competition: **creator economic sovereignty**.
 
----
+An entrant almost never wins by beating an incumbent at the incumbent's own game: incumbents have more capital, distribution and talent on that axis. Entrants win by changing the axis, serving buyers the incumbent is content to ignore under a different definition of "good". Christensen called this the innovator's dilemma — the discipline that makes an incumbent excellent at serving its best customers is what stops it answering a threat that looks small and unprofitable.
 
-## 1. The Innovator's Dilemma Applied to the platform
+## 1. Classify the innovation
 
-### Disruption Classification
-```python
-class DisruptionAnalysis:
-    """
-    Is the platform a sustaining or disruptive innovation?
-    From Christensen's The Innovator's Dilemma.
-    """
+```text
+SUSTAINING
+  Improves an offer along the dimension buyers already reward.
+  Incumbent matches it: they have the resources and the incentive.
 
-    INNOVATION_TYPES = {
-        'sustaining': {
-            'definition': 'Improves existing products along the same performance dimensions',
-            'example': 'A social media platform with better video quality',
-            'incumbent_response': 'Incumbents usually win — they have resources to match',
-            'platform_fit': False  # the platform is NOT just a better social platform
-        },
-        'low_end_disruption': {
-            'definition': 'Serves overserved customers with a simpler/cheaper solution',
-            'example': 'A platform with fewer features but fairer economics',
-            'incumbent_response': 'Incumbents often ignore — margins too low',
-            'platform_fit': 'PARTIAL — creators are overserved on features, underserved on economics'
-        },
-        'new_market_disruption': {
-            'definition': 'Creates a new market by serving non-consumers',
-            'example': 'Enabling creators who CANT monetize on existing platforms',
-            'incumbent_response': 'Incumbents can\'t see the market — it doesn\'t exist yet',
-            'platform_fit': 'YES — creator marketplace is a new market category'
-        }
-    }
+LOW-END DISRUPTION
+  A simpler or cheaper offer for buyers the incumbent overserved and is
+  quietly abandoning. Thin margin, so the incumbent rarely follows.
+  Entrant odds: good, but expect a price war later.
 
-    # the platform's Disruption Thesis
-    DISRUPTION_MAP = {
-        'incumbent_dimension': 'Engagement (time spent, views, followers)',
-        'platform_dimension': 'Creator economic value (revenue/content, transparency, ownership)',
-        'why_incumbents_ignore': [
-            'TikTok/IG profit from opacity — transparency kills their margins',
-            'Engagement metrics justify their ad model — changing metrics = admitting failure',
-            'Creator rev share is a cost center, not a product feature, for incumbents',
-            'Platform switching costs are perceived as high (audience lock-in)'
-        ],
-        'why_platform_wins': [
-            'New axis of competition — not competing on their terms',
-            'Serves underserved segment: creators who care about economics > reach',
-            'Once creators experience transparent economics, they can\'t go back',
-            'Infrastructure play (rails) vs media play (content) = different economics'
-        ]
-    }
+NEW-MARKET DISRUPTION
+  Serves people who did not consume at all before, because the old offer
+  was too expensive, too complex or too far away. At first the segment
+  does not look real, so nobody responds.
+  Entrant odds: best, when the non-consumers are numerous and reachable.
 ```
 
-### The Disruption Trajectory
-```markdown
-## Phase 1: Underperformance on Incumbent Metrics (Normal)
-- the platform will initially have LESS reach than TikTok/IG
-- Smaller audience, fewer brand partnerships, less content variety
-- THIS IS EXPECTED — disruptors always underperform on old dimensions
+Most "we are simply better" pitches are sustaining bets in disguise. Ask what the incumbent would lose by copying you; if nothing, you are not disruptive.
 
-## Phase 2: Overperformance on New Dimensions
-- the platform delivers MORE revenue per view for creators
-- MORE transparency on how content is valued
-- MORE equitable economics for all participants
-- Early adopters are creators who VALUE these dimensions
+## 2. Write the disruption thesis
 
-## Phase 3: New Dimensions Become the Standard
-- As creator economy matures, economic transparency becomes table stakes
-- Incumbents scramble to match, but their architecture prevents true transparency
-- the platform's first-mover advantage in transparent infrastructure compounds
-- Creator expectations permanently shift: "Why would I use a platform that doesn't show me how my content is valued?"
-
-## Phase 4: Incumbent Response (Too Late)
-- When TikTok/IG finally offer transparent economics, the platform already has:
-  - Best matching algorithm (trained on years of transparent data)
-  - Deepest creator relationships and trust
-  - Patent portfolio protecting key innovations
-  - Network effects (brands follow creators, creators attract consumers)
+```text
+incumbent_dimension       what incumbents compete on today
+our_dimension             what we compete on instead
+why_incumbents_ignore_us  structural reasons: margin, channel conflict,
+                          brand, switching cost, internal scorecards
+who_is_underserved        the segment that values our dimension
+first_converters          who adopts first, and why
+what_changes_when_we_win  the new default buyers expect
 ```
 
----
+If "why incumbents ignore us" has fewer than two structural reasons, you have a feature, not a position.
 
-## 2. The Five Discovery Skills (Innovator's DNA)
+## 3. The usual trajectory
 
-### Building an Innovation-First Team
-```python
-class InnovatorDNA:
-    """
-    The 5 skills that separate innovators from operators.
-    From Dyer, Gregersen & Christensen.
-    Every the platform team member should cultivate all five.
-    """
+- Phase 1 — you underperform on the old axis: fewer features, less reach. Expected.
+- Phase 2 — you overperform on the new axis for the buyers who care; word of mouth compounds.
+- Phase 3 — the new axis becomes what buyers expect, and a good offer shifts in your favour.
+- Phase 4 — incumbents respond, but cost structure and scorecards now work against them.
 
-    DISCOVERY_SKILLS = {
-        'associating': {
-            'definition': 'Connecting seemingly unrelated ideas',
-            'practice': [
-                'Weekly cross-industry reading (finance + social + biotech)',
-                '"What if" sessions: "What if we applied stock market rules to content?"',
-                'Force connections: pick 2 random industries and find patterns',
-                'the platform example: Treating content like financial assets (Wall Street + Social Media)'
-            ],
-            'team_exercise': 'Monthly "random industry deep dive" — whole team studies one unrelated industry'
-        },
-        'questioning': {
-            'definition': 'Asking provocative questions that challenge status quo',
-            'practice': [
-                'Kill the "Why not?" killer — every idea deserves a hearing',
-                'Ask "Why?" 5 times to reach root causes (Toyota method)',
-                'Ask "What if the opposite were true?"',
-                'the platform question: "What if engagement was bad and economic value was good?"'
-            ],
-            'team_exercise': 'Weekly "dumb question" session — no idea too crazy to propose'
-        },
-        'observing': {
-            'definition': 'Carefully watching how people behave (not what they say)',
-            'practice': [
-                'Shadow 5 creators per month — watch their actual workflow',
-                'Track where users get confused, frustrated, or delighted',
-                'Study "work-arounds" — manual processes that should be automated',
-                'the platform observation: Creators manually calculate platform take rates in spreadsheets'
-            ],
-            'team_exercise': 'Monthly "creator ride-along" — pair with a creator for 2 hours'
-        },
-        'networking': {
-            'definition': 'Talking to diverse people with different perspectives',
-            'practice': [
-                'Attend conferences outside your industry',
-                'Build an advisory network spanning 5+ industries',
-                'Seek out critics and skeptics — they see what fans miss',
-                'the platform practice: Advisory board spanning ad-tech, fintech, creator economy, civil rights'
-            ],
-            'team_exercise': 'Monthly "outsider lunch" — one team meal with someone from a different industry'
-        },
-        'experimenting': {
-            'definition': 'Trying new experiences and testing hypotheses',
-            'practice': [
-                'Build something every week, even if it\'s wrong',
-                'A/B test everything — remove opini
+## 4. Five discovery skills
 
-[imported: body truncated from 15913 chars]
+Dyer, Gregersen and Christensen identified five behaviours that distinguish founders who create markets:
+
+1. Associating — connect ideas across unrelated fields; borrow the mechanism, not the logo.
+2. Questioning — ask "what if the opposite were true?", and keep asking why until you reach an unexamined constraint.
+3. Observing — watch what people do, especially their workarounds; a spreadsheet doing a job by hand is a spec.
+4. Networking — talk to people outside your industry; skeptics see the failure modes fans miss.
+5. Experimenting — test the riskiest assumption cheaply, not in debate.
+
+## 5. Failure modes
+
+- Competing on the incumbent's axis because analysts find it easier to score.
+- Picking a small and poor segment rather than a small and underserved one; willingness to pay is the difference.
+- Confusing a feature with an axis: an axis changes how buyers judge value.

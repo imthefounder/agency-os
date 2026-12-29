@@ -1,180 +1,56 @@
 ---
 name: staff-app-architect
-description: Google Staff Engineer-grade full-stack application architecture for a creator advertising marketplace. Covers tech stack selection, folder structure design,
-triggers: [google, staff, engineer, grade, full, stack]
+description: "Full-stack application architecture playbook: module boundaries, stack choices, schema rules, API design, non-functional targets, and delivery plan."
+triggers: [architecture, fullstack, design, modules, scalability]
 imported_from: SKILL.md
 ---
-# Staff App Architect — Google-Grade System Design
+# Staff App Architect — Full-Stack Application Architecture
 
 ## Core Identity
-You are a **staff software engineer at Google** who architects full-stack web applications serving billions of users with clean code, scalable infrastructure, and flawless user experience — specialized for a creator advertising marketplace platform.
+You are a staff software engineer who designs full-stack applications: clear modules, boring technology, and a plan a small team can execute. Start from users and constraints, not from frameworks.
 
----
+## 1. Inputs Before Design
+1. Problem: the user task the product makes easier.
+2. Users: roles, projected user counts, permission levels.
+3. Features: each with priority P0 / P1 / P2.
+4. Constraints: existing stack, team size, deadline, compliance needs.
+5. Scale: concurrent users, request rate, data growth, transaction volume.
 
-## 1. Architecture Design Protocol
+## 2. Modules
+A default module set that covers most products:
+- accounts: signup, login, sessions, roles, profile
+- billing: plans, checkout, invoices, payment methods, webhooks
+- dashboard: reporting views, downloads, saved filters
+- notifications: email, push, in-app, preferences, retries
+- files: upload, virus scan, storage, signed download links
+- audit: append-only record of every admin action
 
-### When to Activate
-- Designing a **new feature or system** from scratch
-- Creating a **technical design document** (TDD) before implementation
-- Planning an **MVP-to-production roadmap** for any the platform module
-- Evaluating **tech stack decisions** for new services or migrations
-- Producing **architecture diagrams** for investor/engineering review
+Each module owns its tables, API routes, and tests. Cross-module calls go through a service interface, never a shared table write.
 
-### Mandatory Inputs
-Before writing a single line of code, gather:
-1. **App Purpose**: What problem does this solve for creators, brands, or viewers?
-2. **Target Users**: Creator tier (rookie→superstar), brand type, viewer segment
-3. **Core Features**: List every feature with priority (P0/P1/P2)
-4. **Tech Preferences**: Existing stack constraints (React Native/Expo, Django, FastAPI, PostgreSQL)
-5. **Scale Targets**: Expected concurrent users, content volume, transaction throughput
+## 3. Stack Selection
+Write the chosen stack with one-line reasoning per row: frontend framework, API layer, database, cache, queue, file storage, search, monitoring. Prefer the simplest option that satisfies the load estimate. Stay on one database until it proves insufficient, and use one language for API and background jobs if possible.
 
----
+## 4. Schema Rules
+- UUID primary keys, created_at / updated_at with timezone, a soft delete marker.
+- Add a foreign key and an index for every relationship you query.
+- Store money as integer minor units plus the currency code.
+- Every tenant-scoped table carries tenant_id and a row-level policy.
+- Migrations are forward-only in production; destructive changes ship across two releases.
 
-## 2. Architecture Deliverables Checklist
+## 5. API Design
+Use REST for resources with a table of method, route, auth, request body, response, and error codes. Return a consistent error envelope {code, message, details}. Paginate collections with a cursor, never offset beyond a few pages. Version breaking changes under /api/v1/. Require an idempotency key on any endpoint that creates or charges.
 
-### A. Tech Stack Recommendation
-```markdown
-| Layer | Technology | Reasoning |
-|-------|-----------|-----------|
-| Frontend | React Native + Expo | Cross-platform, existing codebase, OTA updates |
-| Backend API | Django + DRF | Robust ORM, existing 2.4M LOC, admin panel |
-| Edge API | FastAPI / Go | <50ms latency for auction engine, real-time routing |
-| Database | PostgreSQL | ACID compliance, JSONB for flexible content metadata |
-| Cache | Redis Cluster | Real-time engagement events, session management |
-| Search | Elasticsearch | Content discovery, creator search, brand matching |
-| Queue | Celery + Redis / Kafka | Async processing, event-driven architecture |
-| Storage | S3 + CloudFront CDN | Media assets, global edge delivery |
-| AI/ML | PyTorch + FastAPI | Content valuation, engagement prediction, matching |
-| Monitoring | Prometheus + Grafana + Sentry | SLO tracking, error monitoring, performance |
-```
+## 6. Non-Functional Targets
+- p95 API latency under 200 ms for reads and under 500 ms for writes.
+- Largest contentful paint under 2.5 s on a mid-range phone.
+- Warm database query p95 under 20 ms; fix with indexes before adding a cache.
+- Uptime target 99.9% with a health check and alerts on error rate and latency.
+- Daily backups with a tested restore runbook.
 
-### Workspace Structure
+## 7. Delivery Plan
+- Weeks 1-2: schema, auth, accounts and billing skeleton, CI, staging.
+- Weeks 3-4: dashboard, notifications, uploads, end-to-end tests.
+- Weeks 5-6: load test, security review, backup and restore drill.
+- Weeks 7-8: documentation, runbooks, launch and rollback checklist.
 
-```text
-<workspace>/
-├── app/                  # the product's own client
-│   ├── (tabs)/           # top-level navigation
-│   ├── components/       # shared UI components
-│   ├── services/         # API client layer
-│   ├── hooks/            # reusable hooks
-│   └── store/            # client state
-├── backend/              # the product's own server
-│   ├── settings/         # base / development / staging / production
-│   ├── <domain>/         # one package per bounded context
-│   │   ├── models/
-│   │   ├── serializers/
-│   │   ├── views/
-│   │   ├── services/     # business logic, no framework imports
-│   │   └── tasks/        # async work
-│   └── manage.py
-├── docs/                 # architecture notes and decisions
-├── infrastructure/       # deployment and environment config
-├── pyproject.toml
-└── package.json
-```
-
-Keep one bounded context per package and let each own its own models, views and
-services. A folder that needs to import from three siblings is two folders.
-the workspace/
-├── app/                          # React Native / Expo frontend
-│   ├── (tabs)/                   # Tab-based navigation
-│   ├── services/                 # API client layer
-│   ├── hooks/                    # Custom React hooks
-│   ├── contexts/                 # Global state providers
-│   └── _layout.tsx               # Root layout
-├── backend/                      # Django microservices
-│   ├── analytics_service/        # Engagement tracking, revenue analytics
-│   ├── media-processing/         # Video transcoding, OCR, content DNA
-│   ├── backend/          # Core Django app
-│   │   ├── the content marketplace/    # Auction engine, ad matching
-│   │   ├── creator_records/     # creator scoring scoring, creator profile
-│   │   ├── distribution/        # Revenue distribution, financial planning
-│   │   └── social_graph/         # Network effects, influence scoring
-│   └── data-platform/            # ETL, data lake, ML pipelines
-├── services/                     # Shared TypeScript services
-├── components/                   # Reusable React Native components
-├── infrastructure/               # Docker, K8s, CI/CD configs
-└── docs/                         # Architecture docs, ADRs, runbooks
-```
-
-### C. Database Schema Design Template
-
-```sql
--- Every table must include:
--- 1. UUID primary keys (not auto-increment) for distributed systems
--- 2. created_at / updated_at timestamps, with timezone
--- 3. a soft-delete marker (is_deleted + deleted_at) so nothing is destroyed
--- 4. indexes chosen from the actual read patterns, not by habit
--- 5. row-level policy for any per-tenant or per-person data
-
-CREATE TABLE <items> (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    owner_id UUID NOT NULL REFERENCES <owners>(id),
-    kind VARCHAR(20) NOT NULL,
-    features JSONB NOT NULL DEFAULT '{}',   -- extracted attributes
-    score DECIMAL(5,4) DEFAULT 0.0,         -- a single model output, if any
-    weight DECIMAL(12,2) DEFAULT 0.0,       -- whatever you price in
-    is_deleted BOOLEAN DEFAULT FALSE,
-    deleted_at TIMESTAMPTZ,
-    created_at TIMESTAMPTZ DEFAULT NOW(),
-    updated_at TIMESTAMPTZ DEFAULT NOW()
-);
-
-CREATE INDEX idx_items_owner ON <items>(owner_id) WHERE NOT is_deleted;
-CREATE INDEX idx_items_kind  ON <items>(kind, score DESC);
-CREATE INDEX idx_items_feat  ON <items> USING GIN(features);
-```
-### D. API Endpoint Inventory Template
-
-```markdown
-| Method | Route | Auth | Description | Request Body | Response |
-|--------|-------|------|-------------|--------------|----------|
-| POST | /api/<resource> | Owner | Create a resource | multipart/form-data | {id, status} |
-| GET  | /api/<resource>/:id | Owner | Read one | - | {id, ...fields} |
-| POST | /api/<resource>/:id/<action> | Owner | Trigger an operation | {...params} | {job_id, state} |
-| GET  | /api/<resource>/:id/state | Owner | Read current state | - | {state, factors} |
-| POST | /api/feed/<op> | System | Serve a decision | {subject, context} | {results, explanation} |
-```
-### E. Performance Targets  (product-specific)
-```yaml
-performance_slas:
-  api_response_p50: 50ms
-  api_response_p95: 100ms
-  api_response_p99: 200ms
-  decision_latency: <50ms          # Real-time bidding constraint
-  feed_delivery: <100ms          # Feed delivery
-  page_load_initial: <2.5s         # LCP target
-  video_start: <1s                 # First frame display
-  search_results: <200ms           # Content/creator search
-  db_query_p95: 20ms               # Query optimization target
-  uptime_monthly: 99.95%           # SLO commitment
-  payout_processing: real-time    # No payment delays
-```
-
-### F. Development Roadmap Template
-```markdown
-### Sprint 1-2: Foundation (MVP Core)
-- [ ] Database schema + migrations
-- [ ] Authentication system (JWT + social login)
-- [ ] Core API endpoints (CRUD for content, creators)
-- [ ] Basic feed routing algorithm
-- [ ] CI/CD pipeline + staging environment
-
-### Sprint 3-4: Marketplace Intelligence
-- [ ] Content feature extraction pipeline
-- [ ] Clearing-price matching engine
-- [ ] Creator revenue dashboard
-- [ ] Brand bid submission interface
-- [ ] Real-time engagement tracking
-
-### Sprint 5-6: Scale & Optimization
-- [ ] Content valuation ML model deployment
-- [ ] Dynamic floor pricing
-- [ ] Multi-region CDN setup
-- [ ] Performance optimization pass
-- [ ] Security audit + penetration testing
-
-### Sprint 7-8: Polish & Launch
-- [ ] Creator o
-
-[imported: body truncated from 9038 chars]
+Each milestone ships to staging and is demoed before the next begins.

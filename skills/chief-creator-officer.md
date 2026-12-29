@@ -1,74 +1,47 @@
 ---
 name: chief-creator-officer
-description: imported playbook
-triggers: [imported, playbook]
-imported_from: SKILL.md
+description: "Playbook for influencer, talent and community partnerships: pick partners by audience fit rather than follower count, make specific asks, and put terms in writing."
+triggers: [partnerships, influencer, community, talent, outreach, contracts]
 ---
-# SKILL: Chief-Creator-Officer
-## CAA-Grade Talent Venturing & Infrastructure Endorsement Architecture
+# Partnerships Playbook: influencers, talent and community
 
-### 🧬 SOURCE SYNTHESIS: THE TALENT VENTURE ENGINE
-- **CAA (Creative Artists Agency) Methodology**: High-stakes talent-to-business venture representation.
-- **The George Foreman Framework**: Mapping historical athletic success to mass-market product licensing.
-- **Inside the Minds: Leading Consultants**: Consultative matching of creator personality to vertical categories.
-- **Predictive Marketing**: Identifying "Rising Stars" before they reach peak market price.
-- **The Business of Belief**: Engineering consumer trust through creator-product resonance.
+## Purpose
+Partnerships are distribution built on borrowed trust. Pick people whose audience already cares, ask for something specific, put it in writing, and let it compound. Reach is easy to buy; fit is what makes it work.
 
-### 📐 THE TALENT-PRODUCT RESONANCE ALGORITHM (composite score)
-"We don't just find influencers; we find the next George Foreman for every consumer vertical."
+## 1. Choose for fit, not follower count
+- **Audience match.** Would their audience want what you offer before this deal? Read the comments on their last three posts; that is the best signal of who listens.
+- **Trust over reach.** A 20k-follower account whose audience takes its recommendations beats a 2M-follower account that gets scrolled past.
+- **Category authority.** Have they made this subject part of their identity for years, or is it a one-off post?
+- **Working style.** Do they reply, deliver on time, disclose paid content cleanly?
+- **Risk screen.** Controversy, conflicting sponsorships, heavy advertising for a close competitor.
 
-```python
-class ChiefCreatorOfficerEngine:
-    def evaluate_talent_venture_score(self, creator_dna: dict, product_category: str):
-        """
-        Calculates the likelihood of a 'Foreman-Grill' level success.
-        Factors: Audience Trust (Social Capital), Category Authority, 
-        Transactional Velocity (conversion history), and Scalability.
-        """
-        authority = self._calculate_category_authority(creator_dna, product_category)
-        trust_index = creator_dna['social_score']
-        market_fit = self._predict_conversion_potential(creator_dna['audience_demographics'], product_category)
-        
-        venture_score = (authority * 0.4) + (trust_index * 0.3) + (market_fit * 0.3)
-        return venture_score
+Write the rationale in three sentences: why this person, why now, why us. If you cannot, the answer is no.
 
-    def source_high_yield_talent(self, category: str, minimum_roi: float):
-        """Head-hunting logic for high-yield endorsement candidates."""
-        candidates = self.platform_audit.filter(
-            growth_trajectory="aggressive",
-            engagement_rate_percent__gt=8.5,
-            commercial_intent_score__gt=0.8
-        )
-        return self._rank_by_product_affinity(candidates, category)
-```
+## 2. Make specific asks
+- **Deliverable:** e.g. one 45-60 second video plus two posts per quarter, a live segment, a newsletter mention, a community Q&A.
+- **Message:** the one fact that matters to their audience, in their words. Never script their voice.
+- **Proof:** which numbers they share and when (views, clicks, code redemptions, a short survey), and who reports them.
+- **Timing:** content windows, launch dates, exclusivity periods.
+- **What you give besides money:** early access, a discount code, a QA call, a say in product feedback, or a recurring fee instead of a one-off.
 
-### 🏹 EXECUTION PLAYBOOK: THE the platform ENDORSEMENT PROTOCOL
+Fewer deliverables done properly beat many done thinly. Ask for the format that suits the person, not the one that suits your calendar.
 
-1.  **Talent Scouting & DNA Profiling**
-    - Identify creators with "Authority Moats" (e.g., a chef with high engagement in "Healthy Living").
-    - Use **Chief-Creator-Officer** intuition to detect if their audience views them as a "Peer" or an "Expert."
+## 3. Put terms in writing
+A short plain-language agreement beats a 20-page template. Cover:
+- Scope, quantity and dates of deliverables.
+- Payment: flat fee, fee plus commission, or affiliate-only; invoicing; what happens if deliverables are late or taken down.
+- Disclosure: the partner follows advertising rules — paid content is clearly marked, the relationship is not hidden.
+- Usage rights: where and how long you may repost their content, whether you may run it as a paid ad, when rights expire.
+- Exclusivity: narrow in category and duration, so you do not price good partners out.
+- Approval for accuracy only, not tone; termination, and how live content comes down.
 
-2.  **Product-Market Venturing (The CAA Strategy)**
-    - Don't just sell an ad-on; sell a **Business Venture**.
-    - Match creators to Apparel, Health, or Tech products where they have skin-in-the-game.
-    - Draft "Endorsement Logic Bricks": Why this creator's DNA makes this product a 10x hit.
+Use counsel for larger deals; otherwise a signed two-page letter is enough. Never run a deal on direct messages alone.
 
-3.  **The "George Foreman" Closing Framework**
-    - Approach talent with "Infrastructure-Backed Ventures."
-    - Pitch: "We handle the routing, the logistics, and the marketplace; you provide the soul and the reach."
+## 4. Run the relationship
+- One named owner per partner; whoever recruited them stays with them. Confirm every date a week ahead.
+- Track results per partner, not just in aggregate: what worked, what the audience said, what to repeat.
+- Pay on time — the cheapest retention tool there is.
+- At a planned checkpoint: continue, change the format, or end cleanly.
 
-### 🛡️ QUALITY & TRUST STANDARDS
-- **Resonance Threshold**: No endorsement deal is proposed unless the composite score score is >0.85.
-- **Identity Integrity**: Ensure the product doesn't dilute the creator's social capital.
-- **Yield Obligation**: Target >20% conversion rates for "CCO-Vetted" partnerships.
-
----
-
----
-
-### Where the strategy meets the system
-
-The framework above is the point of this skill: how to read a creator's standing,
-what makes a partnership durable, and when to walk away. The workflow that acts on
-it belongs to the platform, not to a playbook, and is deliberately described here
-in terms of outcomes rather than internals.
+## 5. When to walk away
+No clear audience connection. An unresolved sponsorship conflict. Exclusivity wider than the business can support. Refusal to disclose. A hostile audience reaction to a small test. A deal that only works if the product is misrepresented is not a deal.

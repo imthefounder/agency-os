@@ -481,9 +481,10 @@ What is on staff now, and where each member came from:
   `web.browse`, the reviewer gets `fs.read` — and each one's playbook is the
   procedure it runs, so it loads the procedure instead of paraphrasing it from
   memory. Re-running the import rewrites the same files and never duplicates a name.
-* **192 playbooks** in the library: 141 imported from
-  `My Agents_github/.github/Skills` and the `Fortune 100 AI Prompt Library`, plus
-  51 carried in by the `gstack` import.
+* **192 playbooks** in the library: 138 imported from prompt libraries (51 of
+  them from the `gstack` import) and 54 written for this repo - the fund's own
+  playbooks, 24 original playbooks for small business, non-profits, working
+  professionals and everyday life, and the rest the curated core.
 * Three files that arrived named `*-playbook` / `*-guide` were re-filed from the
   roster into the playbook library: a playbook is a play, not a person.
 * Reference files sitting next to a `SKILL.md` (its `references/`, notes,

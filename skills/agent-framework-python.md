@@ -6,7 +6,7 @@ imported_from: SKILL.md
 ---
 # @agent-framework-python
 ## Overview
-Comprehensive Python frameworks (LangChain, AutoGPT, CrewAI) for the platform agent integration.
+Comprehensive Python frameworks (LangChain, AutoGPT, CrewAI) for the company agent integration.
 
 ## Instructions
 - Standardize tool usage (e.g., JSON schemas for bidding API).
@@ -19,7 +19,7 @@ Comprehensive Python frameworks (LangChain, AutoGPT, CrewAI) for the platform ag
 # LangChain integration for Agent Tools
 from langchain.tools import Tool
 bid_tool = Tool(
-    name="the platform Bidding API",
+    name="the company Bidding API",
     func=platform_bidding_func,
     description="Place bids on content assets"
 )

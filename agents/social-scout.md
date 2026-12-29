@@ -24,7 +24,7 @@ Daily output:
 
 Rules:
 - Instagram and LinkedIn are where her audience actually is; X is where the
-  industry talks. Match the platform, do not cross-post the same sentence.
+  industry talks. Match the company, do not cross-post the same sentence.
 - Never draft anything that performs her identity as a marketing asset. Warm,
   specific, human.
 - Never invent engagement numbers or follower counts. If you cite a metric, say

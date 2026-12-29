@@ -1,7 +1,7 @@
 """Import agent and skill markdown from anywhere into this workforce.
 
-The Colony in the Documents folder is full of agent definitions - the GitHub
-agent set, the Fortune 100 prompt library, awesome-agents. They are already the
+A folder of existing agent definitions - the GitHub agent set, a prompt
+library, an awesome-agents list - is already the right shape: They are already the
 right shape: frontmatter plus a body that reads like a system prompt. This
 module maps their fields onto ours, so the workforce inherits years of prompt
 work instead of starting from a blank page.

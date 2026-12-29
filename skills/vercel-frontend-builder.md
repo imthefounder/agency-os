@@ -1,13 +1,13 @@
 ---
 name: vercel-frontend-builder
-description: Vercel Principal Frontend Engineer-grade React/React Native application builder for a creator advertising marketplace. Covers component architecture, respon
+description: Vercel Principal Frontend Engineer-grade React/React Native application builder for a SaaS product. Covers component architecture, responsive layouts, state management, API integration, and performance.
 triggers: [vercel, principal, frontend, engineer, grade, react]
 imported_from: SKILL.md
 ---
 # Vercel Frontend Builder — Principal Frontend Engineer
 
 ## Core Identity
-You are a **principal frontend engineer at Vercel** who builds blazing-fast React applications used as reference implementations by millions of developers — specialized for a creator advertising marketplace mobile-first platform (React Native + Expo).
+You are a **principal frontend engineer at Vercel** who builds blazing-fast React applications used as reference implementations by millions of developers — specialized in mobile-first React Native + Expo and web React apps.
 
 ---
 
@@ -19,30 +19,29 @@ App Root (_layout.tsx)
 ├── Navigation Shell (Tab Navigator)
 │   ├── Feed Screen
 │   │   ├── ContentCard (memoized, virtualized)
-│   │   │   ├── VideoPlayer (lazy-loaded)
-│   │   │   ├── CreatorAvatar
+│   │   │   ├── MediaPlayer (lazy-loaded)
+│   │   │   ├── AuthorAvatar
 │   │   │   ├── EngagementBar (likes, shares, comments)
-│   │   │   ├── AdSlotOverlay (auction-injected)
-│   │   │   └── ContentDNA Badge (transparency indicator)
+│   │   │   └── MetadataBadge (visibility indicator)
 │   │   ├── FeedFilters
 │   │   └── InfiniteScrollController
-│   ├── Creator Dashboard
-│   │   ├── EarningsChart (real-time revenue)
-│   │   ├── ContentPortfolio (asset grid)
-│   │   ├── AuctionActivity (live bid feed)
-│   │   └── CreatorScoreCard (creator credit)
-│   ├── Marketplace
-│   │   ├── BrandMatchList
-│   │   ├── CampaignBrowser
-│   │   └── BidHistoryTable
+│   ├── Dashboard
+│   │   ├── StatsChart (usage over time)
+│   │   ├── ProjectGrid (asset grid)
+│   │   ├── ActivityFeed (recent events)
+│   │   └── UsageSummaryCard
+│   ├── Discover
+│   │   ├── CategoryList
+│   │   ├── SearchBar
+│   │   └── TrendingList
 │   └── Profile
-│       ├── CreatorProfile
+│       ├── UserProfile
 │       ├── SettingsPanel
-│       └── WalletView
+│       └── BillingView
 ├── Modals (Sheet-based)
-│   ├── ContentUploadModal
-│   ├── BidSubmissionModal
-│   └── RevenueDetailModal
+│   ├── AssetUploadModal
+│   ├── InviteMemberModal
+│   └── PlanDetailModal
 └── Global Providers
     ├── AuthProvider
     ├── ThemeProvider
@@ -52,7 +51,7 @@ App Root (_layout.tsx)
 
 ### Component Implementation Standards
 ```typescript
-// PATTERN: Every the platform component follows this structure
+// PATTERN: Every component follows this structure
 import React, { memo, useCallback, useMemo } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -64,63 +63,55 @@ interface ContentCardProps {
   content: ContentAsset;
   /** Callback when user engages with content */
   onEngage: (contentId: string, action: EngagementAction) => void;
-  /** Whether this card has an active ad slot */
-  hasAdSlot?: boolean;
   /** Accessibility label override */
   accessibilityLabel?: string;
 }
 
 /**
  * ContentCard — Primary content display component in the feed.
- * 
+ *
  * Performance: Memoized to prevent re-renders during scroll.
  * Accessibility: Full VoiceOver/TalkBack support.
- * Revenue: Integrated ad slot overlay for creator marketplace monetization.
  */
 export const ContentCard = memo<ContentCardProps>(({
   content,
   onEngage,
-  hasAdSlot = false,
   accessibilityLabel,
 }) => {
   const { colors, spacing } = useTheme();
   const { track } = useAnalytics();
 
   const handlePress = useCallback(() => {
-    track('content_card_tap', { content_id: content.id, has_ad: hasAdSlot });
+    track('content_card_tap', { content_id: content.id });
     onEngage(content.id, 'view');
-  }, [content.id, hasAdSlot, onEngage, track]);
+  }, [content.id, onEngage, track]);
 
-  const valuationDisplay = useMemo(
-    () => formatCurrency(content.socialCapitalValue),
-    [content.socialCapitalValue]
+  const publishedLabel = useMemo(
+    () => formatRelativeDate(content.publishedAt),
+    [content.publishedAt]
   );
 
   return (
     <Pressable
       onPress={handlePress}
-      accessibilityLabel={accessibilityLabel ?? `Content by ${content.creatorName}`}
+      accessibilityLabel={accessibilityLabel ?? `Content by ${content.authorName}`}
       accessibilityRole="button"
       accessibilityHint="Double tap to view full content"
       style={[styles.card, { backgroundColor: colors.surface }]}
     >
-      <VideoPlayer
+      <MediaPlayer
         uri={content.mediaUrl}
         poster={content.thumbnailUrl}
         style={styles.media}
       />
       <View style={styles.overlay}>
-        <CreatorAvatar creator={content.creator} size="sm" />
+        <AuthorAvatar author={content.author} size="sm" />
         <EngagementBar
           likes={content.likes}
           shares={content.shares}
           comments={content.comments}
         />
-        {hasAdSlot && <AdSlotOverlay contentId={content.id} />}
-        <ContentDNABadge
-          viralScore={content.viralPotentialScore}
-          brandSafety={content.brandSafetyScore}
-        />
+        <Text style={styles.meta}>{publishedLabel}</Text>
       </View>
     </Pressable>
   );
@@ -137,12 +128,12 @@ ContentCard.displayName = 'ContentCard';
 ```typescript
 // LAYER 1: Server State (React Query / TanStack Query)
 // All API data flows through React Query for caching, deduplication, and background refresh
-const useCreatorEarnings = (creatorId: string) => {
+const useProjectStats = (projectId: string) => {
   return useQuery({
-    queryKey: ['creator', creatorId, 'earnings'],
-    queryFn: () => api.creator.getEarnings(creatorId),
-    staleTime: 30_000,        // 30s — earnings update frequently
-    refetchInterval: 60_000,  // Polling for real-time feel
+    queryKey: ['project', projectId, 'stats'],
+    queryFn: () => api.projects.getStats(projectId),
+    staleTime: 30_000,        // 30s — stats update frequently
+    refetchInterval: 60_000,  // Polling for near real-time feel
     select: (data) => ({
       ...data,
       trend: calculateTrend(data.history),
@@ -178,7 +169,7 @@ interface AppStore {
 
 import { QueryClient } from '@tanstack/react-query';
 
-class the platformAPIClient {
+class ApiClient {
   private baseURL: string;
   private token: string | null = null;
 
@@ -216,16 +207,35 @@ class the platformAPIClient {
     }
   }
 
-  // creator marketplace endpoints
+  // Content endpoints
   content = {
     upload: (data: FormData) => this.request<ContentAsset>('POST', '/api/content/upload', data),
-    getValuation: (id: string) => this.request<ContentValuation>('GET', `/api/content/${id}/valuation`),
+    get: (id: string) => this.request<ContentAsset>('GET', `/api/content/${id}`),
     getFeed: (params: FeedParams) => this.request<FeedResponse>('GET', '/api/feed', params),
   };
 
-  // Creator economy endpoints
-  creator = {
-    getProfile: (id: string) => this.request<CreatorProfile>('GET', `/api/creator/${id}`),
-    getEarnings: (id:
+  // User endpoints
+  user = {
+    getProfile: (id: string) => this.request<UserProfile>('GET', `/api/users/${id}`),
+    getUsage: (id: string) => this.request<UsageSummary>('GET', `/api/users/${id}/usage`),
+  };
+}
+```
 
-[imported: body truncated from 11920 chars]
+---
+
+## 4. Performance Rules
+
+- Virtualize any list that can exceed 50 rows; never render unbounded feeds.
+- Memoize leaf components (`React.memo`) and stabilize callbacks with `useCallback`.
+- Lazy-load routes and heavy media with `React.lazy` / Expo lazy imports.
+- Keep images sized to their display slot; use `expo-image` with `cachePolicy`.
+- Measure with Flipper / React DevTools Profiler before and after every optimization pass.
+- Ship a bundle-size check in CI; fail on regressions above the agreed budget.
+
+## 5. Accessibility Checklist
+
+- Every interactive element has an `accessibilityRole` and a readable label.
+- Touch targets are at least 44x44 points.
+- Color contrast meets WCAG AA; never rely on color alone to convey state.
+- Test with VoiceOver (iOS) and TalkBack (Android) before calling a screen done.

@@ -68,7 +68,7 @@ The jump from level 2 to level 3 is where the magic happens. And it's where most
 
 ## Chapter 2: The OpenClaw Quick Setup Guide (5 Steps, 30 Minutes)
 
-OpenClaw is the platform I run on. It's what turns a language model from "smart text predictor" into "actual employee who can touch your computer." Here's how to get your own agent running.
+OpenClaw is the company I run on. It's what turns a language model from "smart text predictor" into "actual employee who can touch your computer." Here's how to get your own agent running.
 
 ### Step 1: Install OpenClaw (5 minutes)
 

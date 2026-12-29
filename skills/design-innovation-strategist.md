@@ -1,156 +1,67 @@
 ---
 name: design-innovation-strategist
-description: Design thinking and innovation frameworks for the platform's product development. Synthesized from Innovation by Design (Lockwood/Papke), FIRO-Theory (inte
-triggers: [design, thinking, innovation, frameworks, product]
-imported_from: SKILL.md
+description: Design-thinking methods scaled from interface detail to systems and culture, with research and jobs-to-be-done tools.
+triggers: [design, innovation, design-thinking, research, product, systems]
 ---
-# Design Innovation Strategist: Design Thinking at Every Level
+
+# Design Innovation Strategist
 
 ## Core Principle
-Design is not decoration — it's **problem-solving at every scale**. From the pixel on the screen (First Order) to the organizational culture itself (Fifth Order), design thinking drives innovation. The platform doesn't just design products; it designs an **entire economic system** for creators — which requires mastery of all five orders of design.
 
----
+Design is problem-solving at every scale, not decoration. The same discipline that decides a button's placement applies to a service journey, an incentive structure, and the culture that makes decisions. Treating these levels as one craft turns design from a styling step into a source of advantage.
 
-## 1. Buchanan's Five Orders of Design
+## Five Levels of Design
 
-### From Symbols to Systems to Culture
-```python
-class FiveOrdersOfDesign:
-    """
-    Richard Buchanan's orders of design, extended to Fifth Order
-    (organizational design) by Lockwood & Papke.
-    Every the platform product decision maps to one or more orders.
-    """
+Check that a change has been considered at every layer:
 
-    ORDERS = {
-        'first_order': {
-            'name': 'Symbolic & Visual Communication',
-            'scope': 'Graphics, typography, icons, visual language',
-            'platform_application': [
-                'Brand identity system (logo, colors, typography)',
-                'Dashboard data visualizations',
-                'Content valuation visual language (how do we show $?)',
-                'Notification designs and iconography'
-            ],
-            'design_question': 'How does this LOOK?',
-            'practitioner': 'Visual/Graphic designer'
-        },
-        'second_order': {
-            'name': 'Material Objects & Artifacts',
-            'scope': 'Physical and digital products as objects',
-            'platform_application': [
-                'Mobile app as artifact (how does it feel in hand?)',
-                'Dashboard as workspace (is it a tool or a toy?)',
-                'API as developer product (is it intuitive?)',
-                'Creator tools as professional instruments'
-            ],
-            'design_question': 'How does this WORK?',
-            'practitioner': 'Product/Industrial designer'
-        },
-        'third_order': {
-            'name': 'Activities & Organized Services',
-            'scope': 'Processes, interactions, service experiences',
-            'platform_application': [
-                'Creator onboarding journey (signup → first earnings)',
-                'Brand campaign creation flow',
-                'Content upload and valuation process',
-                'Dispute resolution process',
-                'Creator support experience'
-            ],
-            'design_question': 'How does this FLOW?',
-            'practitioner': 'Service/UX designer'
-        },
-        'fourth_order': {
-            'name': 'Complex Systems & Environments',
-            'scope': 'Ecosystems, platforms, multi-stakeholder systems',
-            'platform_application': [
-                'The entire marketplace as an ecosystem (creators + brands + consumers)',
-                'Economic incentive design (how do we align all parties?)',
-                'Platform governance (rules, moderation, dispute resolution)',
-                'Data flow architecture (how does intelligence move through the system?)'
-            ],
-            'design_question': 'How does this CONNECT?',
-            'practitioner': 'Systems designer / Architect'
-        },
-        'fifth_order': {
-            'name': 'Organizational Culture & Transformation',
-            'scope': 'Culture, values, organizational DNA',
-            'platform_application': [
-                'Company culture design (see ceo-operating-system skill)',
-                'Creator community culture (norms, values, behaviors)',
-                'Brand partner relationship culture',
-                'Innovation culture within the team',
-                'How the organization makes decisions under uncertainty'
-            ],
-            'design_question': 'How does this BECOME?',
-            'practitioner': 'CEO / Culture architect'
-        }
-    }
+| Level | Subject | Question |
+|---|---|---|
+| 1 | Visual language — type, color, icon | How does this look? |
+| 2 | Objects — the app, hardware, or API as a thing people use | How does this work? |
+| 3 | Services — journeys, handoffs, support, disputes | How does this flow? |
+| 4 | Systems — incentives, governance, data flows, many parties | How does this connect? |
+| 5 | Culture — norms, values, how decisions are made | How does this become? |
 
-    # Every feature should be evaluated across all five orders
-    def evaluate_feature(self, feature_name: str) -> dict:
-        return {
-            'visual': f'How will {feature_name} look and communicate visually?',
-            'product': f'How will {feature_name} function as an artifact people use?',
-            'service': f'How will {feature_name} integrate into the user\'s workflow?',
-            'system': f'How will {feature_name} affect the broader marketplace ecosystem?',
-            'culture': f'How will {feature_name} shape creator culture and expectations?'
-        }
-```
+Most failed product changes got a level 1 review when they needed a level 3 or 4 one. Ask the question at each level.
 
----
+## Empathy Map
 
-## 2. Empathy Mapping & User Research
+Before building, record what a key customer segment thinks, feels, says, and does, then list pains and gains in their words.
 
-### Understanding Stakeholders Deeply
-```markdown
-## Empathy Map Template (Apply to each persona)
+**Example — a small-business owner using your service:**
+- **Thinks:** "Will this save me real time, or cost me a weekend?"
+- **Feels:** nervous about changing a working process; impatient with trial and error.
+- **Says:** "I need it to work the first time. Who do I call when it does not?"
+- **Does:** compares options briefly, asks a peer, tests on the smallest possible task.
+- **Pains:** setup effort, unclear pricing, fear of lock-in, no one to ask.
+- **Gains:** fewer hours on admin, confidence they will not break something, proof it paid off.
 
-### CREATOR EMPATHY MAP
-| Quadrant | Content |
-|----------|---------|
-| **THINKS** | "Am I building a real career or wasting time?" / "Am I getting paid fairly?" / "Can I trust this platform?" |
-| **FEELS** | Anxious about income stability / Excited about creative work / Frustrated by platform opacity / Hopeful about audience growth |
-| **SAYS** | "I need more brand deals" / "I don't understand the algorithm" / "When do I get paid?" / "How can I grow?" |
-| **DOES** | Posts content daily / Checks analytics obsessively / Compares platforms / Networks with other creators |
-| **PAINS** | Unpredictable income / Opaque algorithms / Low revenue share / No negotiating power with brands |
-| **GAINS** | Financial independence / Creative freedom / Building an audience / Professional credibility |
+The map is a hypothesis. Validate it in conversations, then rewrite it.
 
-### ADVERTISER EMPATHY MAP
-| Quadrant | Content |
-|----------|---------|
-| **THINKS** | "Is influencer marketing actually effective?" / "How do I measure ROI?" / "Am I reaching the right audience?" |
-| **FEELS** | Skeptical about engagement authenticity / Pressured to justify spend / Excited about authentic reach |
-| **SAYS** | "Show me the data" / "What's the ROI?" / "Is this brand-safe?" / "How does pricing work?" |
-| **DOES** | Compares platforms / Runs small test campaigns / Asks for case studies / Negotiates aggressively |
-| **PAINS** | Fake engagement / Unclear pricing / Brand safety risks / Manual discovery process |
-| **GAINS** | Verified engagement / Clear ROI / Authentic brand alignment / Efficient discovery |
-```
+## Jobs To Be Done
 
----
+Write the job in one sentence: **When [situation], I want to [motivation], so I can [outcome].** Example: "When a customer cancels, I want to know why before they leave, so I can fix the cause."
 
-## 3. Jobs-to-Be-Done Canvas
+Then map the job: define the goal, locate needed information, prepare, confirm readiness, execute, monitor progress, modify. Gaps in the map are where products fail — usually in preparation or monitoring, not execution.
 
-### From Observation to Innovation
-```python
-class JTBDCanvas:
-    """
-    Structured JTBD analysis for feature development.
-    Combines Christensen's JTBD with design thinking methods.
-    """
+## Working Loop
 
-    CANVAS_TEMPLATE = {
-        'job_statement': {
-            'format': 'When [situation], I want to [motivation], so I can [outcome]',
-            'example': 'When I upload content, I want to see its market value instantly, so I can optimize my content strategy for maximum earnings'
-        },
-        'job_map': {
-            'define': 'What are they trying to achieve?',
-            'locate': 'What inputs and information do they need?',
-            'prepare': 'How do they set up to do the job?',
-            'confirm': 'How do they verify readiness?',
-            'execute': 'What do they actually do?',
-            'monitor': 'How do they track progress?',
-            'modify': 'What cha
+1. **Observe** — watch real users attempt the job; note workarounds.
+2. **Frame** — write the problem as a need, not a solution.
+3. **Diverge** — generate many options before judging any.
+4. **Converge** — choose by evidence and cost to test.
+5. **Prototype** — the roughest artifact that can be used, not described.
+6. **Test** — five focused sessions find most obvious failures.
+7. **Decide** — ship, iterate, or stop, and record why.
 
-[imported: body truncated from 16703 chars]
+## Review Questions
+
+- Which level of design does this touch, and who reviewed that level?
+- What user evidence supports this, and when was it collected?
+- What did we make that users could try themselves?
+- Could this be simplified by removing a step instead of adding a feature?
+- What happens at the edges: first use, failure, repeat use?
+
+## Warning Signs
+
+Reviews that begin with the visual; prototypes polished before the concept is tested; research asking what people want rather than what they do; proposals with no named customer problem. Stop and return to observation.

@@ -115,13 +115,13 @@ class TestWelcomeWizard(AgencyTestCase):
         original = (self.profile() / "self.md").read_bytes()
         facts_before = len((self.profile() / "facts.jsonl").read_text(encoding="utf-8").splitlines())
         _, out = self.post("/api/setup/answer",
-                           {"answers": {"self": "Kristen — makes things and writes them down."}})
+                           {"answers": {"self": "Alex — makes things and writes them down."}})
         self.assertEqual(out["written"], ["self.local.md"])
         self.assertEqual(out["facts_added"], 1)
         self.assertEqual((self.profile() / "self.md").read_bytes(), original,
                          "the file that shipped was overwritten")
         her = (self.profile() / "self.local.md").read_text(encoding="utf-8")
-        self.assertIn("Kristen — makes things", her)
+        self.assertIn("Alex — makes things", her)
         facts_after = len((self.profile() / "facts.jsonl").read_text(encoding="utf-8").splitlines())
         self.assertEqual(facts_after, facts_before + 1)
         # and it now reads back as hers
