@@ -93,15 +93,96 @@ too and writes a clean profile from your answers.
 
 ---
 
-## Adding a model key (optional at first)
+## Your model key: a DeepSeek walkthrough
 
-Everything above works with no key at all — the agents answer in demo mode. For
-real output, put **one** key of your own in `.env`:
+Everything above works with no key at all — the agents answer in demo mode. The
+moment you want real answers, add **one** key. DeepSeek is the cheapest way in;
+the same pattern works for any provider (the names are in `.env.example`).
+
+### 1. Get the key (2 minutes, browser)
+
+1. Open **https://platform.deepseek.com** and sign in (email or Google).
+2. Left sidebar → **API keys** → **Create new API key**. Name it something like
+   `brotherhood`.
+3. **Copy it now** — the key starts with `sk-` and DeepSeek shows it once. If
+   you lose it, delete it and create another.
+4. Add credit: **Billing → Top up**. DeepSeek is prepaid — you spend from that
+   balance, and the per-million-token prices are on the pricing page linked
+   there.
+
+### 2. Give it to MegHA OS — pick one of three ways
+
+**A. The terminal wizard (picks DeepSeek first):**
 
 ```bash
-cp .env.example .env          # then paste your key after the matching name
-python3 megha.py providers    # which of YOUR keys are alive, and where each came from
+python3 megha.py keys
 ```
 
-Or use the dashboard's **Settings** page. The key stays in the folder on your
-machine; nothing is bundled and nothing is billed by us.
+It prints one line per provider, `deepseek` is the first. Paste the key, press
+Enter, then press Enter through the rest. Keys are read with no echo and written
+to `.env` in the folder — never to a prompt, a log or git.
+
+**B. By hand in `.env`:**
+
+```bash
+cp .env.example .env          # skip if .env already exists
+```
+
+Open `.env` in any editor and put the key on one line:
+
+```
+DEEPSEEK_API_KEY=sk-your-key-here
+```
+
+(It is already at the top of `.env.example`, just commented out with `#`.)
+
+**C. The dashboard:** open the dashboard → **Settings** → **Your model keys** →
+paste into the `DEEPSEEK_API_KEY` box → save. It writes the same `.env` line.
+
+Windows note: if `python3` is not a command on your PC, use `python` or
+`py` instead — or just double-click `Start MegHA OS.bat` and answer
+yes to "Add your model keys now?" when it asks at the end of the interview.
+
+### 3. Check it — and see what it wired up
+
+```bash
+python3 megha.py config            # provider deepseek | model deepseek-chat | key_present True
+python3 megha.py providers --probe # one tiny real call per lane: live or dead, and why
+python3 megha.py ask "Say hello in one line, so I know the key works"
+```
+
+- `config` shows `provider deepseek`, `base_url https://api.deepseek.com/v1`,
+  `model deepseek-chat`, `key_present True`.
+- `providers --probe` on a bad key prints
+  `dead ... HTTP 401 ... your api key ... is invalid` — that is how you know it
+  was read and rejected, not missing.
+- `ask` returns a real answer instead of `[OFFLINE DEMO]`.
+
+Then run the whole team for real:
+
+```bash
+python3 megha.py demo              # or: python3 megha.py team "what I need this week"
+```
+
+### Changing the model
+
+The default for DeepSeek is `deepseek-chat`. To switch to the reasoning model
+(or any other model name), open **`agency.json`** in the folder and change one
+line:
+
+```
+"model": "deepseek-reasoner",
+```
+
+(`"provider": "deepseek"` in the same file pins DeepSeek even when other keys
+are present.) Then run `python3 megha.py config` to confirm. `AGENCY_MODEL` set
+as a real environment variable works too, but a line in `.env` does not — the
+`.env` file is read for keys and service passwords, not for these settings.
+
+### The rules the folder enforces for you
+
+- `.env` is gitignored; `doctor` fails if a key ever shows up in a tracked file.
+- `providers` never prints a key — only `sk-abc...9876` and which file it came from.
+- Add a second provider's key and it becomes a fallback lane: if one key dies
+  mid-run, the workforce walks to the next live one.
+- Nothing is billed by us: you pay DeepSeek directly, from your own account.

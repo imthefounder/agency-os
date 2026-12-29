@@ -116,15 +116,27 @@ the dashboard's history.
 Nothing is bundled. There is no key in this repo, and a test fails the build if
 one ever appears in a tracked file.
 
+**One key, walkthrough with DeepSeek** (full version: `docs/MAKE-IT-YOURS.md`):
+
+1. Go to **https://platform.deepseek.com**, sign in, **API keys → Create new API
+   key**, copy it (`sk-...`, shown once). Add credit under **Billing → Top up**.
+2. Paste it into the folder - any one of:
+   - `python3 megha.py keys` (DeepSeek is the first line),
+   - `.env` → `DEEPSEEK_API_KEY=sk-...`,
+   - the dashboard → **Settings** → **Your model keys** → `DEEPSEEK_API_KEY`.
+3. Check it:
+
 ```bash
-cp .env.example .env      # then paste your key after the matching name
-python3 megha.py providers   # which of YOUR keys are alive, and where each came from
+python3 megha.py config             # provider deepseek | model deepseek-chat | key_present True
+python3 megha.py providers --probe  # one tiny real call per lane: live or dead, and why
+python3 megha.py ask "Say hello in one line"
 ```
 
 `providers` prints the source next to every lane - `from .env`, `from
 environment`, `from agency.json` - so it is always obvious whose key is paying
 for the call. With no key at all, it still runs: offline demo mode, with every
-answer labelled as such.
+answer labelled as such. To change the model, edit `"model"` in `agency.json`
+(`deepseek-reasoner` is the reasoning model) and run `config` again.
 
 ## What this is
 

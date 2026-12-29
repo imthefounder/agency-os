@@ -39,7 +39,22 @@ This folder is the whole workplace. There is nothing to install.
    same questions, a model key, and a map of the folder. Skip any of it — the
    Welcome tab in the sidebar brings it back.
 
-5. Nothing is installed system-wide, no admin password is needed, and the window
+5. Your model key — DeepSeek is the quickest (full walkthrough: docs/MAKE-IT-YOURS.md):
+
+      a) https://platform.deepseek.com  ->  API keys  ->  Create new API key
+         (starts with sk-, shown once). Add credit under Billing -> Top up.
+      b) Give it to the folder, any one of:
+           python3 megha.py keys        (DeepSeek is the first line)
+           .env  ->  DEEPSEEK_API_KEY=sk-...
+           dashboard -> Settings -> Your model keys -> DEEPSEEK_API_KEY
+      c) Check it:
+           python3 megha.py config         -> provider deepseek, model deepseek-chat
+           python3 megha.py providers --probe   -> deepseek ... live
+           python3 megha.py ask "Say hello in one line"
+
+   Without a key everything still runs in offline demo mode and says so.
+
+6. Nothing is installed system-wide, no admin password is needed, and the window
    that opens stays up while you work. Close it to stop.
 
 Your notes, your profile and any keys you paste live in this folder and never

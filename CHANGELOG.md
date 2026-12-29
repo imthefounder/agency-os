@@ -21,6 +21,14 @@
 * **Skipping every question changes nothing.** Pressing enter through the whole
   fresh interview used to leave a blank profile and the sample in archive/; now it
   leaves the folder exactly as it was and the next start asks again.
+* **The DeepSeek walkthrough** - docs/MAKE-IT-YOURS.md, README and START-HERE.txt now
+  show how to get a key (platform.deepseek.com -> API keys -> Create new API key), where
+  to paste it (`megha.py keys`, `.env`, or dashboard Settings), and how to prove it
+  works (`config`, `providers --probe`, `ask`).
+* **`.env.example` no longer misleads.** It listed AGENCY_PROVIDER, AGENCY_MODEL,
+  AGENCY_ALLOW_SHELL and friends under `.env`; config only reads those from
+  `agency.json` (or a real environment variable), so the section now says so. Model
+  change = `"model"` in agency.json.
 * `tests/test_claim.py`: the archive is moved not deleted, the sample facts leave the
   prompt, `--if-needed` is a no-op the second time, and memory reads one file per key.
 
