@@ -1,5 +1,5 @@
 ---
-name: skills
+name: Vibe Marketing
 description: imported playbook
 triggers: [imported, playbook]
 imported_from: Vibe Marketing.md
